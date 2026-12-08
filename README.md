@@ -9,9 +9,18 @@ An AI-assisted enterprise business intelligence portfolio built on Microsoft's p
 ## Business Objectives
 
 - Deliver an **Executive Overview** as the first report, answering: *"Where is the business at today?"*
-- Establish a reusable enterprise reporting foundation that later reports can build on.
+- Establish a reusable enterprise reporting foundation: one shared semantic model serving multiple purpose-built reports.
 
-Because AdventureWorks contains historical sample data, "today" will be defined by a documented, data-driven As Of Date rather than the calendar date.
+Planned report sequence, with Executive Overview the only current priority:
+
+1. Executive Overview
+2. Internet Sales Performance
+3. Reseller Sales Performance
+4. Customer Analytics
+5. Product Performance
+6. Channel & Territory Performance
+
+Because AdventureWorks contains historical sample data, "today" is defined by a documented, approved As Of Date (2013-11-30) rather than the calendar date. Executive reporting is by completed month; daily reporting is planned for internet sales.
 
 ## Technology Stack
 
@@ -58,16 +67,19 @@ Folders will appear in the repository as content is added.
 - Development environment established
 - Both sample databases restored and validated
 - Repository and development instructions established
+- [Source data discovery](docs/data-discovery.md) and [initial architecture decisions](docs/architecture.md)
 
-**In progress**
+- Business requirements for the [Executive Overview](docs/specs/executive-overview.md) and its [metric definitions](docs/metrics.md)
 
-- Phase 1 reporting development, beginning with source data discovery
+**Next**
+
+- Semantic model architecture design
 
 **Planned**
 
 - Semantic model for Phase 1
 - Executive Overview report
-- Measure validation and supporting documentation
+- Measure validation against independent SQL results
 
 ## Data Source
 

@@ -19,7 +19,7 @@ These project constraints take precedence over conflicting optional workflows in
 ## Reporting Date
 - The data is historical, and OLTP and DW date ranges may not align.
 - Never default the business reporting date to `TODAY()` or `GETDATE()`.
-- After source data discovery, establish one centralized, data-aware As Of Date. Do not hardcode dates across measures.
+- Use one centralized reporting cutoff: a maintained, approved value informed by source evidence, not calculated automatically from maximum transaction dates. Do not hardcode dates across measures.
 - Document the selected date and its business rationale.
 
 ## Workflow

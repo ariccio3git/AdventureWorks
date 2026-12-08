@@ -12,7 +12,7 @@ Phase 1 discovery ahead of the **Executive Overview** report. All queries were r
 - **[V]** Core sales data is internally consistent: no null measures, no orphaned declared keys, and line arithmetic reconciles.
 - **[V]** Quotas cover reseller sales reps only and end at Q3 2013. Finance budget data ends in November 2011.
 - **[V]** `DimDate.FiscalYear` is inconsistent: its naming convention changes on 2011-01-01 (§4). Do not use it as supplied.
-- **[R]** Candidate As Of Date: **2013-11-30**, the latest month-end where both channels are complete. Since adopted; see [architecture.md](architecture.md).
+- **[R]** Candidate As Of Date: **2013-11-30**, the latest month-end where both channels are complete. Since adopted; see [metrics.md](metrics.md) §4.
 
 ## 2. Database inventory
 
@@ -210,7 +210,7 @@ All 44 foreign keys are enabled and trusted, so SQL Server guarantees no orphans
 - **[V]** Quotas have two rows per rep labeled 2011 Q3 (2011-07-01 and 2011-09-29) and none labeled Q2.
 - **[I]** Sample dates were re-based, pushing some month-end records into the following month. This distorts **2011 monthly and quarterly** views. It does not affect 2012 or 2013 in the same way.
 
-### Candidate As Of Dates (not finalized)
+### Candidate As Of Dates evaluated at discovery
 
 | Candidate | Advantages | Limitations |
 |---|---|---|
@@ -220,7 +220,7 @@ All 44 foreign keys are enabled and trusted, so SQL Server guarantees no orphans
 | 2013-12-31 | Full calendar year; matches finance actuals | No reseller December, so totals and trends appear to collapse |
 | 2014-01-28 | Latest transaction date | Internet only, no bikes; badly misleading for "today" |
 
-**[R]** Use 2013-11-30, derived from data (last month-end covered by both sales facts) in one central place instead of typed into measures. A simple `MIN` of the two latest order dates gives 2013-11-29, so the rule needs month-end logic.
+**[R]** Use 2013-11-30, derived from data (last month-end covered by both sales facts) in one central place instead of typed into measures. A simple `MIN` of the two latest order dates gives 2013-11-29, so the rule needs month-end logic. **Superseded:** the cutoff is a maintained, approved value, not calculated from transaction dates.
 
 ## 7. Data quality findings
 
@@ -253,7 +253,7 @@ All 44 foreign keys are enabled and trusted, so SQL Server guarantees no orphans
 | Characteristic **[V]** | Why it matters |
 |---|---|
 | 36% of reseller lines (21,829) sell below standard cost; 20,022 of them have no discount | Margin is real in the data. **[I]** Reseller pricing sits below standard cost; confirm before presenting it |
-| Internet lines per order average 1.00 (2011), 1.04 (2012), 2.48 (2013) | Order composition changed, so order counts and average order value are not comparable across years. Internet order growth **requires further investigation** and must not be read as equivalent underlying business growth |
+| Internet lines per order average 1.00 (2011), 1.04 (2012), 2.48 (2013) | Order composition changed, so order counts and average order value are not comparable across years. Internet order growth **requires further investigation** and must not be read as equivalent underlying business growth. Investigated in §11.2 |
 | 209 products have no subcategory (all non-finished goods) | None of them appear in sales |
 | 66 of 701 resellers have no sales | Define "reseller count" explicitly |
 | Internet `UnitPrice` equals product `ListPrice` on every line, in all six currencies | **[I]** Amounts are already in one currency (likely USD). `CurrencyKey` records the transaction currency. Do not apply exchange rates without confirming |
@@ -306,7 +306,7 @@ All 44 foreign keys are enabled and trusted, so SQL Server guarantees no orphans
 
 ### Open questions
 
-These are the questions as raised at discovery. Decisions made since, including the As Of Date, fiscal calendar, metric terms and scope, are recorded in [architecture.md](architecture.md), which also lists what remains open.
+These are the questions as raised at discovery. Decisions made since are recorded elsewhere: the As Of Date, fiscal calendar and metrics in [metrics.md](metrics.md); scope and open design questions in [architecture.md](architecture.md).
 
 1. As Of Date: 2013-11-30, or a quarter or fiscal year end?
 2. Calendar or fiscal (July–June) as the primary executive view?
@@ -326,9 +326,198 @@ Recorded at discovery. Where they differ from [architecture.md](architecture.md)
 4. **[R]** Define metrics and the As Of Date rule in `docs/metrics.md`.
 5. **[R]** Reuse the appendix queries as the independent SQL baseline for DAX reconciliation.
 
+## 11. Targeted investigation for the Executive Overview
+
+Follow-up on questions raised by the [report requirements](specs/executive-overview.md). Queries are B1–F5 in the appendix and G1 in §11.7. The stakeholder has since decided Daily and WTD treatment, warnings, date limits, the cutoff approach and currency labeling; **[metrics.md](metrics.md) holds the approved rules**, and the **[R]** items below are the recommendations as first made.
+
+### 11.1 Transaction date granularity
+
+| Measure **[V]** | Internet | Reseller |
+|---|---|---|
+| Order dates per month, 2011–2013 | 27–31 | 1–2 |
+| Sales on the 1st of a month | 3.3% | 7.6% (4 dates) |
+| Sales in the last four days of a month | 12.5% | 92.4% (36 dates) |
+| Sales on other days | 84.1% | None |
+| Weekday share of sales | Even, 14.0–14.8% | Uneven, 9.2–18.2% |
+| Average orders per order date | 24 | 94 |
+
+Effect on each of the 700 effective dates from 2012-01-01 to 2013-11-30:
+
+| Period | Reseller CY empty | Reseller data on only one side of CY/PY | Internet CY empty |
+|---|---:|---:|---:|
+| Daily | 673 (96%) | 50 | 0 |
+| WTD | 606 (87%) | 44 | 0 |
+| MTD | 645 (92%) | 124 | 0 |
+
+- **[I]** Reseller dates record periodic (month-end) posting, not daily selling activity.
+- **[I]** The problem is not limited to Daily and WTD. At mid-month dates, MTD has no reseller sales, and QTD and YTD lag by up to one month.
+- **[R]** Daily and WTD: show values only when the channel selection is **Internet only**; when Reseller is included, show blank with an explanation. A caveat alone would leave a total that is mostly posting timing. **Superseded:** Executive Overview does not offer Daily or WTD; they are reserved for Internet Sales Performance.
+- **[R]** MTD, QTD and YTD: show a visible caveat when the effective date is not a month-end. **Superseded** for Executive Overview and Reseller Sales Performance, which allow month-end dates only.
+- Transaction dates are not modified or redistributed.
+
+### 11.2 Internet order growth, July–November
+
+| Internet, July–November **[V]** | 2012 | 2013 |
+|---|---:|---:|
+| Orders | 1,446 | 9,943 |
+| Order lines | 1,446 | 24,676 |
+| Units Sold | 1,446 | 24,676 |
+| Net Sales | 2,527,768 | 7,824,451 |
+| Gross Profit | 1,063,265 | 3,237,248 |
+| Active Consumers | 1,446 | 8,961 |
+| Consumers with a first purchase in the period | 1,446 | 5,422 |
+| Average Order Value | 1,748 | 787 |
+| Average Selling Price | 1,748 | 317 |
+| Lines per Order / Units per Order | 1.00 | 2.48 |
+| Orders per Consumer | 1.00 | 1.11 |
+
+| Category: orders containing it / Net Sales **[V]** | 2012 | 2013 |
+|---|---:|---:|
+| Bikes | 1,446 / 2,527,768 | 4,655 / 7,363,966 |
+| Accessories | None | 8,108 / 309,698 |
+| Clothing | None | 3,354 / 150,787 |
+
+Contribution to the 8,497 additional orders **[V]**:
+
+- **5,288 (62%)** are orders with no bike, a type that does not exist in the 2012 period.
+- **3,209 (38%)** are more orders containing a bike (1,446 to 4,655).
+
+Also **[V]:** internet accessory and clothing sales first appear on **2012-12-28**. Of the 5.30M Net Sales increase, bikes account for 4.84M (91%), so order growth and sales growth have different drivers.
+
+**Possible explanations, not established:** accessories and clothing were first offered online, or the source began recording them then. Nothing in the warehouse shows which.
+
+**[R]** Present order, AOV and ASP comparisons that cross 2012-12-28 with a note. Consider showing bike-containing orders as context.
+
+### 11.3 Currency
+
+- **[V]** Internet: each product has a single unit price, even when sold in six currencies.
+- **[V]** Reseller: all 3,200 undiscounted product-month combinations sold in two or more currencies have an identical unit price.
+- **[V]** The corresponding average exchange rates differ widely (for example GBP 1.37–1.65 and FRF 0.14–0.16), and the USD rate is always 1.0000.
+- **[V]** Standard cost matches the product dimension on every line, whatever the currency key.
+- **[V]** No column or extended property states the currency of stored amounts.
+- **[V]** Currency codes mostly follow territory country, but not always: France and Germany internet sales are mostly coded USD.
+- **[I]** `SalesAmount` and `TotalProductCost` are in one common currency. `CurrencyKey` does not give their denomination.
+- **[I]** That currency is probably USD, the base of the rate table. The source does not establish it.
+- **[R]** USD labeling is not verified. Either show amounts without a currency symbol, or label them "USD (assumed)" with that disclosure. Apply no conversion. **Decided:** no symbol or code.
+
+### 11.4 Identifiers and grain
+
+| Check **[V]** | Result |
+|---|---|
+| Order-line key `SalesOrderNumber, SalesOrderLineNumber` | Unique in both facts (primary keys) |
+| Orders | Internet 27,659; reseller 3,796; none shared |
+| Order number ranges | Interleaved (both `SO…`); nothing enforces separation |
+| Line numbers | 11 reseller orders have gaps; do not assume they are contiguous |
+| Consumer keys | 18,484 rows, one per surrogate and business key |
+| Reseller keys | 701 rows, one per surrogate and business key |
+| Dimension versions | None for consumers or resellers; products have versions (§4) |
+| Names | 14 repeated consumer names and 2 repeated reseller names; not identifiers |
+| Shared columns | Same data types; reseller measures are nullable but contain no nulls |
+| Shared products | 142 product keys sold in both channels |
+
+**Relevant to a future combined `Fact_Sales`** (not decided):
+- Common measures and the date, product, promotion, currency and territory keys are compatible.
+- A channel attribute is needed, and **channel + order number + line number** is the safe key.
+- Consumer and reseller keys need separate columns or an entity-type qualifier; employee applies to reseller only.
+
+### 11.5 Reporting date coverage and completeness
+
+**Coverage [V]**
+- Internet is daily from 2010-12-29. Three dates have no sales: 2011-02-13, 2011-03-11 and 2011-04-23.
+- First full calendar month: January 2011. FY2011 is partial (from December 2010); FY2014 is partial (to the cutoff).
+- 24 complete months, needed for R12M with its prior year, first exist at **2012-12-31**.
+- The four displaced reseller batches (dated 2011-03-01, 05-01, 07-01 and 08-01) distort some later comparisons: PY R12M holds an extra month at the February, April, June and July 2013 month-ends, and PY fiscal YTD holds an extra month for every date in FY2013.
+
+| Earliest selectable date | Gains | Costs |
+|---|---|---|
+| **2012-12-31** (recommended) | Every period has a PY inside data coverage | Some comparisons are distorted and need flags; early PY months have no reseller data |
+| 2013-07-01 | PY fiscal YTD is free of displacement | Five months of history; July 2013 R12M still affected |
+| 2013-08-01 | All PY windows are free of displacement | Only four months of history |
+
+**Completeness**
+- **[V]** No load, audit or extract-date column exists.
+- **The source cannot distinguish verified zero activity, missing transactions and incomplete periods.**
+- **[R]** Treat the cutoff as an approved, maintained value, and check that it does not exceed the month-end of the earlier channel's latest order date. The check can catch a cutoff that is too late; it cannot prove completeness. **Decided:** a maintained, approved cutoff, not inferred from transaction dates; the check is not part of the decision.
+- **[R]** Treat absent data as "no recorded transactions" and show blank, not zero. **Decided.**
+
+### 11.6 Displaced reseller postings
+
+**Source dates [V]** (query F1). 36 of the 40 reseller posting dates fall on the 28th–31st. Four fall on the 1st, all in 2011:
+
+| Posting date | Net Sales | Evident month **[I]** | Empty month |
+|---|---:|---|---|
+| 2011-03-01 | 1,165,897 | February 2011 | February |
+| 2011-05-01 | 2,324,136 | April 2011 | April |
+| 2011-07-01 | 713,117 | June 2011 | June |
+| 2011-08-01 | 1,900,789 | July 2011 (August also has 2011-08-29) | — |
+
+**Affected prior-year windows** at selectable dates 2012-12-31 to 2013-11-30 **[V]** (F2, F3):
+
+| Period | Affected effective dates | Extra amount in PY | Overstatement of PY reseller sales |
+|---|---|---:|---:|
+| Fiscal YTD | All 182 dates, 2012-12-31 to 2013-06-30 | 713,117 | 2.9% to 7.2% |
+| R12M | 2013-02-28, 04-30, 06-30, 07-31 | 0.71M to 2.32M | 2.9% to 9.8% |
+| MTD, QTD, calendar YTD | None | — | — |
+| Default date 2013-11-30 | None, in any period | — | — |
+
+PY **trend** months February–August 2011 are also affected: February, April and June are empty, March, May and August hold two postings, and July holds June's.
+
+**Equal date boundaries can still be non-comparable [V]** (F4, F5). This is separate from the displacement and comes from posting days varying between the 28th and 31st:
+
+- August–November 2013 each post one or two tiny orders on the 28th and the main batch on the 29th. At 2013-11-28, reseller MTD is 756 against 1,987,873 for the same dates in 2012. The same occurs at 08-28, 09-28 and 10-28.
+- On 2 further selectable dates, CY includes a month's posting and same-date PY does not yet.
+- A same-date PY for 2013-02-28 ends at 2012-02-28 and omits 2,885,359 posted on 2012-02-29.
+
+**Assessment**
+- The displacement is **isolated** (four dates in 2011), though it reaches 2013 comparisons. Variation in month-end posting day is **systematic**.
+- **[I]** Date re-basing caused the displacement. The source holds no original date, so the intended month **cannot be proven**. This is a known limitation.
+- **[R]** Keep every transaction on its recorded date. Identify affected comparisons, show CY and PY as recorded, and blank their variances. Handle mid-month cases with the partial-month warning, and compare month-end dates with PY month-ends. **Decided:** approved; see [metrics.md](metrics.md) §5 and §8. Month-end-only selection has since removed mid-month cases from Executive Overview and Reseller Sales Performance.
+
+### 11.7 Late November 2013 by day
+
+**[V]** Order lines / distinct orders / units / Net Sales; "—" means no recorded transactions.
+
+| Date | Internet | Reseller |
+|---|---|---|
+| 2013-11-25 | 170 / 71 / 170 / 59,939.05 | — |
+| 2013-11-26 | 158 / 65 / 158 / 64,306.09 | — |
+| 2013-11-27 | 163 / 67 / 163 / 45,770.83 | — |
+| 2013-11-28 | 196 / 81 / 196 / 74,052.03 | 2 / 1 / 4 / 755.78 |
+| 2013-11-29 | 124 / 48 / 124 / 44,650.70 | 3,002 / 179 / 10,260 / 3,415,479.07 |
+| 2013-11-30 | 140 / 60 / 140 / 35,496.03 | — |
+
+- **[V]** Internet recorded transactions on all six days; its last November date is 2013-11-30.
+- **[V]** Reseller's last November date is 2013-11-29, which holds almost all of the reseller value shown.
+- **[I]** This supports month-end reporting where reseller sales are included, and daily reporting for internet sales.
+- **It does not establish source completeness.** A day without reseller rows may have had no sales or missing data.
+
+```sql
+-- G1. Late November 2013 by date and channel, then last November date per channel
+WITH s AS (
+  SELECT 'Internet' ch, OrderDateKey k, SalesOrderNumber o, OrderQuantity q, SalesAmount a
+  FROM dbo.FactInternetSales WHERE OrderDateKey BETWEEN 20131101 AND 20131130
+  UNION ALL
+  SELECT 'Reseller', OrderDateKey, SalesOrderNumber, OrderQuantity, SalesAmount
+  FROM dbo.FactResellerSales WHERE OrderDateKey BETWEEN 20131101 AND 20131130)
+SELECT CONVERT(char(10), d.FullDateAlternateKey, 120), c.ch, COUNT(s.o), COUNT(DISTINCT s.o),
+       SUM(CAST(s.q AS int)), SUM(s.a)
+FROM dbo.DimDate d
+CROSS JOIN (VALUES ('Internet'),('Reseller')) c(ch)
+LEFT JOIN s ON s.k = d.DateKey AND s.ch = c.ch
+WHERE d.DateKey BETWEEN 20131125 AND 20131130
+GROUP BY d.FullDateAlternateKey, c.ch
+ORDER BY 1, 2;
+
+SELECT 'Last in Nov 2013', c.ch,
+  (SELECT MAX(k) FROM (SELECT 'Internet' ch, OrderDateKey k FROM dbo.FactInternetSales
+                       UNION ALL SELECT 'Reseller', OrderDateKey FROM dbo.FactResellerSales) x
+   WHERE x.ch = c.ch AND x.k BETWEEN 20131101 AND 20131130)
+FROM (VALUES ('Internet'),('Reseller')) c(ch);
+```
+
 ## Appendix: reproduction queries
 
-Run against `AdventureWorksDW2025` with Windows Authentication. All are `SELECT` statements.
+Run against `AdventureWorksDW2025` with Windows Authentication. All are `SELECT` statements. With the ODBC Driver 18 `sqlcmd`, add `-C` to accept the local server certificate.
 
 ```sql
 -- A1. Inventory and row counts
@@ -458,3 +647,149 @@ ORDER BY CalendarYear, half;
 ```
 
 Remaining figures (date ranges, finance revenue sums, product version breaches, discount totals) are direct `MIN`/`MAX`/`SUM`/`COUNT` aggregates over the columns named in the text.
+
+### Targeted investigation queries (section 11)
+
+```sql
+-- B1 day-of-month bucket|ch|dates|lines|pct lines|pct sales
+WITH s AS (SELECT 'I' ch,OrderDate d,SalesAmount a FROM dbo.FactInternetSales UNION ALL SELECT 'R',OrderDate,SalesAmount FROM dbo.FactResellerSales),
+b AS (SELECT ch,d,a, CASE WHEN DAY(d)=1 THEN '1 first' WHEN DATEDIFF(day,d,EOMONTH(d))<=3 THEN '3 last4' ELSE '2 middle' END bk FROM s)
+SELECT bk,ch,COUNT(DISTINCT d),COUNT(*),CAST(100.0*COUNT(*)/SUM(COUNT(*)) OVER(PARTITION BY ch) AS decimal(5,1)),CAST(100*SUM(a)/SUM(SUM(a)) OVER(PARTITION BY ch) AS decimal(5,1)) FROM b GROUP BY bk,ch ORDER BY ch,bk;
+
+-- B2 weekday|ch|dates|pct orders|pct sales
+WITH s AS (SELECT 'I' ch,OrderDate d,SalesOrderNumber o,SalesAmount a FROM dbo.FactInternetSales UNION ALL SELECT 'R',OrderDate,SalesOrderNumber,SalesAmount FROM dbo.FactResellerSales)
+SELECT DATENAME(weekday,d),ch,COUNT(DISTINCT d),CAST(100.0*COUNT(DISTINCT o)/SUM(COUNT(DISTINCT o)) OVER(PARTITION BY ch) AS decimal(5,1)),CAST(100*SUM(a)/SUM(SUM(a)) OVER(PARTITION BY ch) AS decimal(5,1)) FROM s GROUP BY DATENAME(weekday,d),DATEPART(weekday,d),ch ORDER BY ch,DATEPART(weekday,d);
+
+-- B3 ch|year|months with data|min dates per month|avg|max
+WITH m AS (SELECT 'I' ch,OrderDateKey/100 m,COUNT(DISTINCT OrderDateKey) n FROM dbo.FactInternetSales GROUP BY OrderDateKey/100 UNION ALL SELECT 'R',OrderDateKey/100,COUNT(DISTINCT OrderDateKey) FROM dbo.FactResellerSales GROUP BY OrderDateKey/100)
+SELECT ch,m/100,COUNT(*),MIN(n),CAST(AVG(1.0*n) AS decimal(4,1)),MAX(n) FROM m GROUP BY ch,m/100 ORDER BY 1,2;
+
+-- B4 ship lag days ch|min|max ; orders per order date ch|avg|max
+SELECT 'I',MIN(DATEDIFF(day,OrderDate,ShipDate)),MAX(DATEDIFF(day,OrderDate,ShipDate)),COUNT(DISTINCT SalesOrderNumber)/COUNT(DISTINCT OrderDateKey) FROM dbo.FactInternetSales UNION ALL SELECT 'R',MIN(DATEDIFF(day,OrderDate,ShipDate)),MAX(DATEDIFF(day,OrderDate,ShipDate)),COUNT(DISTINCT SalesOrderNumber)/COUNT(DISTINCT OrderDateKey) FROM dbo.FactResellerSales;
+
+-- B5 effective dates 2012-01-01..2013-11-30: ch|dates|daily CY empty|daily one side only|WTD CY empty|WTD one side only|MTD CY empty|MTD one side only
+WITH days AS (SELECT FullDateAlternateKey d, DATEADD(day,-((DayNumberOfWeek+5)%7),FullDateAlternateKey) mon FROM dbo.DimDate WHERE FullDateAlternateKey BETWEEN '20120101' AND '20131130'),
+s AS (SELECT DISTINCT 'I' ch,CAST(OrderDate AS date) d FROM dbo.FactInternetSales UNION ALL SELECT DISTINCT 'R',CAST(OrderDate AS date) FROM dbo.FactResellerSales),
+f AS (SELECT c.ch, x.d,
+ CASE WHEN EXISTS(SELECT 1 FROM s WHERE s.ch=c.ch AND s.d=x.d) THEN 1 ELSE 0 END dc,
+ CASE WHEN EXISTS(SELECT 1 FROM s WHERE s.ch=c.ch AND s.d=DATEADD(day,-364,x.d)) THEN 1 ELSE 0 END dp,
+ CASE WHEN EXISTS(SELECT 1 FROM s WHERE s.ch=c.ch AND s.d BETWEEN x.mon AND x.d) THEN 1 ELSE 0 END wc,
+ CASE WHEN EXISTS(SELECT 1 FROM s WHERE s.ch=c.ch AND s.d BETWEEN DATEADD(day,-364,x.mon) AND DATEADD(day,-364,x.d)) THEN 1 ELSE 0 END wp,
+ CASE WHEN EXISTS(SELECT 1 FROM s WHERE s.ch=c.ch AND s.d BETWEEN DATEFROMPARTS(YEAR(x.d),MONTH(x.d),1) AND x.d) THEN 1 ELSE 0 END mc,
+ CASE WHEN EXISTS(SELECT 1 FROM s WHERE s.ch=c.ch AND s.d BETWEEN DATEFROMPARTS(YEAR(x.d)-1,MONTH(x.d),1) AND DATEADD(year,-1,x.d)) THEN 1 ELSE 0 END mp
+ FROM days x CROSS JOIN (VALUES('I'),('R')) c(ch))
+SELECT ch,COUNT(*),SUM(1-dc),SUM(CASE WHEN dc<>dp THEN 1 ELSE 0 END),SUM(1-wc),SUM(CASE WHEN wc<>wp THEN 1 ELSE 0 END),SUM(1-mc),SUM(CASE WHEN mc<>mp THEN 1 ELSE 0 END) FROM f GROUP BY ch;
+
+-- B6 internet Jul-Nov year|orders|lines|units|net sales|gross profit|consumers|new consumers|AOV|ASP|lines/order|units/order|orders/consumer
+SELECT f.OrderDateKey/10000, COUNT(DISTINCT SalesOrderNumber), COUNT(*), SUM(OrderQuantity), CAST(SUM(SalesAmount) AS bigint), CAST(SUM(SalesAmount-TotalProductCost) AS bigint), COUNT(DISTINCT f.CustomerKey),
+ COUNT(DISTINCT CASE WHEN c.DateFirstPurchase>=DATEFROMPARTS(f.OrderDateKey/10000,7,1) THEN f.CustomerKey END),
+ CAST(SUM(SalesAmount)/COUNT(DISTINCT SalesOrderNumber) AS decimal(10,2)), CAST(SUM(SalesAmount)/SUM(OrderQuantity) AS decimal(10,2)), CAST(1.0*COUNT(*)/COUNT(DISTINCT SalesOrderNumber) AS decimal(5,2)), CAST(1.0*SUM(OrderQuantity)/COUNT(DISTINCT SalesOrderNumber) AS decimal(5,2)), CAST(1.0*COUNT(DISTINCT SalesOrderNumber)/COUNT(DISTINCT f.CustomerKey) AS decimal(5,3))
+FROM dbo.FactInternetSales f JOIN dbo.DimCustomer c ON c.CustomerKey=f.CustomerKey WHERE (f.OrderDateKey/100)%100 BETWEEN 7 AND 11 AND f.OrderDateKey/10000 IN(2012,2013) GROUP BY f.OrderDateKey/10000 ORDER BY 1;
+
+-- B7 category year|category|orders containing|lines|units|net sales|gross profit
+SELECT f.OrderDateKey/10000,pc.EnglishProductCategoryName,COUNT(DISTINCT SalesOrderNumber),COUNT(*),SUM(OrderQuantity),CAST(SUM(SalesAmount) AS bigint),CAST(SUM(SalesAmount-TotalProductCost) AS bigint)
+FROM dbo.FactInternetSales f JOIN dbo.DimProduct p ON p.ProductKey=f.ProductKey JOIN dbo.DimProductSubcategory sc ON sc.ProductSubcategoryKey=p.ProductSubcategoryKey JOIN dbo.DimProductCategory pc ON pc.ProductCategoryKey=sc.ProductCategoryKey
+WHERE (f.OrderDateKey/100)%100 BETWEEN 7 AND 11 AND f.OrderDateKey/10000 IN(2012,2013) GROUP BY f.OrderDateKey/10000,pc.EnglishProductCategoryName ORDER BY 1,2;
+
+-- B8 year|basket|orders|lines|net sales
+WITH o AS (SELECT f.OrderDateKey/10000 y, SalesOrderNumber so, MAX(CASE WHEN pc.EnglishProductCategoryName='Bikes' THEN 1 ELSE 0 END) b, MAX(CASE WHEN pc.EnglishProductCategoryName<>'Bikes' THEN 1 ELSE 0 END) nb, COUNT(*) n, SUM(SalesAmount) a
+FROM dbo.FactInternetSales f JOIN dbo.DimProduct p ON p.ProductKey=f.ProductKey JOIN dbo.DimProductSubcategory sc ON sc.ProductSubcategoryKey=p.ProductSubcategoryKey JOIN dbo.DimProductCategory pc ON pc.ProductCategoryKey=sc.ProductCategoryKey
+WHERE (f.OrderDateKey/100)%100 BETWEEN 7 AND 11 AND f.OrderDateKey/10000 IN(2012,2013) GROUP BY f.OrderDateKey/10000,SalesOrderNumber)
+SELECT y, CASE WHEN b=1 AND nb=0 THEN 'bike only' WHEN b=1 THEN 'bike + other' ELSE 'no bike' END k, COUNT(*), SUM(n), CAST(SUM(a) AS bigint) FROM o GROUP BY y, CASE WHEN b=1 AND nb=0 THEN 'bike only' WHEN b=1 THEN 'bike + other' ELSE 'no bike' END ORDER BY 1,2;
+
+-- B9 first internet order date by category
+SELECT pc.EnglishProductCategoryName, MIN(OrderDateKey), MAX(OrderDateKey) FROM dbo.FactInternetSales f JOIN dbo.DimProduct p ON p.ProductKey=f.ProductKey JOIN dbo.DimProductSubcategory sc ON sc.ProductSubcategoryKey=p.ProductSubcategoryKey JOIN dbo.DimProductCategory pc ON pc.ProductCategoryKey=sc.ProductCategoryKey GROUP BY pc.EnglishProductCategoryName;
+
+-- C1 territory country|ch|currencies(lines)
+WITH s AS (SELECT 'I' ch,SalesTerritoryKey t,CurrencyKey c FROM dbo.FactInternetSales UNION ALL SELECT 'R',SalesTerritoryKey,CurrencyKey FROM dbo.FactResellerSales),
+g AS (SELECT tr.SalesTerritoryCountry co, s.ch, cu.CurrencyAlternateKey cc, COUNT(*) n FROM s JOIN dbo.DimSalesTerritory tr ON tr.SalesTerritoryKey=s.t JOIN dbo.DimCurrency cu ON cu.CurrencyKey=s.c GROUP BY tr.SalesTerritoryCountry,s.ch,cu.CurrencyAlternateKey)
+SELECT co,ch,STRING_AGG(cc+' '+CAST(n AS varchar(10)),', ') WITHIN GROUP (ORDER BY n DESC) FROM g GROUP BY co,ch ORDER BY co,ch;
+
+-- C2 reseller undiscounted product+month combos sold in 2+ currencies | with identical unit price
+WITH x AS (SELECT ProductKey,OrderDateKey/100 m,COUNT(DISTINCT CurrencyKey) c,COUNT(DISTINCT UnitPrice) p FROM dbo.FactResellerSales WHERE DiscountAmount=0 GROUP BY ProductKey,OrderDateKey/100)
+SELECT COUNT(*),SUM(CASE WHEN p=1 THEN 1 ELSE 0 END) FROM x WHERE c>1;
+
+-- C3 product key sold in several currencies: internet unitprice distinct max
+SELECT MAX(p), MAX(c) FROM (SELECT COUNT(DISTINCT UnitPrice) p, COUNT(DISTINCT CurrencyKey) c FROM dbo.FactInternetSales GROUP BY ProductKey) x;
+
+-- C4 rates for used currencies code|rows|min date|max date|min avg|max avg
+SELECT c.CurrencyAlternateKey,COUNT(*),MIN(r.DateKey),MAX(r.DateKey),CAST(MIN(r.AverageRate) AS decimal(9,4)),CAST(MAX(r.AverageRate) AS decimal(9,4)) FROM dbo.FactCurrencyRate r JOIN dbo.DimCurrency c ON c.CurrencyKey=r.CurrencyKey WHERE c.CurrencyAlternateKey IN('USD','AUD','CAD','DEM','FRF','GBP','EUR') GROUP BY c.CurrencyAlternateKey ORDER BY 1;
+
+-- C5 extended properties mentioning currency/amount/cost; org currencies
+SELECT ISNULL(OBJECT_NAME(major_id),'(db)'), name, LEFT(CAST(value AS nvarchar(200)),160) FROM sys.extended_properties WHERE CAST(value AS nvarchar(4000)) LIKE '%currenc%' OR CAST(value AS nvarchar(4000)) LIKE '%USD%' OR CAST(value AS nvarchar(4000)) LIKE '%dollar%';
+SELECT 'extended properties total', COUNT(*) FROM sys.extended_properties;
+SELECT 'org', c.CurrencyAlternateKey, COUNT(*) FROM dbo.DimOrganization o JOIN dbo.DimCurrency c ON c.CurrencyKey=o.CurrencyKey GROUP BY c.CurrencyAlternateKey;
+
+-- D1 ch|rows|distinct order+line|distinct orders|min order|max order|lines per order max|line number gaps
+SELECT 'I',COUNT(*),COUNT(DISTINCT CONCAT(SalesOrderNumber,'|',SalesOrderLineNumber)),COUNT(DISTINCT SalesOrderNumber),MIN(SalesOrderNumber),MAX(SalesOrderNumber),MAX(SalesOrderLineNumber),(SELECT COUNT(*) FROM (SELECT SalesOrderNumber FROM dbo.FactInternetSales GROUP BY SalesOrderNumber HAVING MAX(SalesOrderLineNumber)<>COUNT(*)) g) FROM dbo.FactInternetSales;
+SELECT 'R',COUNT(*),COUNT(DISTINCT CONCAT(SalesOrderNumber,'|',SalesOrderLineNumber)),COUNT(DISTINCT SalesOrderNumber),MIN(SalesOrderNumber),MAX(SalesOrderNumber),MAX(SalesOrderLineNumber),(SELECT COUNT(*) FROM (SELECT SalesOrderNumber FROM dbo.FactResellerSales GROUP BY SalesOrderNumber HAVING MAX(SalesOrderLineNumber)<>COUNT(*)) g) FROM dbo.FactResellerSales;
+SELECT 'overlap', COUNT(*) FROM (SELECT SalesOrderNumber FROM dbo.FactInternetSales INTERSECT SELECT SalesOrderNumber FROM dbo.FactResellerSales) x;
+
+-- D2 dim|rows|distinct surrogate|distinct business|null business|duplicate names
+SELECT 'Customer',COUNT(*),COUNT(DISTINCT CustomerKey),COUNT(DISTINCT CustomerAlternateKey),SUM(CASE WHEN CustomerAlternateKey IS NULL THEN 1 ELSE 0 END),COUNT(*)-COUNT(DISTINCT CONCAT(FirstName,'|',MiddleName,'|',LastName)) FROM dbo.DimCustomer;
+SELECT 'Reseller',COUNT(*),COUNT(DISTINCT ResellerKey),COUNT(DISTINCT ResellerAlternateKey),SUM(CASE WHEN ResellerAlternateKey IS NULL THEN 1 ELSE 0 END),COUNT(*)-COUNT(DISTINCT ResellerName) FROM dbo.DimReseller;
+
+-- D3 common column type/nullability differences column|internet|reseller
+SELECT i.name, TYPE_NAME(i.user_type_id)+'('+CAST(i.max_length AS varchar)+')'+CASE WHEN i.is_nullable=1 THEN ' null' ELSE ' not null' END, TYPE_NAME(r.user_type_id)+'('+CAST(r.max_length AS varchar)+')'+CASE WHEN r.is_nullable=1 THEN ' null' ELSE ' not null' END
+FROM sys.columns i JOIN sys.columns r ON r.name=i.name AND r.object_id=OBJECT_ID('dbo.FactResellerSales') WHERE i.object_id=OBJECT_ID('dbo.FactInternetSales') AND (i.user_type_id<>r.user_type_id OR i.max_length<>r.max_length OR i.is_nullable<>r.is_nullable);
+SELECT 'column counts', (SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID('dbo.FactInternetSales')), (SELECT COUNT(*) FROM sys.columns WHERE object_id=OBJECT_ID('dbo.FactResellerSales'));
+SELECT 'shared products', COUNT(*) FROM (SELECT ProductKey FROM dbo.FactInternetSales INTERSECT SELECT ProductKey FROM dbo.FactResellerSales) x;
+
+-- E1 load/audit-like columns
+SELECT OBJECT_NAME(object_id), name FROM sys.columns WHERE OBJECTPROPERTY(object_id,'IsUserTable')=1 AND (name LIKE '%Load%' OR name LIKE '%Modified%' OR name LIKE '%Audit%' OR name LIKE '%Insert%' OR name LIKE '%ETL%' OR name LIKE '%Extract%' OR name LIKE '%Update%');
+
+-- E2 internet dates with no sales inside range
+SELECT d.FullDateAlternateKey, DATENAME(weekday,d.FullDateAlternateKey) FROM dbo.DimDate d WHERE d.DateKey BETWEEN 20101229 AND 20140128 AND NOT EXISTS(SELECT 1 FROM dbo.FactInternetSales f WHERE f.OrderDateKey=d.DateKey);
+
+-- E3 month-end as-of | reseller posting dates: R12M CY | R12M PY ; FYTD months CY|CY postings|PY postings
+WITH a AS (SELECT DISTINCT EOMONTH(FullDateAlternateKey) e FROM dbo.DimDate WHERE FullDateAlternateKey BETWEEN '20121201' AND '20131130'),
+r AS (SELECT DISTINCT CAST(OrderDate AS date) d FROM dbo.FactResellerSales),
+w AS (SELECT e, DATEFROMPARTS(YEAR(e)-CASE WHEN MONTH(e)>=7 THEN 0 ELSE 1 END,7,1) fs FROM a)
+SELECT CONVERT(char(10),e,120),
+ (SELECT COUNT(*) FROM r WHERE d>EOMONTH(e,-12) AND d<=e),
+ (SELECT COUNT(*) FROM r WHERE d>EOMONTH(e,-24) AND d<=EOMONTH(e,-12)),
+ DATEDIFF(month,fs,e)+1,
+ (SELECT COUNT(*) FROM r WHERE d>=fs AND d<=e),
+ (SELECT COUNT(*) FROM r WHERE d>=DATEADD(year,-1,fs) AND d<=EOMONTH(e,-12))
+FROM w ORDER BY e;
+```
+
+### Displaced posting queries (section 11.6)
+
+```sql
+-- F1 reseller posting dates: date|orders|net sales
+SELECT CONVERT(char(10),OrderDate,120), COUNT(DISTINCT SalesOrderNumber), CAST(SUM(SalesAmount) AS bigint) FROM dbo.FactResellerSales GROUP BY OrderDate ORDER BY OrderDate;
+-- F2 selectable dates whose PY window holds a 1st-of-month batch belonging to the month before the window
+-- period|first affected|last affected|affected dates|min and max extra amount|min and max pct of rest of PY
+WITH a AS (SELECT FullDateAlternateKey d FROM dbo.DimDate WHERE FullDateAlternateKey BETWEEN '20121231' AND '20131130'),
+r AS (SELECT CAST(OrderDate AS date) d, SUM(SalesAmount) v FROM dbo.FactResellerSales GROUP BY OrderDate),
+w AS (SELECT a.d, p.period, p.s, DATEADD(year,-1,a.d) e FROM a CROSS APPLY (VALUES
+ ('MTD', DATEFROMPARTS(YEAR(a.d)-1,MONTH(a.d),1)),
+ ('QTD', DATEFROMPARTS(YEAR(a.d)-1,(MONTH(a.d)-1)/3*3+1,1)),
+ ('YTD calendar', DATEFROMPARTS(YEAR(a.d)-1,1,1)),
+ ('YTD fiscal', DATEFROMPARTS(YEAR(a.d)-1-CASE WHEN MONTH(a.d)>=7 THEN 0 ELSE 1 END,7,1)),
+ ('R12M', DATEADD(day,1,DATEADD(year,-2,a.d)))) p(period,s)),
+x AS (SELECT w.period, w.d,
+ ISNULL(SUM(CASE WHEN DAY(r.d)=1 AND DATEADD(month,-1,r.d)<DATEFROMPARTS(YEAR(w.s),MONTH(w.s),1) THEN r.v END),0) extra, SUM(r.v) total
+ FROM w LEFT JOIN r ON r.d BETWEEN w.s AND w.e GROUP BY w.period, w.d)
+SELECT period, CONVERT(char(10),MIN(d),120), CONVERT(char(10),MAX(d),120), COUNT(*), CAST(MIN(extra) AS bigint), CAST(MAX(extra) AS bigint), CAST(MIN(100*extra/NULLIF(total-extra,0)) AS decimal(6,1)), CAST(MAX(100*extra/NULLIF(total-extra,0)) AS decimal(6,1))
+FROM x WHERE extra>0 GROUP BY period ORDER BY period;
+-- F3 month-end effective dates: affected comparisons|date|period|PY recorded|extra
+WITH a AS (SELECT DISTINCT EOMONTH(FullDateAlternateKey) d FROM dbo.DimDate WHERE FullDateAlternateKey BETWEEN '20121231' AND '20131130'),
+r AS (SELECT CAST(OrderDate AS date) d, SUM(SalesAmount) v FROM dbo.FactResellerSales GROUP BY OrderDate),
+w AS (SELECT a.d, p.period, p.s, EOMONTH(a.d,-12) e FROM a CROSS APPLY (VALUES
+ ('YTD fiscal', DATEFROMPARTS(YEAR(a.d)-1-CASE WHEN MONTH(a.d)>=7 THEN 0 ELSE 1 END,7,1)),
+ ('R12M', DATEADD(day,1,EOMONTH(a.d,-24)))) p(period,s))
+SELECT CONVERT(char(10),w.d,120), w.period, CAST(SUM(r.v) AS bigint), CAST(SUM(CASE WHEN DAY(r.d)=1 AND DATEADD(month,-1,r.d)<w.s THEN r.v END) AS bigint)
+FROM w JOIN r ON r.d BETWEEN w.s AND w.e GROUP BY w.d,w.period HAVING SUM(CASE WHEN DAY(r.d)=1 AND DATEADD(month,-1,r.d)<w.s THEN r.v END)>0 ORDER BY w.period,w.d;
+-- F4 same-calendar-date MTD, selectable dates: dates|CY only|PY only|both|neither|CY holds only part of its month
+WITH a AS (SELECT FullDateAlternateKey d FROM dbo.DimDate WHERE FullDateAlternateKey BETWEEN '20121231' AND '20131130'),
+r AS (SELECT DISTINCT CAST(OrderDate AS date) d FROM dbo.FactResellerSales),
+f AS (SELECT a.d,
+ (SELECT COUNT(*) FROM r WHERE r.d BETWEEN DATEFROMPARTS(YEAR(a.d),MONTH(a.d),1) AND a.d) cy,
+ (SELECT COUNT(*) FROM r WHERE r.d BETWEEN DATEFROMPARTS(YEAR(a.d)-1,MONTH(a.d),1) AND DATEADD(year,-1,a.d)) py,
+ (SELECT COUNT(*) FROM r WHERE r.d BETWEEN DATEFROMPARTS(YEAR(a.d),MONTH(a.d),1) AND EOMONTH(a.d)) m FROM a)
+SELECT COUNT(*), SUM(CASE WHEN cy>0 AND py=0 THEN 1 ELSE 0 END), SUM(CASE WHEN cy=0 AND py>0 THEN 1 ELSE 0 END), SUM(CASE WHEN cy>0 AND py>0 THEN 1 ELSE 0 END), SUM(CASE WHEN cy=0 AND py=0 THEN 1 ELSE 0 END), SUM(CASE WHEN cy>0 AND cy<m THEN 1 ELSE 0 END) FROM f;
+-- F5 leap day: Feb 2012 reseller sales dated 29th, lost if PY for 2013-02-28 stops at 2012-02-28
+SELECT CAST(SUM(SalesAmount) AS bigint) FROM dbo.FactResellerSales WHERE OrderDateKey=20120229;
+```

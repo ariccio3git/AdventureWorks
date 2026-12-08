@@ -1,111 +1,97 @@
 # Phase 1 Architecture
 
-Decisions for the Phase 1 reporting solution and its first report, **Executive Overview**. Evidence is in [data-discovery.md](data-discovery.md); section references (§) point there.
+Architecture decisions and open design questions for the Phase 1 reporting solution.
+
+**Where things live**
+
+| Topic | Document |
+|---|---|
+| Source structure, data quality, evidence and SQL | [data-discovery.md](data-discovery.md) (§ references below point there) |
+| Metric definitions, calendar, dates, periods, variance and comparability rules | [metrics.md](metrics.md) |
+| Executive Overview report behavior | [specs/executive-overview.md](specs/executive-overview.md) |
+| Architecture decisions | This document |
+
+Where an older statement in the discovery document differs from this document, [metrics.md](metrics.md) or the report specification, the newer documents govern.
 
 ## 1. Data sources
 
 | Decision | Rationale |
 |---|---|
 | `AdventureWorksDW2025` is the primary reporting source | Dimensional structure with consistent core sales data (§7) |
-| `AdventureWorks2025` is reserved for Phase 2 analytics engineering and ETL | Keeps Phase 1 focused on reporting. Its date ranges are not assumed to align with the warehouse |
+| `AdventureWorks2025` is reserved for Phase 2 analytics engineering and ETL | Keeps Phase 1 focused on reporting. Date alignment between the two is not assumed |
 | Both original databases are preserved unchanged | They are the reference for reconciliation |
 
-## 2. Business scope
+## 2. Scope
 
-**In scope:** Net Sales, Standard Product Cost, Gross Profit, Gross Margin %, orders and order volume, customers, products and categories, sales channels, sales territories, historical performance and year-over-year (YoY) comparison.
+**In scope:** sales and standard-cost profitability, orders and units, customers (consumers and resellers), products and categories, sales channels, sales territories, historical and prior-year performance.
 
-**Deferred:**
-
-| Area | Supporting limitation |
+| Deferred | Supporting limitation |
 |---|---|
-| Sales quotas and targets | Reseller reps only; quarterly to Q3 2013; 2011 quarter labels displaced (§6) |
-| Financial accounting and budgets | Budget ends November 2011; revenue accounts do not match sales facts in a plain sum, and account rollups are not yet applied (§9) |
-| Inventory | Negative balances and carried-forward values after January 2014 (§7) |
-| Employee analytics | Sales activity exists for reseller reps only; `CurrentFlag` is unreliable (§7) |
+| Sales quotas and targets | Reseller reps only; to Q3 2013; 2011 quarter labels displaced (§6) |
+| Finance and budgets | Budget ends November 2011; revenue accounts do not match sales in a plain sum (§9) |
+| Inventory | Negative balances and carried-forward values (§7) |
+| Employee analytics | Reseller reps only; `CurrentFlag` unreliable (§7) |
 
-This narrows the model scope suggested in discovery §10, which included quota and the employee dimension.
-
-## 3. Reporting date
-
-**Decision:** the initial default As Of Date is **2013-11-30**.
-
-**Rationale:**
-- It is the latest month-end covered by both sales channels (internet to 2014-01-28, reseller to 2013-11-29).
-- December 2013 has no reseller sales, and January 2014 has no bike sales, so later dates misstate the business.
-
-**This is a reporting assumption, not verified ETL completeness.** The source provides no load or completeness metadata.
-
-**Rules:**
-- Keep all source transactions in the model, including those after the As Of Date. Default executive views are bounded by it; the data is not filtered away.
-- Define the As Of Date once. Measures reference that definition and never contain the date.
-- Do not use `TODAY()`, `GETDATE()` or the last date in `DimDate`.
-
-## 4. Reporting calendar
-
-**Decisions:**
-- Support both calendar and fiscal reporting, with the **July–June fiscal calendar** as the executive default.
-- Name fiscal years for their **ending** year: July 2013–June 2014 is **FY2014**.
-- The As Of Date, 2013-11-30, is **FY2014 Q2 P05**. Fiscal year-to-date is July–November 2013 (FY2014 P01–P05).
-- Do not use `DimDate.FiscalYear` as supplied: it switches from ending-year to starting-year naming on 2011-01-01 (§4, query A16).
-- Derive fiscal year, quarter and period from the date in the future reporting layer. Leave the source data unchanged.
-
-| Fiscal attribute | Derivation from the date |
-|---|---|
-| Fiscal year | Calendar year, plus 1 for July–December |
-| Fiscal period | July = P01 through June = P12 |
-| Fiscal quarter | Q1 = P01–P03, Q2 = P04–P06, Q3 = P07–P09, Q4 = P10–P12 |
-
-## 5. Metric terminology
-
-Use **Net Sales**, not "Revenue": these are order-line sales, not recognized accounting revenue. All definitions are **proposed** until reconciled.
-
-| Metric | Proposed definition |
-|---|---|
-| Net Sales | `SalesAmount`; excludes tax and freight |
-| Standard Cost | `TotalProductCost` |
-| Gross Profit | Net Sales − Standard Cost |
-| Gross Margin % | Gross Profit ÷ Net Sales, computed from totals |
-
-- **Discount treatment (checked):** on every line of both sales facts, `DiscountAmount = ExtendedAmount × UnitPriceDiscountPct` and `SalesAmount = ExtendedAmount − DiscountAmount` (0.01 tolerance). Net Sales is therefore after discount. Only reseller lines carry discounts.
-- Gross Profit is **standard-cost based** and must be labeled so. It is not actual or accounting profit.
-- Order and customer metrics are not yet defined (questions 3 and 4).
-
-## 6. Solution architecture
+## 3. Decisions
 
 | Decision | Rationale |
 |---|---|
-| One reusable Power BI semantic model | Consistent definitions across reports |
+| One shared enterprise semantic model serving multiple purpose-built thin reports | Consistent definitions; each report offers only what its data supports |
+| A daily Date dimension and daily transaction detail in the shared model; date selection granularity is set by each report | Month-end reports and daily reporting share one model. Reseller data supports month-end reporting; internet data supports daily (§11.7) |
 | PBIP format under source control | Reviewable model and report changes |
-| No reporting views or other objects in either source database | Preserves both originals |
-| A SQL reporting layer only where justified; if so, consider a separate `AdventureWorks_Reporting` database | Avoids unneeded database objects. The need is decided during semantic model architecture; the database is not created now and would need explicit approval |
-| Consistent enterprise report theme and design standards | Reports read as one product |
+| No views or other objects in either source database | Preserves both originals |
+| A SQL reporting layer only where justified; if so, consider a separate `AdventureWorks_Reporting` database | Not created now; creating it needs explicit approval |
+| The reporting cutoff is one centrally maintained, approved value; measures never contain the date | The source cannot verify completeness (§11.5). Supersedes the earlier idea of deriving it from the latest transactions |
+| Keep all source transactions; never redistribute or silently exclude them | Reported results must trace to source, including negative profit and date anomalies |
+| Derive fiscal and week attributes from the date | Source `FiscalYear` is defective (§4) |
+| Analyze territory by the sales fact's territory key | Matches customer and reseller geography (§5) |
 | Independent SQL-to-DAX reconciliation | Evidence that measures are correct |
-| Analyze territory using the sales fact's territory key | Consistent with customer and reseller geography (§5) |
+| Consistent enterprise theme and design standards | Reports read as one product |
 
-**Not yet decided:** whether internet and reseller sales are combined into one fact table or kept separate.
+## 4. Report roadmap
 
-## 7. Limitations affecting the default view
+Only **Executive Overview** is an immediate development priority.
 
-Fiscal year-to-date P01–P05, FY2014 (July–November 2013) against FY2013 (July–November 2012):
+| Order | Report | Date selection | Reporting periods |
+|---|---|---|---|
+| 1 | Executive Overview | Month-end | MTD, QTD, YTD, R12M |
+| 2 | Internet Sales Performance | Daily, partial months supported | Daily, WTD, MTD, QTD, YTD, R12M |
+| 3 | Reseller Sales Performance | Month-end | MTD, QTD, YTD, R12M |
+| 4 | Customer Analytics | Not yet defined | Not yet defined |
+| 5 | Product Performance | Not yet defined | Not yet defined |
+| 6 | Channel & Territory Performance | Not yet defined | Not yet defined |
 
-| Measure | FY2013 | FY2014 |
-|---|---:|---:|
-| Net Sales, both channels | 13.21M | 22.20M |
-| Reseller Gross Profit | 441,724 | −17,874 |
-| Internet orders | 1,446 | 9,943 |
+## 5. Next phase: semantic model design
 
-- **Internet order growth requires further investigation.** Order composition changed between these periods (1.04 lines per order in calendar 2012, 2.48 in calendar 2013, §7). Until validated, do not present the order growth as equivalent underlying business growth; the same caution applies to average order value.
-- **Reseller Gross Profit is negative** in the default period. Report it as calculated: valid source transactions are not suppressed, adjusted or excluded to improve reported performance.
-- **Older history is distorted.** Date displacement in 2011 (§6) moves a June 2011 reseller batch to July 1, from FY2011 into FY2012. The only complete fiscal years for both channels are FY2012 and FY2013.
-- **Currency is unconfirmed.** Amounts appear to be in one currency, probably USD (§7).
-- **Sample data.** Findings describe fictional data and cannot be verified against a real business.
+To be evaluated and approved before anything is built. **None of these is decided.**
 
-## 8. Open questions
+| Topic | Starting points |
+|---|---|
+| Combined or separate sales fact tables | Compatibility findings in §11.4; channel + order + line is a safe combined key |
+| Fact grain and dimensional architecture | Both facts are at order-line grain (§3). In-scope candidates: Date, Product with subcategory and category, SalesTerritory, Customer, Reseller; Geography, Promotion and Currency to be assessed. Geography and territory form two paths (§5) |
+| Consumer and reseller modeling | Separate key spaces, no versions, no link between them; Active Customers spans both |
+| SQL reporting layer versus Power Query | Fiscal and week attributes must be derived; no objects in source databases |
+| Date dimensions and reporting configuration | Approved cutoff and earliest date; multiple date roles per fact; month-end and daily date selection from one model |
+| Reusable DAX time intelligence | Six periods across the shared model, 364-day and month-end alignment, full-PY context versus comparable PY |
+| Calculation groups and alternatives | Period × metric × comparison combinations; ratios and distinct counts |
+| Coverage and comparison safeguards | [metrics.md](metrics.md) §4, §5 and §8, including suppression and warning logic |
+| Scalability and validation | About 121,000 sales lines today; SQL baselines in the discovery appendix |
 
-1. As Of Date mechanism: derived from data or a maintained setting? **Recommended:** derive it as the month-end of the earlier of the two channels' latest order dates, which gives 2013-11-30 and meets the data-aware requirement in `CLAUDE.md`.
-2. Combined or separate sales facts?
-3. What counts as a "customer": individuals, resellers, or both, and shown together or apart?
-4. How are orders and order volume defined (order count, units, or both)?
-5. May amounts be labeled USD?
-6. How much of the internet order growth reflects the change in order composition rather than underlying demand?
-7. Is a SQL reporting layer needed? To be decided during semantic model architecture.
+Also to settle during design:
+- Where the approved cutoff is maintained, and whether a sanity check against loaded data is wanted. Any check must never set the cutoff or imply completeness.
+- Proposed and open items in [metrics.md](metrics.md) and the report specification.
+- Whether the shared model should guard Daily, WTD and partial-month results against reseller data outside Internet-only reports.
+- For the future reports: earliest selectable dates, and partial-month R12M boundaries for Internet Sales Performance.
+- Storage mode and the PBIP folder layout under `powerbi/`.
+- Theme and visual design standards.
+
+Before building, validate grain, keys and relationships for the chosen tables, as `CLAUDE.md` requires. Use the installed `powerbi-authoring` skills.
+
+## 6. Limitations to carry into design
+
+- **Reseller dates reflect month-end posting** (§11.1), with four displaced 2011 postings (§11.6).
+- **Internet order composition changed** from 2012-12-28; the cause is not established (§11.2). Do not present order growth as equivalent underlying business growth without validation.
+- **Reseller Gross Profit is negative** in the default period (−17,874 for FY2014 P01–P05) and is reported as calculated.
+- **Currency is unconfirmed** (§11.3).
+- **Completeness cannot be verified** (§11.5).
+- **Sample data:** findings describe a fictional business.
