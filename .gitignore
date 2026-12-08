@@ -1,0 +1,42 @@
+# Power BI local settings and data cache
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+# Power BI binary files
+*.pbix
+*.pbit
+
+# SQL Server database and backup files
+*.bak
+*.mdf
+*.ndf
+*.ldf
+*.trn
+
+# Claude Code local settings
+**/.claude/settings.local.json
+**/.claude/worktrees/
+CLAUDE.local.md
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# Temporary files and logs
+*.tmp
+*.temp
+*.log
+~$*
+
+# Windows system files
+Thumbs.db
+Desktop.ini
+
+# Development dependencies and caches
+node_modules/
+__pycache__/
+.venv/
