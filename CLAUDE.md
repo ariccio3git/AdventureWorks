@@ -15,6 +15,7 @@ These project constraints take precedence over conflicting optional workflows in
 - Do not rely on database permissions to prevent unintended changes. Enforce read-only access through the approved development workflow.
 - Source databases are read-only. Preserve both originals; changing them or server settings requires explicit approval.
 - Do not access unrelated databases or projects.
+- `AdventureWorks_Reporting` (schemas `reporting`, `config`) is the only approved reporting database. Creating it or deploying objects needs separate authorization. Build every object from version-controlled scripts in `sql/`; never drop or silently replace objects.
 
 ## Reporting Date
 - The data is historical, and OLTP and DW date ranges may not align.
@@ -37,13 +38,14 @@ These project constraints take precedence over conflicting optional workflows in
 
 ## Power BI Authoring
 - Use the installed `powerbi-authoring` skills for model and report work; do not restate their general standards here.
+- The approved architecture and naming conventions in `docs/architecture.md` override conflicting generic skill conventions.
 - Prefer supported authoring tools over manual file edits where appropriate.
 - Store report specifications in `docs/specs/`.
 - If Fabric IQ is unavailable, discover data with read-only SQL, DAX, and model metadata queries.
 
 ## Validation
 - Before semantic model development, validate source grain, keys, relationships, and data quality.
-- Reconcile important DAX measures to independent SQL results.
+- Reconcile important DAX measures to independent SQL on the original warehouse tables, not the reporting views. Follow the gates in `docs/validation.md` and record results there.
 - Document material discrepancies and limitations. Never claim validation succeeded without evidence.
 
 ## Documentation

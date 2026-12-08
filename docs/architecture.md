@@ -1,25 +1,29 @@
-# Phase 1 Architecture
+# Phase 1 Technical Architecture
 
-Architecture decisions and open design questions for the Phase 1 reporting solution.
+**Status:** technical architecture **stakeholder-approved**. Nothing is built: no reporting database, SQL objects, semantic model or report exists yet.
 
 **Where things live**
 
 | Topic | Document |
 |---|---|
-| Source structure, data quality, evidence and SQL | [data-discovery.md](data-discovery.md) (§ references below point there) |
-| Metric definitions, calendar, dates, periods, variance and comparability rules | [metrics.md](metrics.md) |
+| Source structure, data quality, evidence and SQL | [data-discovery.md](data-discovery.md) (§ references marked "discovery" point there) |
+| Metric definitions, calendar, dates, periods, variance and comparability **business rules** | [metrics.md](metrics.md) |
 | Executive Overview report behavior | [specs/executive-overview.md](specs/executive-overview.md) |
-| Architecture decisions | This document |
+| Validation framework, tests and results | [validation.md](validation.md) |
+| Technical architecture and implementation roadmap | This document |
 
 Where an older statement in the discovery document differs from this document, [metrics.md](metrics.md) or the report specification, the newer documents govern.
+
+**Labels:** **Approved** (default for unlabeled content) · **[V]** verified source evidence · **[Pending]** approved design awaiting implementation validation · **[Deferred]** future requirement · **[Open]** unresolved decision.
 
 ## 1. Data sources
 
 | Decision | Rationale |
 |---|---|
-| `AdventureWorksDW2025` is the primary reporting source | Dimensional structure with consistent core sales data (§7) |
+| `AdventureWorksDW2025` is the Phase 1 reporting source | Dimensional structure with consistent core sales data (discovery §7) |
 | `AdventureWorks2025` is reserved for Phase 2 analytics engineering and ETL | Keeps Phase 1 focused on reporting. Date alignment between the two is not assumed |
 | Both original databases are preserved unchanged | They are the reference for reconciliation |
+| Reporting transformations live in a separate `AdventureWorks_Reporting` database | No objects in either source database. **Creating it requires separate authorization** |
 
 ## 2. Scope
 
@@ -27,71 +31,343 @@ Where an older statement in the discovery document differs from this document, [
 
 | Deferred | Supporting limitation |
 |---|---|
-| Sales quotas and targets | Reseller reps only; to Q3 2013; 2011 quarter labels displaced (§6) |
-| Finance and budgets | Budget ends November 2011; revenue accounts do not match sales in a plain sum (§9) |
-| Inventory | Negative balances and carried-forward values (§7) |
-| Employee analytics | Reseller reps only; `CurrentFlag` unreliable (§7) |
+| Sales quotas and targets | Reseller reps only; to Q3 2013; 2011 quarter labels displaced (discovery §6) |
+| Finance and budgets | Budget ends November 2011; revenue accounts do not match sales in a plain sum (discovery §9) |
+| Inventory | Negative balances and carried-forward values (discovery §7) |
+| Employee analytics | Reseller reps only; `CurrentFlag` unreliable (discovery §7) |
 
-## 3. Decisions
+## 3. Solution overview
 
-| Decision | Rationale |
+```
+AdventureWorksDW2025 (read-only)
+        │  three-part-name SELECTs only
+        ▼
+AdventureWorks_Reporting
+  reporting.vw_*   views: facts, dimensions, As Of Date
+  config.*         physical tables: cutoff, date profiles, coverage, events, rules, metrics
+        │  Power Query: parameterized connection, ingestion, data types (full folding)
+        ▼
+AdventureWorks Sales semantic model (Import, PBIP/TMDL)
+        │  live connection
+        ▼
+Thin reports: Executive Overview (now); Internet Sales, Reseller Sales, … (later)
+```
+
+| Principle | Decision |
 |---|---|
-| One shared enterprise semantic model serving multiple purpose-built thin reports | Consistent definitions; each report offers only what its data supports |
-| A daily Date dimension and daily transaction detail in the shared model; date selection granularity is set by each report | Month-end reports and daily reporting share one model. Reseller posting dates favor month-end date selection; internet data supports daily selection (§11.7) |
-| Comparison safeguards are centralized in the shared semantic model | Every report applies the same rules |
-| PBIP format under source control | Reviewable model and report changes |
-| No views or other objects in either source database | Preserves both originals |
-| A SQL reporting layer only where justified; if so, consider a separate `AdventureWorks_Reporting` database | Not created now; creating it needs explicit approval |
-| The reporting cutoff is one centrally maintained, approved value; measures never contain the date | The source cannot verify completeness (§11.5). Supersedes the earlier idea of deriving it from the latest transactions |
-| Keep all source transactions; never redistribute or silently exclude them | Reported results must trace to source, including negative profit and date anomalies |
-| Derive fiscal and week attributes from the date | Source `FiscalYear` is defective (§4) |
-| Analyze territory by the sales fact's territory key | Matches customer and reseller geography (§5) |
-| Independent SQL-to-DAX reconciliation | Evidence that measures are correct |
-| Consistent enterprise theme and design standards | Reports read as one product |
+| Semantic model | One shared enterprise model serving multiple purpose-built thin reports |
+| Schema | Star schema: one combined fact, five conformed dimensions, single-direction one-to-many relationships |
+| Transformations | Reusable logic in SQL; Power Query minimal; DAX only for query-time selection, time intelligence and comparability |
+| Business rules | Reporting policy and known source anomalies held as data in SQL configuration tables, evaluated by reusable DAX |
+| Transactions | Keep all source transactions on their recorded dates; never redistribute or silently exclude them |
+| Validation | Independent reconciliation against the original warehouse tables, gated layer by layer ([validation.md](validation.md)) |
 
-## 4. Report roadmap
+## 4. Naming conventions
 
-Only **Executive Overview** is an immediate development priority.
+Approved; these take precedence over conflicting generic authoring-skill conventions.
 
-| Order | Report | Date selection | Reporting periods |
+| Object | Convention | Examples |
+|---|---|---|
+| Fact table | `Fact_` + PascalCase | `Fact_Sales` |
+| Dimension table | `Dim_` + PascalCase | `Dim_Customer`, `Dim_Date`, `Dim_Product`, `Dim_SalesChannel`, `Dim_SalesTerritory` |
+| Measure table | `*Measures` | `*Measures` |
+| Disconnected parameter table | `Param_` | `Param_AsOfDate`, `Param_ReportingPeriod`, `Param_CalendarType`, `Param_TrendType`, `Param_KPI` |
+| Configuration and metadata table | `Config_` | `Config_ReportingCutoff`, `Config_MetricCatalog` |
+| Calculation group | `Calc_` | `Calc_Comparison` |
+| Column | Title case with spaces; `Key` suffix for relationship identifiers | `Fiscal Year`, `Product Key` |
+| Measure | Business-friendly; approved glossary names ([metrics.md](metrics.md) §2) | `Net Sales`, `Gross Margin %`, `Active Customers` |
+| SQL reporting view | `vw_` prefix, mirroring the model table | `reporting.vw_Fact_Sales` |
+| SQL configuration table | PascalCase in schema `config` | `config.ReportingCutoff` |
+
+Technical keys and helper columns are hidden. Measures are organized in display folders (§11).
+
+## 5. SQL reporting layer
+
+### 5.1 Database and schemas
+
+| Item | Decision |
+|---|---|
+| Database | `AdventureWorks_Reporting` on `localhost` |
+| `reporting` schema | Views only: facts, dimensions and the As Of Date list |
+| `config` schema | Physical tables: maintained reporting policy and metadata |
+| Source access | `SELECT` through three-part names into `AdventureWorksDW2025` only |
+| Physical fact or dimension tables | Not used unless performance evidence justifies them |
+
+### 5.2 Script organization
+
+| Folder | Contents |
+|---|---|
+| `sql/deployment/` | Database and schema creation, ordered deployment runbook, pre-deployment inventory |
+| `sql/reporting/` | One script per `vw_` view |
+| `sql/config/` | Configuration table definitions and versioned data scripts |
+| `sql/validation/` | Automated, read-only validation and benchmark queries ([validation.md](validation.md)) |
+
+### 5.3 Deployment standards
+
+- Every object is reproducible from version-controlled scripts; nothing is created by hand.
+- Each script asserts the target database (`DB_NAME()`) before acting and never writes to either source database.
+- Database, schemas and tables are created only if absent. Scripts never `DROP` or truncate.
+- Table structure changes are explicit, reviewed migration scripts, never silent replacement.
+- Views are deployed with `CREATE OR ALTER` only in an authorized deployment, after a pre-deployment inventory reports which objects exist and will change. A view holds no data.
+- Configuration data changes are explicit, reviewed scripts that preserve history (for example, a new cutoff row is inserted and the previous one deactivated), not overwrite-by-merge.
+- Each deployment is followed by the SQL validation gate (§13).
+
+### 5.4 Objects
+
+| Object | Type | Grain | Purpose |
 |---|---|---|---|
-| 1 | Executive Overview | Month-end | Daily, WTD, MTD, QTD, YTD, R12M |
-| 2 | Internet Sales Performance | Daily, partial months supported | Daily, WTD, MTD, QTD, YTD, R12M |
-| 3 | Reseller Sales Performance | Month-end | Daily, WTD, MTD, QTD, YTD, R12M |
-| 4 | Customer Analytics | Not yet defined | Not yet defined |
-| 5 | Product Performance | Not yet defined | Not yet defined |
-| 6 | Channel & Territory Performance | Not yet defined | Not yet defined |
+| `reporting.vw_Fact_Sales` | View | Sales order line per channel | Union of `FactInternetSales` and `FactResellerSales` with channel, integer keys and source identifiers |
+| `reporting.vw_Dim_Customer` | View | Purchasing entity | `DimCustomer` ∪ `DimReseller`, geography flattened in |
+| `reporting.vw_Dim_Product` | View | Product version | `DimProduct` with subcategory and category flattened in |
+| `reporting.vw_Dim_SalesTerritory` | View | Sales territory region | `DimSalesTerritory` |
+| `reporting.vw_Dim_SalesChannel` | View | Sales channel | Two derived rows: Internet, Reseller |
+| `reporting.vw_Dim_Date` | View | Day | Dates from `DimDate`; all calendar, fiscal and week attributes derived in SQL |
+| `reporting.vw_Param_AsOfDate` | View | Selectable day | Dates up to the active cutoff with report date-profile flags |
+| `config.ReportingCutoff` | Table | Cutoff version | Approved cutoff, approval date, rationale, active flag (exactly one active row) |
+| `config.DateSelectionProfile` | Table | Report profile | Selection granularity, earliest selectable date, partial months allowed |
+| `config.CoverageBoundary` | Table | Channel | Established historical coverage start and end, basis and validation status |
+| `config.SourceDataEvent` | Table | Known event | Verified source anomalies and changes, with qualified attributions |
+| `config.ComparisonRule` | Table | Rule | Approved comparability rules, scope, action, message, precedence |
+| `config.MetricCatalog` | Table | Metric | Metric code, measure name, format, favorable direction, variance unit, rule sensitivities |
 
-## 5. Next phase: semantic model design
+## 6. Identifier strategy
 
-To be evaluated and approved before anything is built. **None of these is decided.**
+Phase 1 uses **deterministic integer keys** computed in the views. Persisted surrogate-key mapping and its ETL are **[Deferred]** to Phase 2. All model identifier keys are Whole Number (Int64).
 
-| Topic | Starting points |
+| Key | Phase 1 encoding | Grain | Status |
+|---|---|---|---|
+| Product Key | Source `ProductKey` preserved (product-version key) | Product version | Approved |
+| Sales Territory Key | Source `SalesTerritoryKey` preserved | Region | Approved |
+| Date | Source `FullDateAlternateKey` as a date; integer `Date Key` (yyyymmdd) retained hidden | Day | Approved |
+| Sales Channel Key | 1 = Internet, 2 = Reseller | Channel | Approved |
+| Customer Key | Consumer: `CAST(CustomerKey AS BIGINT) * 2`; Reseller: `CAST(ResellerKey AS BIGINT) * 2 + 1` | Purchasing entity (type-qualified) | **[Pending]** validation |
+| Order Key | Channel-qualified integer from `SalesOrderNumber`, using the same parity convention (Internet even, Reseller odd) applied to its numeric part | Order; **repeats across its order lines**, not unique per fact row | **[Pending]** format validation, then final design |
+
+- **[V]** Consumer and reseller surrogate keys are each one-to-one with their business keys, and no consumer or reseller has versions (discovery §11.4). The source surrogate keys are therefore valid purchasing-entity identifiers for the approved Active Customers definition.
+- **[V]** No order number is shared between channels, but nothing enforces separation (discovery §11.4); hence channel qualification.
+- **Order numbers are not assumed convertible.** Before the Order Key design is final, validation must confirm the prefix, digit-only remainder, length, and absence of nulls in both facts. If any value fails, the encoding is redesigned rather than coerced (no silent `TRY_CAST` to null).
+- Source identifiers are retained in `vw_Fact_Sales` for validation and reconciliation: channel, `SalesOrderNumber`, `SalesOrderLineNumber`, source customer or reseller key. They are not loaded into the model unless a requirement needs them.
+
+Key validation (details in [validation.md](validation.md)): stability across refreshes, uniqueness at the intended grain, no nulls, integer range and overflow, no collisions between channels or entity types, referential integrity, and business-entity identity (one key per source entity and vice versa).
+
+## 7. Semantic model
+
+### 7.1 Tables
+
+| Table | Grain | Key | Key columns and attributes | Source |
+|---|---|---|---|---|
+| `Fact_Sales` | Sales order line per channel | None loaded (grain key stays in SQL) | Sales Channel Key, Order Date, Product Key, Sales Territory Key, Customer Key, Order Key (all hidden); Order Quantity, Sales Amount, Total Product Cost (hidden, behind explicit measures) | `vw_Fact_Sales` |
+| `Dim_Customer` | Purchasing entity | Customer Key | Customer Type (Consumer, Reseller), customer or reseller name as approved, country, state or province, city; type-specific attributes show "Not applicable" for the other type; personal fields excluded | `vw_Dim_Customer` |
+| `Dim_Date` | Day | Date | Calendar, fiscal and week attributes (§8.2); marked as the date table | `vw_Dim_Date` |
+| `Dim_Product` | Product version | Product Key | Product, Product Code, model, subcategory, category, color, size, line, class, style; version dates and standard cost excluded | `vw_Dim_Product` |
+| `Dim_SalesChannel` | Channel | Sales Channel Key | Sales Channel, sort | `vw_Dim_SalesChannel` |
+| `Dim_SalesTerritory` | Region | Sales Territory Key | Region, country, group, sort | `vw_Dim_SalesTerritory` |
+| `*Measures` | — | — | All explicit measures | Model |
+| `Param_AsOfDate` | Selectable day | — | As Of Date, Is Month End, one selectable flag per approved report date profile | `vw_Param_AsOfDate` |
+| `Param_ReportingPeriod` | Period | — | Daily, WTD, MTD, QTD, YTD, R12M with sort | Model (static) |
+| `Param_CalendarType` | Calendar | — | Fiscal, Calendar | Model (static) |
+| `Param_TrendType` | Trend type | — | Monthly CY vs PY, Trailing 12 Months, Cumulative YTD | Model (static) |
+| `Param_KPI` | KPI | — | Field parameter over the six primary KPIs | Model (field parameter) |
+| `Calc_Comparison` | — | — | Calculation group (§9.2) | Model |
+| `Config_ReportingCutoff`, `Config_CoverageBoundary`, `Config_SourceDataEvent`, `Config_ComparisonRule`, `Config_MetricCatalog` | As SQL | — | Hidden; read by DAX | `config.*` |
+
+- **Product:** join on Product Key only; never look up versions by date (discovery §7 issue 1).
+- **Territory:** analyze by the fact's territory (discovery §5). Geography is flattened into `Dim_Customer`, so there is no second path to territory.
+- `Sales Territory` key 11 (`NA`) has no sales [V]; whether it is excluded is settled by the referential-integrity check in milestone 1.
+- **[Deferred]:** Due and Ship dates (as inactive relationships to `Dim_Date`), Promotion, Currency, Employee, discount, tax and freight columns, order and line numbers in the model.
+
+### 7.2 Relationships
+
+All relationships are many-to-one from `Fact_Sales`, single-direction (dimension filters fact), active, with no bidirectional or many-to-many relationships.
+
+```
+                         ┌──────────────┐
+                         │   Dim_Date   │  (Order Date, active)
+                         └──────┬───────┘
+                                │ 1
+┌─────────────┐ 1         * ┌───┴────────┐ *          1 ┌────────────────────┐
+│ Dim_Product ├─────────────┤ Fact_Sales ├──────────────┤ Dim_SalesTerritory │
+└─────────────┘             └──┬──────┬──┘              └────────────────────┘
+                             * │      │ *
+                             1 │      │ 1
+                  ┌────────────┴─┐  ┌─┴────────────────┐
+                  │ Dim_Customer │  │ Dim_SalesChannel │
+                  └──────────────┘  └──────────────────┘
+
+Disconnected: Param_AsOfDate · Param_ReportingPeriod · Param_CalendarType · Param_TrendType · Param_KPI
+Calculation group: Calc_Comparison      Measures: *Measures
+Hidden metadata: Config_ReportingCutoff · Config_CoverageBoundary · Config_SourceDataEvent · Config_ComparisonRule · Config_MetricCatalog
+```
+
+### 7.3 Storage, refresh and performance
+
+| Topic | Decision |
 |---|---|
-| Combined or separate sales fact tables | Compatibility findings in §11.4; channel + order + line is a safe combined key |
-| Fact grain and dimensional architecture | Both facts are at order-line grain (§3). In-scope candidates: Date, Product with subcategory and category, SalesTerritory, Customer, Reseller; Geography, Promotion and Currency to be assessed. Geography and territory form two paths (§5) |
-| Consumer and reseller modeling | Separate key spaces, no versions, no link between them; Active Customers spans both |
-| SQL reporting layer versus Power Query | Fiscal and week attributes must be derived; no objects in source databases |
-| Date dimensions and reporting configuration | Approved cutoff and earliest date; multiple date roles per fact; month-end and daily date selection from one model |
-| Reusable DAX time intelligence | Six periods across the shared model, 364-day and month-end alignment, full-PY context versus comparable PY |
-| Calculation groups and alternatives | Period × metric × comparison combinations; ratios and distinct counts |
-| Coverage and comparison safeguards | How to implement [metrics.md](metrics.md) §4, §5 and §8 centrally: variance suppression, warnings and metric-specific comparability rules |
-| Scalability and validation | About 121,000 sales lines today; SQL baselines in the discovery appendix |
+| Storage mode | Import |
+| Refresh | Manual or on demand. A refresh is required after any approved configuration change |
+| Power Query | Parameters for server and database; navigation to `vw_` views and `Config_` tables; data types; minimal necessary transformations; full query folding expected |
+| Model settings | Auto date/time disabled; implicit measures discouraged; unnecessary columns excluded; technical columns hidden; `isAvailableInMdx = false` on hidden, unreferenced columns |
+| Data types | Int64 keys; Date for dates; Fixed Decimal for amounts; Int64 for quantities |
+| **[Deferred]** | Aggregation tables, incremental refresh, DirectQuery, composite models |
+| Baselines first | SQL, refresh, VertiPaq and DAX performance baselines are recorded before any further optimization ([validation.md](validation.md) §7) |
 
-Also to settle during design:
-- Where the approved cutoff is maintained, and whether a sanity check against loaded data is wanted. Any check must never set the cutoff or imply completeness.
-- Proposed and open items in [metrics.md](metrics.md) and the report specification.
-- For the future reports: earliest selectable dates, and partial-month R12M boundaries for Internet Sales Performance.
-- Storage mode and the PBIP folder layout under `powerbi/`.
-- Theme and visual design standards.
+## 8. Date and reporting configuration
 
-Before building, validate grain, keys and relationships for the chosen tables, as `CLAUDE.md` requires. Use the installed `powerbi-authoring` skills.
+### 8.1 Distinct date concepts
 
-## 6. Limitations to carry into design
+These are kept separate; none is derived from another.
 
-- **Reseller dates reflect month-end posting** (§11.1), with four displaced 2011 postings (§11.6).
+| Concept | Value | Held in |
+|---|---|---|
+| Date dimension coverage | Full source range, 2005-01-01 to 2014-12-31 [V], subject to continuity and uniqueness validation | `Dim_Date` |
+| Recorded transaction coverage | Internet orders 2010-12-29 to 2014-01-28; reseller 2010-12-29 to 2013-11-29 [V] | Source data |
+| Established historical coverage | Per channel, for comparability. **[Pending]** validation and approval; 2011-01-01 is **not** assumed | `config.CoverageBoundary` |
+| Approved reporting cutoff | 2013-11-30 | `config.ReportingCutoff` |
+| Selectable date range | Per report date profile, never later than the cutoff | `config.DateSelectionProfile` → `Param_AsOfDate` |
+| Source completeness | Cannot be verified [V] (discovery §11.5); never inferred | — |
+
+### 8.2 Dim_Date attributes
+
+Derived in `vw_Dim_Date`, never from source `FiscalYear` (defective, discovery §4): Date, Date Key, Calendar Year, Calendar Quarter, Month, Month Name, Month Year, Day of Month, Month End Date, Is Month End, Fiscal Year (`FY2014` label and number), Fiscal Quarter, Fiscal Period (P01–P12), Fiscal Year Start, Weekday (Monday = 1), Week Start Date (Monday), and hidden sort and sequence columns. Calendar rules are in [metrics.md](metrics.md) §3.
+
+### 8.3 Reporting date selection
+
+| Requirement | Design |
+|---|---|
+| Central cutoff | One active row in `config.ReportingCutoff`; measures never contain the date |
+| Date profiles | `config.DateSelectionProfile`: Executive Overview = month-end only, earliest 2012-12-31. Reseller Sales = month-end only and Internet Sales = daily with partial months; their earliest dates are **[Deferred]** until those reports are designed |
+| Selectable list | `Param_AsOfDate` holds dates up to the active cutoff, with one flag per profile |
+| Report restriction | Each thin report applies a locked, hidden report-level filter on its profile flag |
+| Default | `Effective As Of Date` returns the selected date; with no selection, the active cutoff |
+| Override | Single selection of any earlier date the profile allows; the measure also caps at the cutoff |
+| Reset to default | A bookmark clears the As Of Date selection, which returns to the cutoff. The effective date is always displayed |
+| Cutoff change | Inserted and approved in `config`, then model refresh; reports follow without republishing **[Pending]** validation |
+
+## 9. DAX architecture
+
+### 9.1 Measures
+
+- All explicit measures live in `*Measures`, organized in display folders (§11).
+- **Base measures** implement the approved KPIs ([metrics.md](metrics.md) §2) and contain no time logic: Net Sales, Standard Product Cost, Gross Profit, Gross Margin %, Orders, Units Sold, Active Customers, Active Consumers, Active Resellers.
+- Non-additive metrics are recalculated over the complete evaluation window: ratios from totals, distinct counts never summed.
+- Active Customers counts distinct type-qualified Customer Keys **with qualifying recorded sales**, never rows of `Dim_Customer`.
+- Missing data returns blank; genuine zeros are preserved.
+- Supporting measures: Effective As Of Date, window boundaries, comparison status and messages, display labels.
+
+### 9.2 Calc_Comparison
+
+One reusable calculation group. Its items apply only to measures listed in `Config_MetricCatalog`; other measures pass through unchanged.
+
+| Item | Returns |
+|---|---|
+| CY | Base measure over the CY window of the selected period |
+| PY | Base measure over the aligned PY window |
+| Var | CY − PY (percentage points for Gross Margin %); blank when unavailable or non-comparable |
+| Var % | (CY − PY) ÷ PY when PY > 0; blank otherwise; not applicable to Gross Margin % |
+| Var Display, Var % Display | Text: formatted value, **N/A** or **N/M**. Display only |
+| Variance Direction | −1, 0, +1 using the metric's favorable direction, for conditional formatting |
+| Trend CY, Trend PY | Values for the selected trend type (full prior-year context for PY) |
+
+Numeric items stay numeric and blank when unavailable. Format strings cannot display text for blank values, so N/A and N/M come only from the display items. Format strings are dynamic, taken from `Config_MetricCatalog`.
+
+With one calculation group, precedence does not arise now; it must be set explicitly if another calculation group is added.
+
+### 9.3 Parameters and layouts
+
+- `Param_ReportingPeriod` (default YTD), `Param_CalendarType` (default Fiscal), `Param_TrendType` (default Monthly CY vs PY), `Param_KPI` (default Net Sales).
+- **Preferred executive matrix** (subject to wireframe approval): `Param_ReportingPeriod` on rows, `Calc_Comparison` CY, PY, Var, Var % on columns, KPI chosen with `Param_KPI`. Alternative orientations remain possible because periods are a column, comparisons are calculation items and KPIs are a field parameter.
+- Whether the matrix KPI and the trend metric share one selection is a wireframe decision; the model supports either (one field parameter with visual interactions, or a second field parameter).
+- The Reporting Period slicer must not filter the performance matrix or trends; this is set through report interactions.
+
+### 9.4 Time windows
+
+One centralized definition of CY and PY window start and end for (period, calendar type, effective date), implementing the approved hybrid alignment ([metrics.md](metrics.md) §5): 364 days for Daily and WTD; month-end to equivalent month-end for MTD, QTD, YTD, R12M and trends (leap-safe); equivalent elapsed dates for partial months. CY windows never extend past the effective date.
+
+**DAX user-defined functions:** **[Pending]** evaluation. Adopt them for the window and eligibility logic only if the installed Power BI Desktop, compatibility level and tooling support them and they materially improve maintainability; otherwise use hidden helper measures.
+
+## 10. Comparability architecture
+
+Business rules are in [metrics.md](metrics.md) §7–§8. Implementation:
+
+| Component | Content |
+|---|---|
+| `config.SourceDataEvent` | Displaced reseller postings (recorded date, **suspected** attributable month, evidence reference, qualified status); internet composition change (2012-12-28, cause unverified) |
+| `config.CoverageBoundary` | Established coverage start and end per channel, basis, validation status |
+| `config.ComparisonRule` | Rule code, test type, channel scope, period scope, calendar-type scope, metric scope, action (suppress variance or warn), message, precedence, approval status. Only approved rules are active |
+| `config.MetricCatalog` | Per metric: measure name, format, favorable direction, variance unit, and sensitivity flags (displaced-posting affected, composition-sensitive) |
+| Reusable DAX tests | Coverage: a CY or PY window extends outside the channel's established coverage. Displaced posting: an event's recorded date and suspected attributable month fall on opposite sides of a window boundary. Daily and WTD reseller: period is Daily or WTD and Reseller is in the effective channel selection. Composition: Internet selected, CY window after and PY window before the change, metric composition-sensitive. Posting concentration: Reseller selected |
+| Outputs | `Comparison Status` (one value) and `Comparison Message` (all applicable messages, de-duplicated), driving compact context-sensitive indicators |
+
+**Channel scope:** "Reseller included" is determined from the effective selection on `Dim_SalesChannel`, not from the presence of transaction rows. No channel filter means both channels are included.
+
+**Rule precedence** (one status per cell; warnings never contradict it):
+
+1. Calendar alignment is resolved first by the window definitions; it is not a suppression.
+2. **Not comparable:** any active suppression rule applies → Var and Var % blank, displayed N/A.
+3. **Not available:** CY or PY has no qualifying transactions → Var and Var % blank, displayed N/A.
+4. **Not meaningful:** PY zero or negative → Var shown; Var % blank, displayed N/M.
+5. **Comparable.**
+
+Warn-only rules (composition change, posting concentration) add messages at any status and never change the numeric result. Recorded CY and PY actuals are always shown.
+
+No historical date appears in any measure: every date comes from the configuration tables.
+
+## 11. Model organization
+
+| Area | Standard |
+|---|---|
+| Display folders | Sales · Profitability · Volume · Customers · Reporting Date · Comparability · Display · Internal (hidden helpers) |
+| Visibility | Keys, raw numeric columns, sort and sequence columns, and `Config_` tables hidden |
+| Sorting | Month and fiscal period by number; Reporting Period, Calendar Type, Trend Type, Sales Channel and category by sort columns |
+| Descriptions | Every visible table, column and measure has a business description citing [metrics.md](metrics.md); profit measures state "standard-cost based"; monetary values carry no currency symbol or code |
+| Model metadata | Model name `AdventureWorks Sales`; auto date/time off; implicit measures discouraged |
+| Authoring | `powerbi-modeling-mcp`, serialized to TMDL; no hand-written TMDL |
+
+**PBIP layout**
+
+```
+powerbi/
+  AdventureWorks Sales.SemanticModel/   definition/ (TMDL), definition.pbism
+  Executive Overview.Report/            thin report, byPath to ../AdventureWorks Sales.SemanticModel
+  Executive Overview.pbip
+```
+
+Thin-report compatibility (live connection, field parameters, calculation group, report-level filters, bookmarks) is validated in milestone 5 ([validation.md](validation.md)).
+
+## 12. Implementation roadmap
+
+Executive Overview is the only report in scope. Each milestone needs its gate to pass before the next starts, and each commit needs approval.
+
+| # | Milestone | Depends on | Approval gate | Validation checkpoint |
+|---|---|---|---|---|
+| 1 | **SQL reporting layer:** create `AdventureWorks_Reporting` and schemas; `config` tables and seed data; `vw_` views; key validation | This architecture | **Separate authorization** to create the database and deploy objects | G1: source vs reporting counts, grain, keys, integrity, date continuity, SQL baselines |
+| 2 | **Core model:** PBIP, Power Query parameters, tables, relationships, base measures, model settings | G1 | Scope approval | G2: model counts, integrity, base-KPI reconciliation to original warehouse tables, folding, refresh and VertiPaq baselines |
+| 3 | **Reporting date and time intelligence:** `Param_` tables, effective date, window logic, `Calc_Comparison` CY, PY, Var, Var %; UDF evaluation | G2 | Scope approval | G3: all KPIs × periods × CY/PY × calendar types; boundaries, leap year, weekday alignment, default and override |
+| 4 | **Comparability:** coverage, events, rules, status, messages, display items | G3; coverage boundaries approved; displaced-posting KPI validation complete | Approval of coverage boundaries and validated rule metadata | G4: every rule, precedence, channel scope, blank versus zero, N/A and N/M |
+| 5 | **Trends, field parameters, formatting, organization:** trend items, `Param_KPI`, dynamic formats, folders, descriptions, best-practice analysis, validation-only thin report (not published) | G4 | Scope approval | G5: trends, field parameter and thin-report compatibility, BPA findings resolved or justified, DAX performance |
+| 6 | **Executive Overview report** | G5 | Wireframe and theme approval | Specification acceptance checks |
+
+## 13. Open technical decisions and pending validation
+
+| Item | Status | Resolved by |
+|---|---|---|
+| Order Key encoding | **[Pending]**: source order-number format not yet validated | Milestone 1 |
+| Customer Key parity encoding | **[Pending]**: validation of range, collisions and identity | Milestone 1 |
+| `NA` territory member treatment | **[Pending]** | Milestone 1 referential-integrity check |
+| Established coverage boundaries per channel | **[Open]**: values need validation and stakeholder approval | Before milestone 4 |
+| KPIs affected by displaced postings | **[Pending]**: validate each of the six KPIs; criterion for "affected" **[Open]** ([metrics.md](metrics.md) §8) | Before milestone 4 |
+| DAX user-defined functions | **[Pending]** evaluation | Milestone 3 |
+| `*Measures` table name | **[Pending]**: confirm the name is accepted by the modeling tools, TMDL and DAX references (quoted as `'*Measures'`) | Milestone 2 |
+| Matrix KPI and trend metric: shared or independent selection | **[Open]** wireframe decision | Wireframe approval |
+| Earliest selectable dates for Reseller and Internet Sales | **[Deferred]** | Those report designs |
+| Partial-month R12M boundaries | **[Deferred]** | Internet Sales design |
+
+## 14. Limitations to carry into implementation
+
+- **Reseller dates reflect month-end posting** (discovery §11.1), with four displaced 2011 postings (§11.6).
 - **Internet order composition changed** from 2012-12-28; the cause is not established (§11.2). Do not present order growth as equivalent underlying business growth without validation.
 - **Reseller Gross Profit is negative** in the default period (−17,874 for FY2014 P01–P05) and is reported as calculated.
 - **Currency is unconfirmed** (§11.3).
 - **Completeness cannot be verified** (§11.5).
+- **Daily and WTD variances are suppressed whenever Reseller is included**, which with the default All-channel selection means the Executive Overview shows Daily and WTD variances only when the user selects Internet alone.
 - **Sample data:** findings describe a fictional business.

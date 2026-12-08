@@ -2,7 +2,7 @@
 
 Reusable definitions and calculation rules for every report on this project. Report behavior is in `docs/specs/`; evidence is in [data-discovery.md](data-discovery.md).
 
-Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approval) or **Open** (undecided). Definitions remain **subject to source validation**. Nothing is implemented or reconciled yet.
+Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approval) or **Open** (undecided). Definitions remain **subject to source validation**. Nothing is implemented or reconciled yet; the validation framework is in [validation.md](validation.md) and the implementation design in [architecture.md](architecture.md).
 
 ## 1. Sources
 
@@ -11,7 +11,7 @@ Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approv
 | Internet | `FactInternetSales` | Consumer (`DimCustomer`) |
 | Reseller | `FactResellerSales` | Reseller business (`DimReseller`) |
 
-"Sales Channel" has no source column; the fact table determines it. Periods use **order date** (**Proposed**; due and ship dates also exist).
+"Sales Channel" has no source column; the fact table determines it. Both channels are combined in one sales fact ([architecture.md](architecture.md) §7). Periods use **order date**; due and ship dates also exist and are deferred.
 
 ## 2. Metrics
 
@@ -19,18 +19,18 @@ Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approv
 |---|---|---|---|
 | Net Sales | Primary KPI | Sales after discounts, excluding tax and freight: `SUM(SalesAmount)` | Additive |
 | Gross Profit | Primary KPI | Net Sales − Standard Product Cost | Additive; negative values are valid and preserved |
-| Gross Margin % | Primary KPI | Gross Profit ÷ Net Sales | Recalculate from totals at every level. Blank when Net Sales is zero (**Proposed**) |
+| Gross Margin % | Primary KPI | Gross Profit ÷ Net Sales | Recalculate from totals at every level. Blank when Net Sales is zero |
 | Orders | Primary KPI | Distinct `SalesOrderNumber` | Distinct count; not additive across products, categories or overlapping periods |
 | Units Sold | Primary KPI | `SUM(OrderQuantity)` | Additive |
-| Active Customers | Primary KPI | Distinct purchasing entities in the period: Active Consumers + Active Resellers | Distinct count; never summed across periods or categories |
+| Active Customers | Primary KPI | Distinct qualifying purchasing entities in the period: Active Consumers + Active Resellers | Distinct count; never summed across periods or categories |
 | Active Consumers | Supporting | Distinct `FactInternetSales.CustomerKey` | Distinct count |
 | Active Resellers | Supporting | Distinct `FactResellerSales.ResellerKey` | Distinct count |
 | Standard Product Cost | Supporting | `SUM(TotalProductCost)` | Additive |
 
 - Gross Profit and Gross Margin % are **standard-cost based**, not actual or accounting profit. Net Sales is not accounting revenue.
 - **Currency:** the source reporting currency is unconfirmed ([data-discovery.md](data-discovery.md) §11.3). Show monetary values **without currency symbols or codes** until it is verified. Perform no conversion.
-- Identify a purchasing entity by entity type plus key (**Proposed**). The two key spaces are independent.
-- A "qualifying" purchasing entity has at least one order line in the period (**Proposed**).
+- A purchasing entity is identified by **entity type plus key** (type-qualified business identity). The two key spaces are independent.
+- A **qualifying** purchasing entity has at least one recorded order line in the evaluation window. Entities without qualifying sales, including other rows of the customer or reseller dimension, are not counted.
 
 ### Under consideration (not approved for implementation)
 
@@ -59,13 +59,14 @@ Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approv
 
 - All calculations are relative to one **effective As Of Date**.
 - Its default is a **centrally maintained, approved reporting cutoff**: currently **2013-11-30** (FY2014 Q2 P05).
+- With no date selected, the effective date is the approved cutoff. A reset restores that default.
 - Users may select an earlier historical date, never later than the cutoff. Granularity is set per report:
 
 | Report | Date selection | Earliest | Partial months |
 |---|---|---|:-:|
 | Executive Overview | Month-end only | 2012-12-31 | No |
-| Reseller Sales Performance (future) | Month-end only | Not yet defined | No |
-| Internet Sales Performance (future) | Daily | Not yet defined | Yes |
+| Reseller Sales Performance (future) | Month-end only | Deferred to report design | No |
+| Internet Sales Performance (future) | Daily | Deferred to report design | Yes |
 
 - The semantic model keeps **daily** transaction detail and a daily Date dimension.
 - Month-end selection does not prove that the source is complete ([data-discovery.md](data-discovery.md) §11.7).
@@ -124,14 +125,14 @@ Fiscal and calendar quarters share boundaries, so Calendar Type does not change 
 | Case | Absolute variance | Relative variance |
 |---|---|---|
 | Valid CY and PY, PY > 0 | CY − PY | (CY − PY) ÷ PY |
-| PY zero or negative | CY − PY | Blank; display **N/M** where appropriate |
-| PY missing | Blank | Blank; display **N/A** where appropriate |
-| CY missing | Blank | Blank |
-| Known non-comparable window (§8) | Blank; CY and PY still shown | Blank |
+| PY zero or negative | CY − PY | Blank; displayed **N/M** |
+| CY or PY missing (no qualifying transactions) | Blank; displayed **N/A** | Blank; displayed **N/A** |
+| Known non-comparable window (§8) | Blank; displayed **N/A**; CY and PY still shown | Blank; displayed **N/A** |
 | **Gross Margin %** | Difference in **percentage points** | Not applicable |
 
 - Absolute variance requires valid comparable periods.
-- A calculated zero from recorded transactions is a value, not missing data.
+- Unavailable numeric results remain **blank**. Separate display logic shows N/A and N/M; numbers are never replaced with text or zero.
+- A calculated zero from recorded transactions is a value, not missing data. Return blank when no qualifying transactions exist.
 - **Exactly zero is neutral.** Otherwise, favorable or unfavorable follows each metric's business meaning. For the six primary KPIs, an increase is favorable.
 - No performance thresholds or business targets are applied.
 
@@ -149,14 +150,20 @@ Evidence: [data-discovery.md](data-discovery.md) §11.
 
 | Condition | Applies when | Warning | Variance |
 |---|---|:-:|---|
-| Displaced 2011 reseller postings: fiscal YTD | Reseller included, effective date 2012-12-31 to 2013-06-30 | ✓ | **Blank** |
-| Displaced 2011 reseller postings: R12M | Reseller included, effective date 2013-02-28, 04-30, 06-30 or 07-31 | ✓ | **Blank** |
-| Displaced 2011 reseller postings: trends | Reseller included and the PY point's postings do not match its dates: monthly points February–August 2011; cumulative points per the same test | ✓ | **Blank** |
+| Reseller Daily and WTD | Period is Daily or WTD and Reseller is included (Reseller only, or Internet and Reseller combined) | ✓ | **Suppressed** |
+| Displaced 2011 reseller postings | Reseller included, and a suspected displaced posting's recorded date and suspected attributable month fall on opposite sides of a CY or PY window boundary. Evidence: fiscal YTD at 2012-12-31 to 2013-06-30; R12M at 2013-02-28, 04-30, 06-30 and 07-31; PY trend points February–August 2011 (discovery §11.6). Applies only to KPIs validated as affected | ✓ | **Suppressed** for affected KPIs |
+| Outside established historical coverage | A CY or PY window extends outside the channel's established coverage boundaries | ✓ | **Suppressed** |
 | Partial-month reseller reporting | Reseller data in a partial month. None of the three reports in §4 allows this; it applies if a later report does | ✓ | Shown |
-| Internet order composition change (from 2012-12-28) | Internet included, CY after the change and PY before it: Orders, Units Sold, Active Customers | ✓ | Shown |
+| Internet order composition change (from 2012-12-28) | Internet included, CY window after the change and PY window before it. Orders, Units Sold, Active Customers and applicable supporting ratio metrics (such as Average Order Value, Units per Order and Average Selling Price, once approved) | ✓ | Shown |
 | Reseller posting concentration | Reseller included | ✓ | Shown |
-| Incomplete history | A window starts before 2011-01-01 (no R12M or PY window does from 2012-12-31) | ✓ | **Blank** (**Proposed**) |
 
-An Internet-only context is unaffected by the reseller conditions.
+- **Channel scope** is the effective channel selection, not the presence of transaction rows. No channel filter includes both channels. An Internet-only selection is unaffected by the reseller conditions and follows normal safeguards.
+- **Displaced postings:** the suspected attributable months are stored as **qualified metadata**, not established source facts. Original transaction dates are preserved. Each of the six primary KPIs is validated separately; do not assume every KPI is materially distorted.
+- **Historical coverage:** boundaries are validated **by channel**. 2011-01-01 is not assumed to begin complete coverage. A known coverage boundary is distinct from source completeness, which cannot be verified. Recorded partial-window actuals are preserved.
+- **Composition change:** warnings do not imply an operational cause, which is not established. Use compact, context-sensitive indicators.
+- **Precedence:** each comparison has one status: Not comparable (N/A), then Not available (N/A), then Not meaningful (N/M), then Comparable. Warning-only conditions add messages and never change the result. Implementation: [architecture.md](architecture.md) §10.
+- Rules, events, coverage boundaries and metric sensitivities are maintained centrally as configuration, never written into individual measures.
 
-**Open (architectural design and validation):** metric-specific comparability rules, including which of the six primary KPIs are non-comparable in an affected window (the distortion has been measured for Net Sales only), and whether any reseller Daily or WTD comparison with values on both sides is non-comparable. Where either side has no recorded transactions, §7 already leaves the variance blank.
+**Open:**
+- **Established coverage boundaries** per channel: values to be validated and approved.
+- **Criterion for "affected"** by the displaced postings: whether any change in a KPI's window value is enough, or a materiality threshold applies. Recommended: any change, which avoids a subjective threshold.

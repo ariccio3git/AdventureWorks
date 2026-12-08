@@ -4,7 +4,7 @@
 
 An AI-assisted enterprise business intelligence portfolio built on Microsoft's public AdventureWorks sample data. It is designed to demonstrate senior-level BI development across SQL, semantic modeling, data validation, report design, and source control.
 
-> **Status:** Early development. The project foundation is in place; no reports have been published yet.
+> **Status:** Early development. Requirements and technical architecture are approved; implementation has not started and no reports have been published yet.
 
 ## Business Objectives
 
@@ -47,7 +47,7 @@ Because AdventureWorks contains historical sample data, "today" is defined by a 
 | `assets/` | Images and report design resources |
 | `docs/` | Architecture, data discovery, metric definitions, validation, and report specifications |
 | `powerbi/` | Power BI projects (PBIP) |
-| `sql/` | Data discovery and validation queries |
+| `sql/` | Reporting-layer scripts: `deployment/`, `reporting/` (views), `config/` (configuration tables), `validation/` (tests) |
 
 Folders will appear in the repository as content is added.
 
@@ -67,19 +67,19 @@ Folders will appear in the repository as content is added.
 - Development environment established
 - Both sample databases restored and validated
 - Repository and development instructions established
-- [Source data discovery](docs/data-discovery.md) and [initial architecture decisions](docs/architecture.md)
-
+- [Source data discovery](docs/data-discovery.md)
 - Business requirements for the [Executive Overview](docs/specs/executive-overview.md) and its [metric definitions](docs/metrics.md)
+- [Technical architecture](docs/architecture.md): SQL reporting layer, star-schema semantic model, time intelligence and comparability design
+- [Validation framework](docs/validation.md)
 
 **Next**
 
-- Semantic model architecture design
+- SQL reporting layer (`AdventureWorks_Reporting`), after separate authorization
 
 **Planned**
 
-- Semantic model for Phase 1
+- Shared semantic model for Phase 1, validated against independent SQL
 - Executive Overview report
-- Measure validation against independent SQL results
 
 ## Data Source
 

@@ -1,6 +1,6 @@
 # Executive Overview: Report Specification
 
-**Status:** business requirements finalized and stakeholder-approved. Wireframe, theme and technical design are not approved; nothing is built.
+**Status:** business requirements finalized and stakeholder-approved. Technical architecture approved ([architecture.md](../architecture.md)). Wireframe and theme are not approved; nothing is built.
 
 This file holds report behavior only. Metric, calendar, date, period, trend, variance and comparability rules are in [metrics.md](../metrics.md). Architecture is in [architecture.md](../architecture.md).
 
@@ -52,8 +52,9 @@ A hybrid executive layout. Placement, theme and wireframe will be approved later
 
 - Shows all six periods at once; the Reporting Period slicer does not restrict it.
 - Provides CY, PY, absolute variance and, where applicable, relative variance, with metric-specific formatting.
+- **Preferred layout:** the six reporting periods on rows; CY, PY, Var and Var % on columns; one selectable KPI (default Net Sales). The final layout is subject to wireframe approval; the model also supports other orientations.
 
-**Open (design):** whether to use a primary metric selector.
+**Open (design):** whether the matrix KPI and the trend metric share one selection or are selected independently.
 
 ## 5. Historical trends
 
@@ -81,7 +82,9 @@ Chart selections **cross-filter** by default. Channel, territory and category se
 
 - Recorded CY and PY actuals are shown for every period; blank means no recorded transactions.
 - Apply the warnings and variance blanking in [metrics.md](../metrics.md) §8 **contextually**, only where and when they apply, not on every visual.
-- Because most selectable PY comparisons cross the internet composition change, use one compact indicator per affected metric (**Proposed**).
+- Use compact, context-sensitive warning indicators; because most selectable PY comparisons cross the internet composition change, show one compact indicator per affected metric.
+- Unavailable variances display **N/A** and relative variances with zero or negative PY display **N/M**; the underlying numbers stay blank.
+- With the default All-channel selection, Daily and WTD variances show N/A because Reseller is included ([metrics.md](../metrics.md) §8).
 - Conditional formatting shows favorable, unfavorable and neutral performance.
 - Negative Gross Profit is shown as calculated.
 - Profit measures are labeled standard-cost based.
@@ -91,16 +94,18 @@ Chart selections **cross-filter** by default. Channel, territory and category se
 
 Quotas and targets, finance and budgets, inventory, and employee analytics ([architecture.md](../architecture.md) §2).
 
-## 9. Proposed implementation approaches
+## 9. Technical design
 
-None is approved or built; they are inputs to technical design.
+Approved and not yet built; see [architecture.md](../architecture.md) §8–§10.
 
-- A disconnected month-end selection table and one measure resolving the effective date.
-- Disconnected tables or field parameters for period, calendar type, trend type and trend metric.
-- A bookmark-based Reset Filters button.
-- Numeric measures that return blank, with N/M and N/A applied only in display formatting.
+- `Param_AsOfDate` with the Executive Overview date profile (month-ends from 2012-12-31 to the cutoff); no selection means the approved cutoff.
+- `Param_ReportingPeriod`, `Param_CalendarType`, `Param_TrendType` and the `Param_KPI` field parameter, with `Calc_Comparison` for CY, PY, Var and Var %.
+- A bookmark-based Reset Filters button that clears selections back to the defaults.
+- Numeric measures that return blank, with N/A and N/M shown by separate display logic (format strings cannot display text for blank values).
 
-## 10. Acceptance checks (**Proposed**)
+## 10. Acceptance checks
+
+Run as part of the validation framework in [validation.md](../validation.md).
 
 - Every KPI and period reconciles to independent SQL for CY and PY.
 - Defaults, reset, date limits and the §6 interactions work as specified.

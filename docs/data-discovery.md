@@ -166,7 +166,7 @@ All 44 foreign keys are enabled and trusted, so SQL Server guarantees no orphans
 
 - **[V]** Fact `SalesTerritoryKey` matches the customer's or reseller's geography on every line.
 - **[V]** It differs from the sales rep's territory on 25,268 reseller lines. **[R]** Analyze sales by the fact's territory, not the employee's.
-- **[R]** Geography and territory create two paths to the same dimension. Resolve this in model design.
+- **[R]** Geography and territory create two paths to the same dimension. Resolve this in model design. **Decided:** geography is flattened into `Dim_Customer`, leaving one path ([architecture.md](architecture.md) §7).
 - **[V]** Sales reasons are many-to-many: 10,078 internet lines have several reasons and 6,429 have none. Summing by reason double counts.
 
 ## 6. Date coverage
@@ -416,10 +416,12 @@ Also **[V]:** internet accessory and clothing sales first appear on **2012-12-28
 | Shared columns | Same data types; reseller measures are nullable but contain no nulls |
 | Shared products | 142 product keys sold in both channels |
 
-**Relevant to a future combined `Fact_Sales`** (not decided):
+**Relevant to a combined `Fact_Sales`** (as recorded at discovery):
 - Common measures and the date, product, promotion, currency and territory keys are compatible.
 - A channel attribute is needed, and **channel + order number + line number** is the safe key.
 - Consumer and reseller keys need separate columns or an entity-type qualifier; employee applies to reseller only.
+
+**Decided:** a combined `Fact_Sales` with a unified, type-qualified `Dim_Customer`; see [architecture.md](architecture.md) §6–§7. Order-number format validation is pending.
 
 ### 11.5 Reporting date coverage and completeness
 
