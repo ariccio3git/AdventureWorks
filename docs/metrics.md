@@ -84,7 +84,9 @@ Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approv
 
 ## 5. Reporting periods and prior-year alignment
 
-Current year (CY) periods end on the effective date and **never include later transactions**. Which periods a report offers is set per report ([architecture.md](architecture.md) §4). Daily and WTD are for Internet-only reporting, because reseller orders post on one or two dates a month ([data-discovery.md](data-discovery.md) §11.1).
+Current year (CY) periods end on the effective date and **never include later transactions**. Executive Overview, Internet Sales Performance and Reseller Sales Performance each offer all six periods. **Date selection granularity (§4) and reporting period granularity are independent:** a month-end report still offers Daily and WTD, relative to the selected month-end.
+
+Reseller orders are recorded on only one or two dates a month, so reseller Daily and WTD are often blank ([data-discovery.md](data-discovery.md) §11.1). The source does not establish why; do not assume that sales accumulate during the month before being recorded.
 
 ### Month-end and partial-month alignment
 
@@ -136,6 +138,8 @@ Fiscal and calendar quarters share boundaries, so Calendar Type does not change 
 ## 8. Comparability
 
 **Principles**
+- Show valid recorded CY and PY actuals for all six periods. Never suppress an actual solely because its comparison may mislead; safeguards act on variances.
+- Safeguards are centralized in the shared semantic model.
 - Preserve every recorded transaction date. Do not correct the suspected 2011 reseller postings without verified source evidence.
 - Resolve calendar causes first, using the alignment rules in §5. Only then consider suppression.
 - Evaluate comparability by **channel, metric, reporting period and effective date**. Do not suppress unaffected comparisons.
@@ -153,4 +157,6 @@ Evidence: [data-discovery.md](data-discovery.md) §11.
 | Reseller posting concentration | Reseller included | ✓ | Shown |
 | Incomplete history | A window starts before 2011-01-01 (no R12M or PY window does from 2012-12-31) | ✓ | **Blank** (**Proposed**) |
 
-An Internet-only context is unaffected by the reseller conditions. **Proposed:** within an affected window, all six primary KPIs are treated as non-comparable; the size of the distortion has been measured for Net Sales only.
+An Internet-only context is unaffected by the reseller conditions.
+
+**Open (architectural design and validation):** metric-specific comparability rules, including which of the six primary KPIs are non-comparable in an affected window (the distortion has been measured for Net Sales only), and whether any reseller Daily or WTD comparison with values on both sides is non-comparable. Where either side has no recorded transactions, §7 already leaves the variance blank.

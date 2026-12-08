@@ -22,7 +22,7 @@ Content is **Approved** unless labeled **Proposed** or **Open**.
 | Component | Content |
 |---|---|
 | KPI cards | Net Sales, Gross Profit, Gross Margin %, Orders, Units Sold, Active Customers |
-| Performance matrix | MTD, QTD, YTD and R12M |
+| Performance matrix | All six reporting periods |
 | Historical trends | Selectable trend type and metric |
 | Channel performance | Internet and Reseller |
 | Territory performance | Sales territories |
@@ -35,7 +35,7 @@ A hybrid executive layout. Placement, theme and wireframe will be approved later
 | Slicer | Selection | Default |
 |---|---|---|
 | Month Ending (sets the effective As Of Date) | Single | 2013-11-30, the approved reporting cutoff |
-| Reporting Period (MTD, QTD, YTD, R12M) | Single | YTD |
+| Reporting Period (Daily, WTD, MTD, QTD, YTD, R12M) | Single | YTD |
 | Calendar Type (Fiscal, Calendar) | Single | Fiscal |
 | Sales Channel | Multi | All |
 | Sales Territory | Multi | All |
@@ -44,12 +44,13 @@ A hybrid executive layout. Placement, theme and wireframe will be approved later
 - A **Reset Filters** control restores these defaults.
 - Month Ending offers **month-end dates only**, from 2012-12-31 to the approved cutoff. There is no partial-month reporting.
 - Selecting Internet does not change the date granularity.
+- Date selection and reporting period are independent: Daily and WTD are measured relative to the selected month-end.
 - The user can select an earlier month and reset to the default.
 - The effective reporting date is displayed prominently.
 
 ## 4. Performance matrix
 
-- Shows MTD, QTD, YTD and R12M at once; the Reporting Period slicer does not restrict it. Daily and WTD are not part of this report.
+- Shows all six periods at once; the Reporting Period slicer does not restrict it.
 - Provides CY, PY, absolute variance and, where applicable, relative variance, with metric-specific formatting.
 
 **Open (design):** whether to use a primary metric selector.
@@ -78,6 +79,7 @@ Chart selections **cross-filter** by default. Channel, territory and category se
 
 ## 7. Warnings and formatting
 
+- Recorded CY and PY actuals are shown for every period; blank means no recorded transactions.
 - Apply the warnings and variance blanking in [metrics.md](../metrics.md) §8 **contextually**, only where and when they apply, not on every visual.
 - Because most selectable PY comparisons cross the internet composition change, use one compact indicator per affected metric (**Proposed**).
 - Conditional formatting shows favorable, unfavorable and neutral performance.

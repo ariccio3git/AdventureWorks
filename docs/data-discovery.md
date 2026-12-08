@@ -351,7 +351,8 @@ Effect on each of the 700 effective dates from 2012-01-01 to 2013-11-30:
 
 - **[I]** Reseller dates record periodic (month-end) posting, not daily selling activity.
 - **[I]** The problem is not limited to Daily and WTD. At mid-month dates, MTD has no reseller sales, and QTD and YTD lag by up to one month.
-- **[R]** Daily and WTD: show values only when the channel selection is **Internet only**; when Reseller is included, show blank with an explanation. A caveat alone would leave a total that is mostly posting timing. **Superseded:** Executive Overview does not offer Daily or WTD; they are reserved for Internet Sales Performance.
+- **[R]** Daily and WTD: show values only when the channel selection is **Internet only**; when Reseller is included, show blank with an explanation. A caveat alone would leave a total that is mostly posting timing. **Superseded:** all three sales and executive reports offer Daily and WTD and show recorded actuals; safeguards act on variances ([metrics.md](metrics.md) §5 and §8).
+- The source does not establish why reseller orders are recorded this way. The inferences above, including the QTD and YTD "lag", do not show that sales accumulate during the month before being recorded.
 - **[R]** MTD, QTD and YTD: show a visible caveat when the effective date is not a month-end. **Superseded** for Executive Overview and Reseller Sales Performance, which allow month-end dates only.
 - Transaction dates are not modified or redistributed.
 
@@ -488,7 +489,7 @@ PY **trend** months February–August 2011 are also affected: February, April an
 
 - **[V]** Internet recorded transactions on all six days; its last November date is 2013-11-30.
 - **[V]** Reseller's last November date is 2013-11-29, which holds almost all of the reseller value shown.
-- **[I]** This supports month-end reporting where reseller sales are included, and daily reporting for internet sales.
+- **[I]** This supports month-end date selection where reseller sales are included, and daily date selection for internet sales.
 - **It does not establish source completeness.** A day without reseller rows may have had no sales or missing data.
 
 ```sql

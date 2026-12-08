@@ -20,7 +20,7 @@ Planned report sequence, with Executive Overview the only current priority:
 5. Product Performance
 6. Channel & Territory Performance
 
-Because AdventureWorks contains historical sample data, "today" is defined by a documented, approved As Of Date (2013-11-30) rather than the calendar date. Executive reporting is by completed month; daily reporting is planned for internet sales.
+Because AdventureWorks contains historical sample data, "today" is defined by a documented, approved As Of Date (2013-11-30) rather than the calendar date. Executive reporting is selected by month end; daily date selection is planned for internet sales.
 
 ## Technology Stack
 
