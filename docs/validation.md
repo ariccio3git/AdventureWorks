@@ -2,7 +2,7 @@
 
 How the Phase 1 solution is validated, layer by layer, and where results are recorded. Architecture is in [architecture.md](architecture.md); business rules in [metrics.md](metrics.md); source evidence in [data-discovery.md](data-discovery.md).
 
-**Status:** framework approved. **No test has been executed.** Every test below is **Planned** until a result is recorded in §9 with evidence.
+**Status:** framework approved. **Gate G1 executed 2026-12-09** (§9, §9.1). Tests for later gates (G2–G5) remain **Planned** until a result is recorded in §9 with evidence.
 
 ## 1. Principles
 
@@ -44,6 +44,17 @@ How the Phase 1 solution is validated, layer by layer, and where results are rec
 | CFG-01 | Exactly one active cutoff row | 2013-11-30 |
 | CFG-02 | `vw_Param_AsOfDate` contains no date after the active cutoff; Executive profile flags month-ends from 2012-12-31 only | 12 selectable dates |
 | CFG-03 | Every rule, event and metric row has an approval or qualification status; inactive rules are ignored | Pass |
+
+### 3.1 SQL script map
+
+| Script | Runs now? | Covers |
+|---|---|---|
+| `sql/validation/01_source_validation.sql` | **Yes** (source only, read-only) | KEY-01; source-side preconditions for KEY-02, KEY-03, KEY-04 (`PRE-*`); NA territory; date dimension; source baselines for SRC-01/02 |
+| `sql/validation/10_reporting_validation.sql` | Executed 2026-12-09 (×2) | SRC-01..04, KEY-01c, KEY-02..06, DATE-01..03, CFG-01..03 (expected values from original warehouse tables) |
+| `sql/validation/20_performance_baseline.sql` | Executed 2026-12-09 (×3) | PERF-01 (PERF-02 actual plans captured via `SET STATISTICS XML`) |
+| `sql/validation/30_kpi_reconciliation.sql` | Executed 2026-12-09 | Independent reconciliation of the six primary KPIs at every channel × calendar-year / fiscal-year cell (satisfies the SQL-layer part of BASE-01; the model-level BASE tests remain Planned for G2) |
+
+`PRE-*` results validate the design inputs; they do **not** substitute for the matching reporting-layer test. KEY-05 needs two deployments or refreshes: the script records a key fingerprint to compare. CFG-02's twelve dates assume the approved cutoff and Executive profile.
 
 ## 4. Model tests
 
@@ -121,10 +132,76 @@ Baselines are recorded before any optimization.
 
 ## 9. Results log
 
-No tests have been executed.
-
 | Date | Gate | Test IDs | Environment | Result | Evidence | Notes |
 |---|---|---|---|---|---|---|
+| 2026-12-09 | G1 (source side) | KEY-01a, KEY-01b | localhost, SQL Server 2025, `AdventureWorksDW2025` (read-only) | Passed | [01_source_validation_2026-12-09.txt](../sql/validation/results/01_source_validation_2026-12-09.txt) | All 121,253 order numbers are `SO` + 5 digits; no NULLs |
+| 2026-12-09 | G1 (preconditions; not the reporting-layer tests) | 26 `PRE-*` checks (GRAIN, KEY-02, KEY-03, ID, RI, DATE-01, DIM) and BASE-SRC-01a..b | same | Passed (30 PASS, 0 FAIL, 8 INFO in the run) | same | No grain duplicates; 31,455 orders map to 31,455 keys; 19,185 collision-free Customer Keys; no identity conflicts; no orphan keys; key 11 has no sales; DimDate 3,652 days, no gaps |
+| 2026-12-09 | G1 (baseline) | BASE-SRC-02a..f, PRE-KEY-02e, PRE-DIM-03 | same | Recorded (INFO) | same | Totals below; maximum Order Key 150,247; no sold product lacks a subcategory |
+
+**Source baselines for reconciliation (original tables, 2026-12-09):**
+
+| Channel | Rows | Quantity | Sales Amount | Total Product Cost |
+|---|---:|---:|---:|---:|
+| Internet | 60,398 | 60,398 | 29,358,677.2207 | 17,277,793.5757 |
+| Reseller | 60,855 | 214,378 | 80,450,596.9823 | 79,980,114.3790 |
+
+
+### 9.1 G1 execution: reporting layer (2026-12-09, localhost, SQL Server 2025, `AdventureWorks_Reporting` deployed from `deploy_all.sql`)
+
+| Date | Gate | Test IDs | Result | Evidence | Notes |
+|---|---|---|---|---|---|
+| 2026-12-09 | G1 | Deployment: preflight, `deploy_all.sql` run 1 | Passed | [deploy_run1](../sql/validation/results/deploy_run1_2026-12-09.txt), [inventory](../sql/validation/results/deployed_inventory_2026-12-09.txt) | Database absent beforehand; 6 tables + 7 views created; both source databases untouched |
+| 2026-12-09 | G1 | SRC-01a..b, SRC-02a..b, SRC-03, SRC-04a..d | Passed (9/9) | [run 1](../sql/validation/results/10_reporting_validation_run1_2026-12-09.txt) | Row counts, sums, grain and dimension counts match the original warehouse tables |
+| 2026-12-09 | G1 | KEY-01c, KEY-02a..e, KEY-03a..c, KEY-04a..f, KEY-06a..c | Passed (18/18) | same | 31,455 orders ↔ 31,455 Order Keys; 19,185 Customer Keys; 0 orphans; key 11 exclusion safe |
+| 2026-12-09 | G1 | DATE-01a..b, DATE-02a..b, DATE-03a..c | Passed (7/7) | same | 2013-11-30 = FY2014 Q2 P05; week of 2013-11-30 starts 2013-11-25 |
+| 2026-12-09 | G1 | CFG-01, CFG-02a..c, CFG-03a..d | Passed (8/8; SQL side) | same | CFG-03's "inactive rules are ignored" is a DAX behavior and stays Planned for G4 |
+| 2026-12-09 | G1 | KPI-RECON ×6 (Net Sales, Gross Profit, Gross Margin %, Orders, Units Sold, Active Customers) | Passed (0 mismatches in 29 cells each) | [30_kpi_reconciliation](../sql/validation/results/30_kpi_reconciliation_2026-12-09.txt) | Exact; distinct counts recomputed per cell |
+| 2026-12-09 | G1 | Repeat deployment (idempotency) | Passed | [deploy_run2](../sql/validation/results/deploy_run2_2026-12-09.txt), [state before](../sql/validation/results/config_state_before_run2.txt) / [after](../sql/validation/results/config_state_after_run2.txt) | Run 2 inserted nothing: all config row counts and checksums and the 56-object count identical |
+| 2026-12-09 | G1 | KEY-05 key stability | Passed | [run 1](../sql/validation/results/10_reporting_validation_run1_2026-12-09.txt) vs [run 2](../sql/validation/results/10_reporting_validation_run2_2026-12-09.txt) | Fingerprint identical across the two deployments: `121253 \| 14023312827 \| 2317418435 \| 642409265`. Run 2 also 42 PASS / 0 FAIL / 1 INFO. Not a Power BI refresh test (G2) |
+| 2026-12-09 | G1 | PERF-01 (3 runs), PERF-02 | Recorded | [20_performance runs](../sql/validation/results/), [plans](../sql/validation/results/) | See below. Baselines only; no optimization |
+
+**Totals (reporting layer, run 1):** 42 PASS, 0 FAIL, 1 INFO (KEY-05 fingerprint) in `10_reporting_validation.sql`; 6/6 PASS in `30_kpi_reconciliation.sql`.
+
+**Six-KPI reconciliation, all data (source tables vs reporting views, identical):**
+
+| Channel | Net Sales | Gross Profit | Gross Margin % | Orders | Units Sold | Active Customers |
+|---|---:|---:|---:|---:|---:|---:|
+| Internet | 29,358,677.2207 | 12,080,883.6450 | 41.1492% | 27,659 | 60,398 | 18,484 |
+| Reseller | 80,450,596.9823 | 470,482.6033 | 0.5848% | 3,796 | 214,378 | 635 |
+| All channels | 109,809,274.2030 | 12,551,366.2483 | 11.4301% | 31,455 | 274,776 | 19,119 |
+
+Gross Profit is standard-cost based. Currency is unconfirmed; no symbol applies.
+
+**Development-time checks (not gate results):**
+- Malformed order numbers: `SO123456`, `XX12345`, `SO12A45` and NULL each raise a conversion error that names the value; `SO43697` returns 87,394. This exercises the Order Key expression on literals; the source data contains no malformed value to test the deployed view.
+- Conflict-detection predicate: tested on a temporary copy of `config.MetricCatalog` with one altered value (1 conflict detected). The seed script's `RAISERROR` path itself was not exercised against the live tables, to avoid altering reviewed configuration.
+- Wrong-database guard: run in `master`; it raised the error and suppressed the following batch.
+
+**SQL performance baseline (PERF-01), three runs, `CHECKSUM(*)` over every column, warm after run 1:**
+
+| View | Rows | CPU ms (r1 / r2 / r3) | Elapsed ms (r1 / r2 / r3) | Logical reads (run 1) |
+|---|---:|---|---|---|
+| `vw_Fact_Sales` | 121,253 | 234 / 265 / 172 | 251 / 257 / 240 | 2,924 (Reseller 1,680 + Internet 1,244) |
+| `vw_Dim_Customer` | 19,185 | 31 / 47 / 31 | 54 / 50 / 37 | 1,041 (DimCustomer 981, DimGeography 34, DimReseller 26) |
+| `vw_Dim_Product` | 606 | 16 / 0 / 0 | 7 / 7 / 4 | 259 |
+| `vw_Dim_Date` | 3,652 | 16 / 31 / 16 | 26 / 23 / 21 | 8 |
+| `vw_Dim_SalesTerritory` | 10 | 0 / 0 / 0 | 0 / 0 / 0 | 6 |
+| `vw_Dim_SalesChannel` | 2 | 0 / 0 / 0 | 0 / 0 / 0 | 0 |
+| `vw_Param_AsOfDate` | 3,256 | 15 / 0 / 16 | 9 / 8 / 7 | 6,523 (DateSelectionProfile 6,513: per-row join of a 3-row table) |
+
+Actual plans: `vw_Fact_Sales` scans both fact tables (clustered index scan ×2, concatenation, estimated subtree cost 2.39); `vw_Dim_Customer` cost 1.07 (4 scans, merge join, hash match). Plan files: `sql/validation/results/plan_*.sqlplan`. The `DateSelectionProfile` reads in `vw_Param_AsOfDate` are the only conspicuous number; at 7–9 ms it is not optimized (baseline first).
+
+**G1 limitations (carried forward):**
+- **Malformed Order Key error path:** tested on literal values only. The source contains no malformed order number, so the deployed view's error path has not been exercised on real data.
+- **Configuration conflict testing:** the conflict predicate was tested on a temporary copy only. The seed script's `RAISERROR` path was not run against live configuration.
+- **Provisional metric configuration:** `config.MetricCatalog` format strings, Standard Product Cost direction (Neutral) and undetermined sensitivity flags (NULL) are provisional ([architecture.md](architecture.md) §13), as is the cutoff's approval date (2026-12-08, the commit date of the policy).
+- **Historical coverage and anomaly rules:** coverage boundaries are NULL and inactive; the displaced-posting and coverage suppression rules are inactive pending validation (CMP-02, CMP-05) and approval. Only their metadata and activation state were checked (CFG-03a..d), not their behavior.
+- **Window-specific reseller warnings:** the Reseller posting-concentration, Daily/WTD suppression and composition rules are seeded and active, but whether they evaluate correctly for a given window, channel selection and metric is untested until DAX exists (CMP-03, CMP-04, CMP-06, CMP-07, G4).
+- **Not a Power BI refresh:** KEY-05 compared two SQL deployments; refresh stability is a G2 test.
+
+**Remaining before later gates:** Power Query folding, refresh duration, VertiPaq statistics (G2); DAX and visual performance (G5); CFG-03 "inactive rules ignored" and all comparability tests (G4); BASE tests on the model (G2); TI/ASOF/CTX (G3); TRD/PARAM/RPT/BPA (G5).
+
+**G1 status: PASSED** for all required SQL-layer tests (SRC, KEY, DATE (SQL), CFG (SQL side), SQL performance baseline). No exceptions requested.
 
 ## 10. Approved exceptions
 

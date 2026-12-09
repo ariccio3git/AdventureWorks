@@ -1,0 +1,40 @@
+TestId Check Expected Actual Result
+------ ----- -------- ------ ------
+BASE-SRC-01a Internet rows 60398 60398 PASS
+BASE-SRC-01b Reseller rows 60855 60855 PASS
+BASE-SRC-02a Internet SUM(OrderQuantity) NULL 60398 INFO
+BASE-SRC-02b Internet SUM(SalesAmount) NULL 29358677.2207 INFO
+BASE-SRC-02c Internet SUM(TotalProductCost) NULL 17277793.5757 INFO
+BASE-SRC-02d Reseller SUM(OrderQuantity) NULL 214378 INFO
+BASE-SRC-02e Reseller SUM(SalesAmount) NULL 80450596.9823 INFO
+BASE-SRC-02f Reseller SUM(TotalProductCost) NULL 79980114.3790 INFO
+KEY-01a Internet order numbers not matching SO+5 digits (incl. NULL) 0 0 PASS
+KEY-01b Reseller order numbers not matching SO+5 digits (incl. NULL) 0 0 PASS
+PRE-DATE-01a DimDate rows 3652 3652 PASS
+PRE-DATE-01b DimDate range 2005-01-01 to 2014-12-31 2005-01-01 to 2014-12-31 PASS
+PRE-DATE-01c DimDate duplicate dates plus gaps (days in range minus rows) 0 0 PASS
+PRE-DATE-01d DimDate rows where DateKey is not yyyymmdd of the date 0 0 PASS
+PRE-DIM-01 DimProduct rows 606 606 PASS
+PRE-DIM-02 DimSalesTerritory rows (11 in source; 10 after excluding key 11) 11 11 PASS
+PRE-DIM-03 Products with sales but no subcategory (information) NULL 0 INFO
+PRE-GRAIN-01 Internet duplicate (order, line) pairs, incl. NULL line numbers 0 0 PASS
+PRE-GRAIN-02 Reseller duplicate (order, line) pairs, incl. NULL line numbers 0 0 PASS
+PRE-GRAIN-03 Order numbers present in both channels 0 0 PASS
+PRE-ID-01 DimCustomer NULL or duplicate CustomerAlternateKey 0 0 PASS
+PRE-ID-02 DimReseller NULL or duplicate ResellerAlternateKey 0 0 PASS
+PRE-ID-03 Business keys with more than one surrogate key (customers + resellers) 0 0 PASS
+PRE-KEY-02a Distinct channel-qualified orders 31455 31455 PASS
+PRE-KEY-02b Distinct generated Order Keys (must equal distinct orders) 31455 31455 PASS
+PRE-KEY-02c Order Keys mapping to more than one qualified order 0 0 PASS
+PRE-KEY-02d Qualified orders with more than one Order Key (lines disagree) 0 0 PASS
+PRE-KEY-02e Maximum Order Key (int range 2,147,483,647) NULL 150247 INFO
+PRE-KEY-03a Customer + reseller rows 19185 19185 PASS
+PRE-KEY-03b Distinct generated Customer Keys (collisions = rows - distinct) 19185 19185 PASS
+PRE-KEY-03c Generated Customer Keys with wrong parity (consumer odd / reseller even) 0 0 PASS
+PRE-KEY-03d Entities with recorded sales: consumers (sold in Internet) + resellers (sold in Reseller) 19119 19119 PASS
+PRE-RI-01 Fact rows with NULL or unmatched CustomerKey / ResellerKey 0 0 PASS
+PRE-RI-02 Fact rows with NULL or unmatched ProductKey 0 0 PASS
+PRE-RI-03 Fact rows whose territory is missing from DimSalesTerritory excluding key 11 0 0 PASS
+PRE-RI-04 Fact rows referencing excluded territory key 11 (NA) 0 0 PASS
+PRE-RI-05 Fact rows whose OrderDate is missing from DimDate 0 0 PASS
+PRE-RI-06 Fact rows where OrderDate disagrees with OrderDateKey or carries a time part 0 0 PASS

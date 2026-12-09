@@ -1,0 +1,11 @@
+Created AdventureWorks_Reporting.
+Changed database context to 'AdventureWorks_Reporting'.
+Changed database context to 'AdventureWorks_Reporting'.
+Changed database context to 'AdventureWorks_Reporting'.
+Changed database context to 'AdventureWorks_Reporting'.
+Changed database context to 'AdventureWorks_Reporting'.
+Changed database context to 'AdventureWorks_Reporting'.
+Changed database context to 'AdventureWorks_Reporting'.
+Changed database context to 'AdventureWorks_Reporting'.
+Changed database context to 'AdventureWorks_Reporting'.
+Changed database context to 'AdventureWorks_Reporting'.

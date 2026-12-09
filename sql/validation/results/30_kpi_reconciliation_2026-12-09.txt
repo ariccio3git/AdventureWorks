@@ -1,0 +1,13 @@
+TestId Check Expected Actual Result CellsCompared
+------ ----- -------- ------ ------ -------------
+KPI-RECON Net Sales 0 0 PASS 29
+KPI-RECON Gross Profit 0 0 PASS 29
+KPI-RECON Gross Margin % 0 0 PASS 29
+KPI-RECON Orders 0 0 PASS 29
+KPI-RECON Units Sold 0 0 PASS 29
+KPI-RECON Active Customers 0 0 PASS 29
+Channel Net Sales (src) Net Sales (rpt) Gross Profit (src) Gross Profit (rpt) GM % (src) GM % (rpt) Orders (src) Orders (rpt) Units (src) Units (rpt) Active Cust (src) Active Cust (rpt)
+------- --------------- --------------- ------------------ ------------------ ---------- ---------- ------------ ------------ ----------- ----------- ----------------- -----------------
+All channels 109809274.2030 109809274.2030 12551366.2483 12551366.2483 .114301 .114301 31455 31455 274776 274776 19119 19119
+Internet 29358677.2207 29358677.2207 12080883.6450 12080883.6450 .411492 .411492 27659 27659 60398 60398 18484 18484
+Reseller 80450596.9823 80450596.9823 470482.6033 470482.6033 .005848 .005848 3796 3796 214378 214378 635 635

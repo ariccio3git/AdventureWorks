@@ -1,0 +1,7 @@
+cutoff 1 -266508417
+profile 3 -977388752
+coverage 2 552177926
+event 5 -564437534
+rule 6 86954589
+metric 9 290040951
+objects 56 0

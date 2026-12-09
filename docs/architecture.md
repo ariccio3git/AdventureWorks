@@ -1,6 +1,6 @@
 # Phase 1 Technical Architecture
 
-**Status:** technical architecture **stakeholder-approved**. Nothing is built: no reporting database, SQL objects, semantic model or report exists yet.
+**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. No semantic model or report exists yet. The sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
 
 **Where things live**
 
@@ -140,12 +140,13 @@ Phase 1 uses **deterministic integer keys** computed in the views. Persisted sur
 | Sales Territory Key | Source `SalesTerritoryKey` preserved | Region | Approved |
 | Date | Source `FullDateAlternateKey` as a date; integer `Date Key` (yyyymmdd) retained hidden | Day | Approved |
 | Sales Channel Key | 1 = Internet, 2 = Reseller | Channel | Approved |
-| Customer Key | Consumer: `CAST(CustomerKey AS BIGINT) * 2`; Reseller: `CAST(ResellerKey AS BIGINT) * 2 + 1` | Purchasing entity (type-qualified) | **[Pending]** validation |
-| Order Key | Channel-qualified integer from `SalesOrderNumber`, using the same parity convention (Internet even, Reseller odd) applied to its numeric part | Order; **repeats across its order lines**, not unique per fact row | **[Pending]** format validation, then final design |
+| Customer Key | Consumer: `CAST(CustomerKey AS BIGINT) * 2`; Reseller: `CAST(ResellerKey AS BIGINT) * 2 + 1` | Purchasing entity (type-qualified) | Approved; source-side validation passed 2026-12-09 [V]; view-level KEY-03 pending deployment |
+| Order Key | `CAST(SUBSTRING(SalesOrderNumber, 3, 5) AS INT) * 2` (Internet, even); `* 2 + 1` (Reseller, odd). `CAST`, not `TRY_CAST` | Order; **repeats across its order lines**, not unique per fact row | Approved; source-side validation passed 2026-12-09 [V] (all 121,253 numbers are `SO` + 5 digits; 31,455 orders map one-to-one to 31,455 keys; maximum key 150,247); view-level KEY-02 pending deployment |
 
 - **[V]** Consumer and reseller surrogate keys are each one-to-one with their business keys, and no consumer or reseller has versions (discovery §11.4). The source surrogate keys are therefore valid purchasing-entity identifiers for the approved Active Customers definition.
 - **[V]** No order number is shared between channels, but nothing enforces separation (discovery §11.4); hence channel qualification.
-- **Order numbers are not assumed convertible.** Before the Order Key design is final, validation must confirm the prefix, digit-only remainder, length, and absence of nulls in both facts. If any value fails, the encoding is redesigned rather than coerced (no silent `TRY_CAST` to null).
+- **Order numbers are not assumed convertible.** KEY-01 confirmed the prefix, five-digit remainder, length and absence of nulls in both facts (2026-12-09). `CAST` is used so any future malformed order number fails the refresh loudly instead of becoming NULL; KEY-01 stays in the validation set and must be re-run when source data changes.
+- **[V] Customer identity (2026-12-09):** `CustomerAlternateKey` (18,484) and `ResellerAlternateKey` (701) have no NULLs or duplicates, and no business key has more than one surrogate key. The 19,185 generated Customer Keys are collision-free with correct parity, and 19,119 entities (18,484 consumers + 635 resellers) have recorded sales, so type-qualified keys preserve the Active Customers definition. No identity conflict was found.
 - Source identifiers are retained in `vw_Fact_Sales` for validation and reconciliation: channel, `SalesOrderNumber`, `SalesOrderLineNumber`, source customer or reseller key. They are not loaded into the model unless a requirement needs them.
 
 Key validation (details in [validation.md](validation.md)): stability across refreshes, uniqueness at the intended grain, no nulls, integer range and overflow, no collisions between channels or entity types, referential integrity, and business-entity identity (one key per source entity and vice versa).
@@ -160,7 +161,7 @@ Key validation (details in [validation.md](validation.md)): stability across ref
 | `Dim_Customer` | Purchasing entity | Customer Key | Customer Type (Consumer, Reseller), customer or reseller name as approved, country, state or province, city; type-specific attributes show "Not applicable" for the other type; personal fields excluded | `vw_Dim_Customer` |
 | `Dim_Date` | Day | Date | Calendar, fiscal and week attributes (§8.2); marked as the date table | `vw_Dim_Date` |
 | `Dim_Product` | Product version | Product Key | Product, Product Code, model, subcategory, category, color, size, line, class, style; version dates and standard cost excluded | `vw_Dim_Product` |
-| `Dim_SalesChannel` | Channel | Sales Channel Key | Sales Channel, sort | `vw_Dim_SalesChannel` |
+| `Dim_SalesChannel` | Channel | Sales Channel Key | Sales Channel (sorted by Sales Channel Key) | `vw_Dim_SalesChannel` |
 | `Dim_SalesTerritory` | Region | Sales Territory Key | Region, country, group, sort | `vw_Dim_SalesTerritory` |
 | `*Measures` | — | — | All explicit measures | Model |
 | `Param_AsOfDate` | Selectable day | — | As Of Date, Is Month End, one selectable flag per approved report date profile | `vw_Param_AsOfDate` |
@@ -172,8 +173,10 @@ Key validation (details in [validation.md](validation.md)): stability across ref
 | `Config_ReportingCutoff`, `Config_CoverageBoundary`, `Config_SourceDataEvent`, `Config_ComparisonRule`, `Config_MetricCatalog` | As SQL | — | Hidden; read by DAX | `config.*` |
 
 - **Product:** join on Product Key only; never look up versions by date (discovery §7 issue 1).
+- **Independent dimensions retained (approved 2026-12-09 consolidation review):** `Dim_SalesChannel` and `Dim_SalesTerritory` stay separate from `Dim_Customer`, with their foreign keys in `Fact_Sales`; flattening was evaluated and rejected. Customer Type (who the buyer is) and Sales Channel (how the order was placed) correspond one-to-one in the current source, because each fact table carries one purchasing-entity type, but they are different business concepts and both are kept. The sales territory recorded on each transaction is preserved; it matches the customer's geography territory on every line today [V] (discovery §5), which is not guaranteed in future sources.
+- **Geographic naming:** `Dim_Customer` exposes **Customer Country** (where the buyer is located) and `Dim_SalesTerritory` exposes **Sales Territory Country** (the sales region's country). Both are preserved.
 - **Territory:** analyze by the fact's territory (discovery §5). Geography is flattened into `Dim_Customer`, so there is no second path to territory.
-- `Sales Territory` key 11 (`NA`) has no sales [V]; whether it is excluded is settled by the referential-integrity check in milestone 1.
+- `Sales Territory` key 11 (`NA`) has no sales in either fact [V] and is **excluded** in `vw_Dim_SalesTerritory` (approved 2026-12-09, leaving 10 members). KEY-04c re-verifies the exclusion on every deployment; if a fact row ever references key 11 it fails and the exclusion is reconsidered.
 - **[Deferred]:** Due and Ship dates (as inactive relationships to `Dim_Date`), Promotion, Currency, Employee, discount, tax and freight columns, order and line numbers in the model.
 
 ### 7.2 Relationships
@@ -318,7 +321,7 @@ No historical date appears in any measure: every date comes from the configurati
 |---|---|
 | Display folders | Sales · Profitability · Volume · Customers · Reporting Date · Comparability · Display · Internal (hidden helpers) |
 | Visibility | Keys, raw numeric columns, sort and sequence columns, and `Config_` tables hidden |
-| Sorting | Month and fiscal period by number; Reporting Period, Calendar Type, Trend Type, Sales Channel and category by sort columns |
+| Sorting | Month and fiscal period by number; Reporting Period, Calendar Type, Trend Type, Sales Channel by Sales Channel Key, and category by sort columns |
 | Descriptions | Every visible table, column and measure has a business description citing [metrics.md](metrics.md); profit measures state "standard-cost based"; monetary values carry no currency symbol or code |
 | Model metadata | Model name `AdventureWorks Sales`; auto date/time off; implicit measures discouraged |
 | Authoring | `powerbi-modeling-mcp`, serialized to TMDL; no hand-written TMDL |
@@ -351,9 +354,10 @@ Executive Overview is the only report in scope. Each milestone needs its gate to
 
 | Item | Status | Resolved by |
 |---|---|---|
-| Order Key encoding | **[Pending]**: source order-number format not yet validated | Milestone 1 |
-| Customer Key parity encoding | **[Pending]**: validation of range, collisions and identity | Milestone 1 |
-| `NA` territory member treatment | **[Pending]** | Milestone 1 referential-integrity check |
+| Order Key encoding | **Resolved:** parity encoding approved; source-side checks passed. View-level KEY-02 pending deployment | G1 |
+| Customer Key parity encoding | **Resolved:** identity and collision checks passed. View-level KEY-03 pending deployment | G1 |
+| `NA` territory member treatment | **Resolved:** excluded; KEY-04c re-verifies after deployment | G1 |
+| **Provisional configuration (approved 2026-12-09, review during DAX development, milestones 3–5)** | `config.MetricCatalog`: all `FormatString` values (no currency symbol); Standard Product Cost favorable direction = Neutral; `IsCompositionSensitive` NULL (undetermined) for Active Consumers, Active Resellers and the metrics outside the approved list; `IsDisplacedPostingAffected` NULL for all. `config.ReportingCutoff`: approved date 2026-12-08 (date the policy was committed). Inactive until validated or approved: coverage boundaries (NULL), `DISPLACED_POSTING`, `OUTSIDE_COVERAGE`, `PARTIAL_MONTH_RESELLER` rules. Active: `RESELLER_DAILY_WTD`, `INTERNET_COMPOSITION`, `RESELLER_POSTING_CONCENTRATION` (warns only when Reseller is in the effective channel selection) | Milestones 3–5 |
 | Established coverage boundaries per channel | **[Open]**: values need validation and stakeholder approval | Before milestone 4 |
 | KPIs affected by displaced postings | **[Pending]**: validate each of the six KPIs; criterion for "affected" **[Open]** ([metrics.md](metrics.md) §8) | Before milestone 4 |
 | DAX user-defined functions | **[Pending]** evaluation | Milestone 3 |
