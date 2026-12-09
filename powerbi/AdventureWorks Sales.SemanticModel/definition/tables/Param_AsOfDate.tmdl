@@ -1,0 +1,47 @@
+/// Disconnected parameter table: every selectable As Of Date up to the active approved reporting cutoff (daily grain, so future daily-selection reports can reuse it), with per-report date-profile flags. Not related to any table; [Effective As Of Date] reads the single selected As Of Date, or the active cutoff when As Of Date is unfiltered. Each thin report applies a hidden, locked report-level filter on its profile flag (Executive Overview: Executive Overview Selectable = True). Source: reporting.vw_Param_AsOfDate. Rules: metrics.md section 4.
+table Param_AsOfDate
+	lineageTag: 8f926c46-a2bb-4080-8077-d4bb96688c66
+
+	/// Reporting date a user may select (single selection). No selection means the active approved reporting cutoff. Never later than the cutoff. Use with the report's profile filter.
+	column 'As Of Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 715c13db-d291-4dc4-b0f9-be75e364c543
+		summarizeBy: none
+		sourceColumn: As Of Date
+
+	/// True when the As Of Date is the last day of its calendar month.
+	column 'Is Month End'
+		dataType: boolean
+		isHidden
+		lineageTag: abce0af7-d7cd-403a-a8b7-35f7bd3ff5ce
+		summarizeBy: none
+		sourceColumn: Is Month End
+
+	/// True for the active approved reporting cutoff date.
+	column 'Is Reporting Cutoff'
+		dataType: boolean
+		isHidden
+		lineageTag: 743063ef-5e57-4f3b-a965-49720f747b18
+		summarizeBy: none
+		sourceColumn: Is Reporting Cutoff
+
+	/// Executive Overview date profile: True for month-end dates from 2012-12-31 to the cutoff (config.DateSelectionProfile). Apply as a hidden, locked report-level filter (= True) on that report; filter this flag, not the As Of Date column.
+	column 'Executive Overview Selectable'
+		dataType: boolean
+		isHidden
+		lineageTag: dd7b728e-ca0f-46fd-afee-f25dbc23d227
+		summarizeBy: none
+		sourceColumn: Executive Overview Selectable
+
+	partition Param_AsOfDate = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "reporting", Item = "vw_Param_AsOfDate"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"As Of Date", "Is Month End", "Is Reporting Cutoff", "Executive Overview Selectable"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"As Of Date", type date}, {"Is Month End", type logical}, {"Is Reporting Cutoff", type logical}, {"Executive Overview Selectable", type logical}})
+				in
+				    Typed
+

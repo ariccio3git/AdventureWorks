@@ -1,0 +1,72 @@
+/// Metric metadata (config.MetricCatalog). Calc_Comparison transforms only measures whose name appears here with Approval Status = Approved; Variance Unit and Supports Relative Variance drive variance behavior. Comparability sensitivity flags are loaded with Milestone 4.
+table Config_MetricCatalog
+	isHidden
+	lineageTag: d2624990-4bca-4fe0-8f47-7b3ea53606c0
+
+	/// Stable metric code.
+	column 'Metric Code'
+		dataType: string
+		isHidden
+		lineageTag: 8cc49d22-071e-43f6-bfb1-03f8fbf4e6e8
+		summarizeBy: none
+		sourceColumn: MetricCode
+
+	/// Exact name of the model measure the metric maps to.
+	column 'Measure Name'
+		dataType: string
+		isHidden
+		lineageTag: 64d6e0ec-c5ce-4cd9-98b5-853c12212cb7
+		summarizeBy: none
+		sourceColumn: MeasureName
+
+	/// PrimaryKpi or Supporting.
+	column 'Metric Role'
+		dataType: string
+		isHidden
+		lineageTag: 1d83403c-392d-45ce-9bbc-1efd0f3132e2
+		summarizeBy: none
+		sourceColumn: MetricRole
+
+	/// Absolute, or PercentagePoints (Gross Margin %).
+	column 'Variance Unit'
+		dataType: string
+		isHidden
+		lineageTag: 70e7a15c-0e5a-46e9-ac9e-9427adeb4756
+		summarizeBy: none
+		sourceColumn: VarianceUnit
+
+	/// False where Var % is not applicable (Gross Margin %).
+	column 'Supports Relative Variance'
+		dataType: boolean
+		isHidden
+		lineageTag: 4fd1c2fc-f4d3-4e52-a6bd-b963fc204a6a
+		summarizeBy: none
+		sourceColumn: SupportsRelativeVariance
+
+	/// Metric display order.
+	column 'Sort Order'
+		dataType: int64
+		isHidden
+		lineageTag: 11afeff9-fde7-49c3-881b-8a6853d8d5b5
+		summarizeBy: none
+		sourceColumn: SortOrder
+
+	/// Only Approved metrics are eligible for Calc_Comparison.
+	column 'Approval Status'
+		dataType: string
+		isHidden
+		lineageTag: 9b7c2c35-97a7-4918-b149-f9ede1ebf295
+		summarizeBy: none
+		sourceColumn: ApprovalStatus
+
+	partition Config_MetricCatalog = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "config", Item = "MetricCatalog"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"MetricCode", "MeasureName", "MetricRole", "VarianceUnit", "SupportsRelativeVariance", "SortOrder", "ApprovalStatus"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"MetricCode", type text}, {"MeasureName", type text}, {"MetricRole", type text}, {"VarianceUnit", type text}, {"SupportsRelativeVariance", type logical}, {"SortOrder", Int64.Type}, {"ApprovalStatus", type text}})
+				in
+				    Typed
+

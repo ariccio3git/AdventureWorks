@@ -1,0 +1,138 @@
+table Calc_Comparison
+
+	/// Current-year versus prior-year comparison for the approved metrics in Config_MetricCatalog (Approval Status = Approved). Other measures (reporting-date helpers, window boundaries, titles, metadata) pass through unchanged. CY and PY replace any Dim_Date filter with the window for the selected reporting period, calendar type and effective As Of Date; all other dimension filters are preserved, and distinct counts and ratios are recalculated over the whole window. G3 implements mathematical comparisons only: the comparability suppression and warning rules (metrics.md section 8) are added in Milestone 4. Rules: metrics.md sections 5 and 7.
+	calculationGroup
+
+		/// Several comparison items, or a filter matching none, are in filter context: approved metrics return blank (never an all-history total); other measures pass through unchanged.
+		multipleOrEmptySelectionExpression =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF ( SELECTEDMEASURENAME () IN _eligibleMeasures, BLANK (), SELECTEDMEASURE () )
+
+			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
+
+		/// Measure over the current-year window [CY Window Start, CY Window End]. Blank when the window is undefined.
+		calculationItem CY =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _start = [CY Window Start]
+				        VAR _end = [CY Window End]
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _start ) && NOT ISBLANK ( _end ),
+				                CALCULATE (
+				                    SELECTEDMEASURE (),
+				                    REMOVEFILTERS ( 'Dim_Date' ),
+				                    DATESBETWEEN ( 'Dim_Date'[Date], _start, _end )
+				                )
+				            ),
+				        SELECTEDMEASURE ()
+				    )
+
+			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
+
+		/// Measure over the aligned prior-year window [PY Window Start, PY Window End]: 364 days earlier for Daily and WTD; equivalent prior-year dates for MTD, QTD, YTD and R12M, month-end to month-end. Blank when the window is undefined.
+		calculationItem PY =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _start = [PY Window Start]
+				        VAR _end = [PY Window End]
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _start ) && NOT ISBLANK ( _end ),
+				                CALCULATE (
+				                    SELECTEDMEASURE (),
+				                    REMOVEFILTERS ( 'Dim_Date' ),
+				                    DATESBETWEEN ( 'Dim_Date'[Date], _start, _end )
+				                )
+				            ),
+				        SELECTEDMEASURE ()
+				    )
+
+			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
+
+		/// Absolute variance CY minus PY, evaluated through the CY and PY items. Blank when CY or PY is blank (no qualifying transactions). For Gross Margin % (Variance Unit = PercentagePoints) the value is the percentage-point difference of the two ratios. Comparability suppression is not applied in G3.
+		calculationItem Var =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _cy = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "CY" )
+				        VAR _py = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "PY" )
+				        RETURN
+				            IF ( NOT ISBLANK ( _cy ) && NOT ISBLANK ( _py ), _cy - _py ),
+				        SELECTEDMEASURE ()
+				    )
+
+			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
+
+		/// Relative variance (CY minus PY) divided by PY, only when CY and PY are not blank and PY is greater than zero; blank otherwise (zero or negative PY is not meaningful). Blank for metrics whose Supports Relative Variance is False (Gross Margin %). Comparability suppression is not applied in G3.
+		calculationItem 'Var %' =
+				VAR _measureName = SELECTEDMEASURENAME ()
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				VAR _supportsRelative =
+				    CALCULATE (
+				        COUNTROWS ( 'Config_MetricCatalog' ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Measure Name] = _measureName,
+				        'Config_MetricCatalog'[Approval Status] = "Approved",
+				        'Config_MetricCatalog'[Supports Relative Variance] = TRUE ()
+				    ) > 0
+				RETURN
+				    IF (
+				        _measureName IN _eligibleMeasures,
+				        IF (
+				            _supportsRelative,
+				            VAR _cy = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "CY" )
+				            VAR _py = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "PY" )
+				            RETURN
+				                IF ( NOT ISBLANK ( _cy ) && NOT ISBLANK ( _py ) && _py > 0, DIVIDE ( _cy - _py, _py ) )
+				        ),
+				        SELECTEDMEASURE ()
+				    )
+
+			formatStringDefinition =
+					VAR _eligibleMeasures =
+					    CALCULATETABLE (
+					        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+					        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+					        'Config_MetricCatalog'[Approval Status] = "Approved"
+					    )
+					RETURN
+					    IF ( SELECTEDMEASURENAME () IN _eligibleMeasures, "0.0%", SELECTEDMEASUREFORMATSTRING () )
+
+	/// Comparison to apply to approved metrics: CY, PY, Var (CY minus PY; percentage points for Gross Margin %), Var % (relative to positive PY). Rules: metrics.md section 7.
+	column Comparison
+		dataType: string
+
+	partition Partition_Calc_Comparison = calculationGroup
+

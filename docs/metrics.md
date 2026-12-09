@@ -2,7 +2,7 @@
 
 Reusable definitions and calculation rules for every report on this project. Report behavior is in `docs/specs/`; evidence is in [data-discovery.md](data-discovery.md).
 
-Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approval) or **Open** (undecided). Definitions remain **subject to source validation**. Nothing is implemented or reconciled yet; the validation framework is in [validation.md](validation.md) and the implementation design in [architecture.md](architecture.md).
+Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approval) or **Open** (undecided). Definitions remain **subject to source validation**. Implementation status (2026-12-09): the §2 metrics (Milestone 2) and the §4 effective date, §5 periods and prior-year alignment and §7 variance arithmetic (Milestone 3) are implemented and reconciled to the original warehouse tables; §6 trends and the §7–§8 display, favorable-direction and comparability rules are not yet implemented. Implementation details are in [architecture.md](architecture.md) §7.4–§7.5, results in [validation.md](validation.md). No business definition here was changed by the implementation.
 
 ## 1. Sources
 

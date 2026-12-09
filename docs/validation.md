@@ -2,7 +2,7 @@
 
 How the Phase 1 solution is validated, layer by layer, and where results are recorded. Architecture is in [architecture.md](architecture.md); business rules in [metrics.md](metrics.md); source evidence in [data-discovery.md](data-discovery.md).
 
-**Status:** framework approved. **Gate G1 executed 2026-12-09** (§9, §9.1). **Gate G2 executed 2026-12-09** (§9.2): required tests passed; one deliverable check (reopening the saved PBIP in Power BI Desktop) is pending. Tests for later gates (G3–G5) remain **Planned** until a result is recorded in §9 with evidence.
+**Status:** framework approved. **Gate G1 executed 2026-12-09** (§9, §9.1). **Gate G2 executed 2026-12-09** (§9.2): all required tests passed, including reopening the saved PBIP. **Gate G3 executed 2026-12-09** (§9.3): **conditionally passed** (approved 2026-12-09); model-side tests passed; ASOF-03 pending an approved cutoff change; the report-side parts of ASOF-02 and ASOF-04 move to RPT-01. Tests for G4–G5 remain **Planned** until a result is recorded in §9 with evidence.
 
 ## 1. Principles
 
@@ -55,6 +55,8 @@ How the Phase 1 solution is validated, layer by layer, and where results are rec
 | `sql/validation/30_kpi_reconciliation.sql` | Executed 2026-12-09 | Independent reconciliation of the six primary KPIs at every channel × calendar-year / fiscal-year cell (satisfies the SQL-layer part of BASE-01; the model-level BASE tests were run for G2, see below) |
 | `sql/validation/40_model_reconciliation.sql` | Executed 2026-12-09 | G2 independent reconciliation: all nine base measures in 8 filter contexts plus empty contexts, and non-additive distinct counts, computed from the original warehouse tables only (not the views). Compared with DAX results in §9.2 |
 
+| `sql/validation/50_time_intelligence_reconciliation.sql` | Executed 2026-12-09 | G3 independent reconciliation: CY and PY windows computed with their own date arithmetic, and CY, PY, Var, Var % of the six primary KPIs for every Executive month-end, four non-Executive dates, six periods, both calendar types, three channel scopes and six dimension-filter contexts. Original warehouse tables only. About 3–4 minutes on this machine |
+
 `PRE-*` results validate the design inputs; they do **not** substitute for the matching reporting-layer test. KEY-05 needs two deployments or refreshes: the script records a key fingerprint to compare. CFG-02's twelve dates assume the approved cutoff and Executive profile.
 
 ## 4. Model tests
@@ -79,6 +81,12 @@ Saved, read-only queries. Run each `EVALUATE` block separately against the open 
 | `dax/validation/01_model_integrity.dax` | MOD-01 row counts, MOD-02 orphan keys, date continuity, KEY-05 key fingerprint (run after each refresh and compare) | `10_reporting_validation.sql` (SRC, KEY-05) for the views; the model must equal them |
 | `dax/validation/02_base_measures.dax` | BASE-01/02 all data and ten filter contexts (channel, month, territory, category, combined, empty), BASE-04 negative Gross Profit and blank logic | `40_model_reconciliation.sql` section 1 (same context labels); `30_kpi_reconciliation.sql` for the six KPIs by channel and year |
 | `dax/validation/03_non_additive_counts.dax` | BASE-03 sums of per-group distinct counts against totals | `40_model_reconciliation.sql` section 2 |
+| `dax/validation/10_reporting_date_parameters.dax` | G3, self-checking (Expected, Actual, Result): ASOF-01, ASOF-02 and ASOF-04 model side, parameter defaults and invalid selections, weekday, leap-year, R12M, fiscal, calendar and quarter transition windows, wrapper pass-through | Literal expectations from metrics.md §4–§5 and the original tables |
+| `dax/validation/11_time_intelligence_sweep.dax` | G3 sweep: TI-01, TI-02, TI-08..TI-10, CTX-01, window pass-through (8 context blocks) | `50_time_intelligence_reconciliation.sql` |
+| `dax/validation/12_comparison_context.dax` | G3, self-checking: CTX-02 pass-through, multiple-item selection, Dim_Date filter replacement, non-additive metrics, empty contexts, negative values, Var % safeguards, percentage-point margin variance | Literals from `50_…` results; two-formulation consistency checks |
+| `dax/validation/run_g3_reconciliation.ps1` | Runs file 11 over ADOMD (client shipped with Desktop) and the SQL script, compares every cell, checks weekday alignment, TI-10, R12M shape, ASOF override and pass-through | Usage in the script header (`-Port` of the open Desktop instance) |
+
+The self-checking files read KPI values with `CALCULATE(FORMAT([Measure], …), <filters>)` so the calculation item applies to the KPI itself; a query measure that wraps a KPI is outside `Config_MetricCatalog` and is deliberately not transformed (CTX-02h).
 
 Differences that are expected, not defects: SQL returns no row for an empty context where DAX returns blanks, SQL shows 0 consumers or resellers where DAX returns BLANK, and SQL lists only groups with sales (38 months, 4 categories) where DAX lists all model members (120, 5).
 
@@ -254,3 +262,51 @@ Model-side evidence: [g2_model_results_2026-12-09.txt](../sql/validation/results
 - **Measure formats** carry no currency symbol. Formats on Orders, Units Sold and the customer measures are `#,##0`; Gross Margin % is `0.00%`. These are not the provisional `config.MetricCatalog` format strings and are reconciled in Milestone 3–5.
 
 **G2 status: PASSED** for the required tests (MOD, BASE, folding, refresh and VertiPaq baselines). No exceptions requested. The limitations above are recorded, not waived. Gates **G3–G5 remain pending**: time intelligence, comparability, trends, parameters and formatting are untested because they do not exist yet. The key fingerprint comparison is partial (no `CHECKSUM_AGG` equivalent) and the measure format strings are interim.
+
+### 9.3 G3 execution: reporting date and time intelligence (2026-12-09, Power BI Desktop 2.160.1233.0, compatibility level 1606, model `AdventureWorks Sales`)
+
+Implementation: [architecture.md](architecture.md) §7.5. Evidence in `sql/validation/results/`: [g3_reconciliation](../sql/validation/results/g3_reconciliation_2026-12-09.txt) (cell-by-cell DAX vs SQL), [50_time_intelligence_reconciliation](../sql/validation/results/50_time_intelligence_reconciliation_2026-12-09.txt) (raw independent SQL output, 31,008 values), [g3_dax_tests](../sql/validation/results/g3_dax_tests_2026-12-09.txt) (files 01–03, 10, 12), and the same two runs repeated on the reopened project ([reconciliation](../sql/validation/results/g3_reconciliation_reopened_2026-12-09.txt), [DAX tests](../sql/validation/results/g3_dax_tests_reopened_2026-12-09.txt)). The independent SQL reads only the original `AdventureWorksDW2025` tables and computes every window boundary itself; the approved cutoff and the Executive Overview earliest date are its only shared inputs.
+
+**Sweep scope (automated):** 8 contexts × As Of Dates × 2 calendar types × 6 periods × 3 channel scopes (Internet, Reseller, all) × 4 items (CY, PY, Var, Var %) × 6 primary KPIs, plus the 4 window boundaries. Contexts: ALL (all 12 Executive month-ends, 2012-12-31 to 2013-11-30); OVR (2012-02-29, 2013-01-20, 2013-03-03, 2013-11-15: daily selection outside the Executive profile); and, at 2013-02-28, 2013-06-30 and 2013-11-30, Sales Territory Country = United States, Category = Bikes, Customer Type = Reseller, Category in {Accessories, Clothing}, Europe + Bikes + Consumer, and a Dim_Date filter (Calendar Year = 2010).
+
+| Date | Gate | Test IDs | Result | Notes |
+|---|---|---|---|---|
+| 2026-12-09 | G3 | TI-01, TI-02 | Passed | 31,008 cells (25,106 non-blank), **0 mismatches**: amounts and counts exact at 4 decimals, Gross Margin % and Var % within 1e-9, blanks identical. All 12 selectable month-ends, not only the listed dates |
+| 2026-12-09 | G3 | TI-03 | Passed | Internet fiscal YTD at 2013-11-30: Net Sales 7,824,450.53 vs 2,527,768.0614; Orders 9,943 vs 1,446 |
+| 2026-12-09 | G3 | TI-04 | Passed | Reseller fiscal YTD Gross Profit −17,873.9048 (CY); Var −459,598.3041; Var % −104.05 % (PY positive) |
+| 2026-12-09 | G3 | TI-05 | Passed | Daily 2013-11-30: Internet 35,496.03; PY date 2012-12-01 (Saturday); Reseller CY, PY, Var, Var % blank |
+| 2026-12-09 | G3 | TI-06 | Passed | WTD 2013-11-25..30: Internet 324,214.73, Reseller 3,416,234.854; PY 2012-11-26..12-01. Across the 408 sweep windows, every Daily and WTD PY keeps the CY weekdays and every WTD starts on Monday (2012-12-31 one-day week; 2013-03-03 week starting in February) |
+| 2026-12-09 | G3 | TI-07 | Passed | MTD 2013-02-28: PY 2012-02-01..02-29; Reseller PY 2,885,359.1992 (the 2012-02-29 posting), CY 4,047,574.0379. 2012-02-29 as As Of: MTD PY ends 2011-02-28; Daily PY 2011-03-02 (same weekday) |
+| 2026-12-09 | G3 | TI-08 | Passed | R12M at every month-end: CY and PY are 12 whole months (2013-02-28: 2012-03-01..2013-02-28 vs 2011-03-01..2012-02-29). Non-month-end As Of: no R12M window (deferred rule), blank values |
+| 2026-12-09 | G3 | TI-09 | Passed | Calendar Type changes YTD only; QTD identical in both. Transitions: fiscal YTD 2013-06-30 vs 2013-07-31; calendar YTD 2012-12-31 vs 2013-01-31; QTD starts at 2013-03-31, 04-30, 06-30, 07-31 |
+| 2026-12-09 | G3 | TI-10 | Passed | CY Window End = As Of Date in all 408 windows |
+| 2026-12-09 | G3 | ASOF-01 | Passed | No selection → 2013-11-30 = Approved Reporting Cutoff; defaults YTD and Fiscal; default CY Net Sales 22,199,965.8036 |
+| 2026-12-09 | G3 | ASOF-02 | Passed (model side) | Selections 2013-02-28, 2012-12-31, 2013-11-15 override; clearing the selection (the reset bookmark's effect) returns 2013-11-30, with or without the profile filter. Every sweep row's Effective As Of Date equals its As Of Date. **The bookmark itself is built and tested with the report (RPT-01)** |
+| 2026-12-09 | G3 | ASOF-03 | **Pending** | Needs an approved cutoff change in `config.ReportingCutoff` and a refresh, which this milestone may not make. Partial evidence: the cutoff comes only from `Config_ReportingCutoff`; no measure or calculation item contains a year literal, a literal `DATE()`, `TODAY` or `NOW` (metadata scan) |
+| 2026-12-09 | G3 | ASOF-04 | Passed (model side) | Executive profile flag selects exactly 12 month-ends, 2012-12-31 to 2013-11-30, 0 non-month-ends; profile filter alone → cutoff; profile + 2013-06-30 → 2013-06-30; profile + non-profile date → blank. **The locked report-level filter is report work (RPT-01)** |
+| 2026-12-09 | G3 | Selection boundaries and invalid selections | Passed | No date after the cutoff exists; filters to 2013-12-31 or 2004-12-31 → blank; two dates → blank effective date and blank CY; two periods or two calendar types → blank windows; two Calc_Comparison items or a non-matching item → approved metrics blank, helpers pass through |
+| 2026-12-09 | G3 | CTX-01 | Passed | All six dimension-filter contexts reconcile (0 mismatches); Internet CY YTD under the channel filter 7,824,450.53 |
+| 2026-12-09 | G3 | CTX-02 | Passed | Effective As Of Date, window measures, a text measure, an unrelated count and a wrapper measure are unchanged under every item; with no item the base value (109,809,274.2030) is returned; the supporting catalog metric Active Consumers is transformed (8,961 = Active Customers CY for Consumers) |
+| 2026-12-09 | G3 | Calculation group filter context | Passed | A Dim_Date filter (Calendar Year 2010; Month End Date 2013-11-30) is replaced by the window: values equal the unfiltered context in all 2,736 DATEFILTER cells |
+| 2026-12-09 | G3 | Non-additive metrics | Passed | CY Active Customers 9,422 and Orders 10,743 equal DISTINCTCOUNT over the whole window (and SQL `COUNT(DISTINCT)` in every cell); the sum of the five monthly Active Customers exceeds 9,422; Gross Margin % CY = CY Gross Profit ÷ CY Net Sales |
+| 2026-12-09 | G3 | Empty contexts, negative values, Var % safeguards | Passed | Consumer + Reseller channel and Reseller Daily: all four items blank. 17 PY Gross Profit values in the sweep are negative (for example Reseller QTD at 2012-12-31, PY −462,236.549): Var shown, Var % blank in every one |
+| 2026-12-09 | G3 | Percentage-point margin variance | Passed | Gross Margin % Var = CY − PY of the ratios (Internet Daily −0.0028423294; default 0.0310931398); Var % blank in every cell |
+| 2026-12-09 | G3 | G2 regression (01–03) | Passed | Row counts, 0 orphans, date continuity, key fingerprint, all nine base measures in 11 contexts, BASE-03 sums and BASE-04 values identical to §9.2 |
+| 2026-12-09 | G3 | PBIP serialization and reopen | Passed | TMDL exported by the modeling MCP (6 new table files; existing table definitions unchanged). The folder reloads offline (13 tables, 17 measures, 5 relationships). `Executive Overview.pbip` opened from disk in a new Desktop instance and fully refreshed: 4 calculation items, 0 measure or item errors, and the full sweep (0 mismatches) and all 64 DAX tests reproduced identically |
+| 2026-12-09 | G3 | PERF-05 (baseline) | Recorded | Cold cache: matrix (6 periods × 4 items, one KPI) 337 ms; KPI cards (6 KPIs × 4 items) 1,868 ms, 96 % formula engine, peak about 218 MB. Sweep blocks 11–20 s each (432–1,728 rows). Independent SQL about 3–4 minutes |
+
+**Totals:** 16 required G3 test IDs (TI-01..10, ASOF-01..04, CTX-01..02): **15 passed** (ASOF-02 and ASOF-04 model side only), **1 pending** (ASOF-03), **0 failed**. Supplementary checks: 64/64 self-checking DAX tests passed (44 in file 10, 20 in file 12). G2 regression passed.
+
+**Run history (complete):** the first run of file 10 had 4 failures (ASOF-B4, PARAM-D5, TI-07b, TI-07c). They were test-design errors: those tests read the KPI through a query-scoped wrapper measure, which correctly passes through untransformed. The tests were rewritten to reference the KPI directly, and the wrapper behavior became test CTX-02h. No model change was needed. The first SQL script version was correct but slow (392 s); it was restructured (window days, context membership, one hash-join hint) and produced identical output.
+
+**G3 limitations and notes (carried forward):**
+- **Comparability not applied (G4):** every Var and Var % is unguarded. Reseller Daily and WTD variances and variances across the displaced-posting, coverage or composition boundaries are validation-only results, not approved business comparisons ([architecture.md](architecture.md) §7.5, §14).
+- **Zero PY:** no context in the data has a PY of exactly zero, so the zero branch of the `PY > 0` guard is verified only by review and the negative-PY cases.
+- **Partial-month R12M** is deferred: non-month-end As Of Dates have no R12M window (blank).
+- **Interim formats:** Gross Margin % Var displays with `%` (value is percentage points); catalog-driven formats and N/A, N/M display items come in Milestones 4–5.
+- **Matrix totals:** a period total shows the default YTD window and an item total shows the all-history base value; report visuals must disable those totals.
+- **Report-side checks** (reset bookmark, locked profile filter) are carried to RPT-01; ASOF-03 needs an approved configuration change.
+- **`database.tmdl`:** the MCP export also wrote the Desktop session database ID, `compatibilityMode: powerBI` (Desktop default) and `language: 1033` (the model culture, en-US). None is a required setting, so the file was restored to its committed version before commit (approved); compatibility level 1606 unchanged.
+- **Performance** is a baseline, not optimized. The KPI-card shape (1.9 s cold) is the main candidate for PERF-05.
+
+**G3 status: CONDITIONALLY PASSED** (approved for commit 2026-12-09) for the model-side required tests, with ASOF-03 **pending** an approved cutoff change and the report-side parts of ASOF-02 and ASOF-04 carried to RPT-01. No exceptions requested. G4 (comparability) may start once its own prerequisites (coverage boundaries, displaced-posting KPI validation) are approved.

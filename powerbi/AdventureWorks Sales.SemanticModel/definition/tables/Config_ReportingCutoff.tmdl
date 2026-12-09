@@ -1,0 +1,50 @@
+/// Approved reporting cutoff history (config.ReportingCutoff). Exactly one row is expected to be active; [Approved Reporting Cutoff] returns blank otherwise. Changed only by an approved SQL configuration script followed by a model refresh. Rationale: metrics.md section 4.
+table Config_ReportingCutoff
+	isHidden
+	lineageTag: 7315a491-c7c3-41de-8661-bf9d1cd24d91
+
+	/// Approved reporting cutoff date.
+	column 'Cutoff Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 9e219074-437e-488f-9746-7869913c8c74
+		summarizeBy: none
+		sourceColumn: CutoffDate
+
+	/// Approved or Superseded.
+	column 'Approval Status'
+		dataType: string
+		isHidden
+		lineageTag: c5957321-c6f8-4750-8424-0024d077057e
+		summarizeBy: none
+		sourceColumn: ApprovalStatus
+
+	/// Date the cutoff was approved.
+	column 'Approved Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 9be7635d-2151-4376-9d64-8766b634e7cc
+		summarizeBy: none
+		sourceColumn: ApprovedDate
+
+	/// True for the single active cutoff.
+	column 'Is Active'
+		dataType: boolean
+		isHidden
+		lineageTag: 38b3cdf6-a4b0-431b-9827-faa6aa245111
+		summarizeBy: none
+		sourceColumn: IsActive
+
+	partition Config_ReportingCutoff = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "config", Item = "ReportingCutoff"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"CutoffDate", "ApprovalStatus", "ApprovedDate", "IsActive"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"CutoffDate", type date}, {"ApprovalStatus", type text}, {"ApprovedDate", type date}, {"IsActive", type logical}})
+				in
+				    Typed
+

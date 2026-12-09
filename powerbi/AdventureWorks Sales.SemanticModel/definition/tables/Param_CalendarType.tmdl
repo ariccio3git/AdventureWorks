@@ -1,0 +1,38 @@
+/// Disconnected parameter table: Fiscal (July-June, named for the ending year) or Calendar (January-December). Changes YTD boundaries only (quarters share boundaries). No filter means the default (Is Default = True, Fiscal); a filter leaving more or fewer than one value returns blank window measures. Rules: metrics.md sections 3 and 5.
+table Param_CalendarType
+	lineageTag: be1101c8-0cd9-4aaf-8427-171589d0cf39
+
+	/// Fiscal (July-June, named for the ending year) or Calendar. Single selection; default Fiscal. Changes YTD boundaries only. Rules: metrics.md section 3.
+	column 'Calendar Type'
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Calendar Type]
+		sortByColumn: 'Calendar Type Sort'
+
+	/// Sort order for Calendar Type (Fiscal = 1, Calendar = 2).
+	column 'Calendar Type Sort'
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Calendar Type Sort]
+
+	/// True for the default calendar type (Fiscal), used when no calendar type is in filter context.
+	column 'Is Default'
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Is Default]
+
+	partition Param_CalendarType = calculated
+		mode: import
+		source =
+				DATATABLE(
+				    "Calendar Type", STRING,
+				    "Calendar Type Sort", INTEGER,
+				    "Is Default", BOOLEAN,
+				    {
+				        { "Fiscal", 1, TRUE },
+				        { "Calendar", 2, FALSE }
+				    }
+				)
+

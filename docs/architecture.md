@@ -1,6 +1,6 @@
 # Phase 1 Technical Architecture
 
-**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. **Milestone 2 is implemented and gate G2 has passed** (2026-12-09, [validation.md](validation.md) §9.2): the `AdventureWorks Sales` semantic model (core tables, relationships, base measures) is saved as a PBIP project under `powerbi/` (§7.4). No report design exists; the `Executive Overview.Report` folder is an empty shell. The SQL deployment sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
+**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. **Milestone 2 is implemented and gate G2 has passed** (2026-12-09, [validation.md](validation.md) §9.2): the `AdventureWorks Sales` semantic model (core tables, relationships, base measures) is saved as a PBIP project under `powerbi/` (§7.4). **Milestone 3 is implemented and gate G3 is conditionally passed**: model-side tests passed, ASOF-03 pending, report-side checks carried to RPT-01 (2026-12-09, [validation.md](validation.md) §9.3): reporting configuration, `Param_` tables, Effective As Of Date, reporting windows and `Calc_Comparison` CY, PY, Var, Var % (§7.5). No report design exists; the `Executive Overview.Report` folder is an empty shell. The SQL deployment sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
 
 **Where things live**
 
@@ -164,7 +164,7 @@ Key validation (details in [validation.md](validation.md)): stability across ref
 | `Dim_SalesChannel` | Channel | Sales Channel Key | Sales Channel (sorted by Sales Channel Key) | `vw_Dim_SalesChannel` |
 | `Dim_SalesTerritory` | Region | Sales Territory Key | Region, country, group, sort | `vw_Dim_SalesTerritory` |
 | `*Measures` | — | — | All explicit measures | Model |
-| `Param_AsOfDate` | Selectable day | — | As Of Date, Is Month End, one selectable flag per approved report date profile | `vw_Param_AsOfDate` |
+| `Param_AsOfDate` | Selectable day | — | As Of Date, Is Month End, Is Reporting Cutoff, one selectable flag per approved report date profile (now: Executive Overview Selectable) | `vw_Param_AsOfDate` |
 | `Param_ReportingPeriod` | Period | — | Daily, WTD, MTD, QTD, YTD, R12M with sort | Model (static) |
 | `Param_CalendarType` | Calendar | — | Fiscal, Calendar | Model (static) |
 | `Param_TrendType` | Trend type | — | Monthly CY vs PY, Trailing 12 Months, Cumulative YTD | Model (static) |
@@ -229,9 +229,72 @@ Built with `powerbi-modeling-mcp` against Power BI Desktop 2.160.1233.0 and seri
 | Date table | `Dim_Date` marked on `Date` (data category Time); `Fact_Sales[Order Date]` is the active relationship |
 | Measures (9, in `*Measures`) | Net Sales, Standard Product Cost, Gross Profit, Gross Margin %, Orders, Units Sold, Active Customers, Active Consumers, Active Resellers; display folders Sales, Profitability, Volume, Customers; each has a description citing [metrics.md](metrics.md) §2 |
 | Active Consumers / Resellers | `CALCULATE([Active Customers], KEEPFILTERS('Dim_Customer'[Customer Type] = "Consumer"))`, and the same with `"Reseller"`. Customer Type describes the purchasing entity; Sales Channel describes the transaction. They correspond one-to-one in the current data but are kept distinct |
-| Not yet built | `Param_` and `Config_` tables, time intelligence, `Calc_Comparison`, comparability logic, trend items, formats from `config.MetricCatalog` |
+| Not yet built (at Milestone 2) | `Param_` and `Config_` tables, time intelligence, `Calc_Comparison`: built in Milestone 3 (§7.5). Still open: comparability logic, trend items, `Param_TrendType`, `Param_KPI`, formats from `config.MetricCatalog` |
 | Tooling-imposed objects | One hidden system `RowNumber` column per table, and a hidden `Placeholder` column in `*Measures` (a table needs a column). Neither counts toward the 58 |
 | Report shell | `powerbi/Executive Overview.pbip` and `Executive Overview.Report/` were scaffolded with `powerbi-report-author scaffold` (one empty page, base theme, `byPath` binding to the model). No design, visuals or theme work |
+
+### 7.5 Implemented reporting date and time intelligence (Milestone 3, 2026-12-09)
+
+Built with `powerbi-modeling-mcp` against the open `Executive Overview` project and serialized to TMDL by the same tool; compatibility level stays 1606; no relationships, star-schema objects or base measures changed. Validation: [validation.md](validation.md) §9.3. DAX lives in the model (TMDL); this section records the design, not the code.
+
+**Tables (all disconnected; 5 relationships, unchanged)**
+
+| Table | Source | Columns (hidden in italics) |
+|---|---|---|
+| `Param_AsOfDate` | `reporting.vw_Param_AsOfDate` (3,256 days, 2005-01-01 to the cutoff) | As Of Date; *Is Month End*, *Is Reporting Cutoff*, *Executive Overview Selectable* (12 month-ends, 2012-12-31 to 2013-11-30) |
+| `Param_ReportingPeriod` | DAX `DATATABLE` (static) | Reporting Period (Daily, WTD, MTD, QTD, YTD, R12M; sorted by) *Reporting Period Sort* 1–6; *Is Default* (YTD) |
+| `Param_CalendarType` | DAX `DATATABLE` (static) | Calendar Type (Fiscal, Calendar; sorted by) *Calendar Type Sort*; *Is Default* (Fiscal) |
+| `Config_ReportingCutoff` (hidden) | `config.ReportingCutoff`, all rows | *Cutoff Date*, *Approval Status*, *Approved Date*, *Is Active* |
+| `Config_MetricCatalog` (hidden) | `config.MetricCatalog`, all rows | *Metric Code*, *Measure Name*, *Metric Role*, *Variance Unit*, *Supports Relative Variance*, *Sort Order*, *Approval Status*. Sensitivity flags, favorable direction and format strings are loaded with the milestone that uses them |
+| `Calc_Comparison` | Calculation group | Comparison: CY, PY, Var, Var % (ordinals 0–3) |
+
+The other `Config_` tables (coverage, events, rules) and `Param_TrendType`, `Param_KPI` are not loaded yet (Milestones 4–5). Future daily-selection reports reuse `Param_AsOfDate` with a new profile flag added to `vw_Param_AsOfDate`.
+
+**Measures added to `*Measures` (8)**
+
+| Folder | Measure | Rule |
+|---|---|---|
+| Reporting Date | Approved Reporting Cutoff | The active approved row of `Config_ReportingCutoff`; blank unless exactly one is active. The only source of the cutoff date |
+| Reporting Date | Effective As Of Date | As Of Date not filtered → cutoff (default and reset). Exactly one As Of Date in context → that date, capped at the cutoff. Several, or none (filter matching no selectable date) → blank, which blanks every window and comparison |
+| Reporting Date | Selected Reporting Period, Selected Calendar Type | Table not filtered → the `Is Default` row; one value → that value; otherwise blank |
+| Internal (hidden) | CY Window Start, CY Window End, PY Window Start, PY Window End | The centralized window definitions below; blank when any parameter is invalid |
+
+**Effective date rules.** The report profile filter must be applied to the profile flag column (for example `Executive Overview Selectable = True`), never to `As Of Date`, so that "no selection" still resolves to the cutoff; a selected date the profile excludes yields blank. Model-side reset = clearing the As Of Date selection (validated); the reset bookmark itself is built with the report.
+
+**Reporting windows** (from Effective As Of Date E, period, calendar type; metrics.md §5)
+
+| Period | CY start | CY end | PY start | PY end |
+|---|---|---|---|---|
+| Daily | E | E | CY start − 364 | E − 364 |
+| WTD | `Dim_Date[Week Start Date]` of E (Monday) | E | CY start − 364 | E − 364 |
+| MTD | 1st of E's month | E | `EDATE`(CY start, −12) | month-end E → `EOMONTH`(E, −12) (2013-02-28 → 2012-02-29); otherwise `EDATE`(E, −12) |
+| QTD | 1st of E's calendar quarter (fiscal quarters share boundaries) | E | as MTD | as MTD |
+| YTD | Fiscal: `Dim_Date[Fiscal Year Start]` of E; Calendar: 1 January | E | as MTD | as MTD |
+| R12M | month-end E: day after `EOMONTH`(E, −12); otherwise blank (partial-month R12M **[Deferred]**) | E | as MTD | as MTD |
+
+Week and fiscal-year boundaries come from the SQL-derived `Dim_Date` attributes; the rest is date arithmetic. Windows depend only on the parameters, never on the Dim_Date filter context, so evaluating them inside an already-shifted context returns the same window.
+
+**`Calc_Comparison` items**
+
+| Item | Definition | Format string |
+|---|---|---|
+| CY | `CALCULATE(SELECTEDMEASURE(), REMOVEFILTERS(Dim_Date), DATESBETWEEN(Dim_Date[Date], CY start, CY end))`; blank when the window is blank | Base measure's |
+| PY | Same over the PY window | Base measure's |
+| Var | CY − PY, each obtained by switching the item (`CALCULATE(SELECTEDMEASURE(), Comparison = "CY")`); blank if either is blank. For Gross Margin % (Variance Unit = PercentagePoints) this is the percentage-point difference | Base measure's (interim; Gross Margin % Var shows as `0.00%`, labelled "pp" in Milestone 5 display items) |
+| Var % | (CY − PY) ÷ PY when both are non-blank and PY > 0; blank otherwise; blank when Supports Relative Variance = False (Gross Margin %) | `0.0%` for approved metrics |
+| Multiple or empty item selection | Approved metrics blank (never an all-history total); other measures pass through | Base measure's |
+
+- **Eligibility:** each item transforms a measure only if `SELECTEDMEASURENAME()` is in `Config_MetricCatalog[Measure Name]` with Approval Status = Approved (the nine base measures). Everything else (reporting-date helpers, window measures, future titles, metadata, warnings) returns `SELECTEDMEASURE()` unchanged.
+- **Filter context:** CY and PY replace any `Dim_Date` filter with the window and keep every other filter (channel, territory, product, customer). Distinct counts and ratios are evaluated once over the whole window. Visuals must therefore not slice the comparison by `Dim_Date` attributes; trend items (Milestone 5) handle month context.
+- **Observed engine behavior (validated):** a calculation item is applied to the measure referenced in its context, not to measures nested inside a pass-through measure. A measure that wraps an approved metric is therefore not transformed. Display and trend logic that must transform a KPI belongs in calculation items, not in wrapper measures.
+- **Matrix totals:** with periods on rows, a grand-total row has no period filter and shows the default (YTD) window; with items on columns, a total column has no item filter and shows the base all-history value. Report visuals turn these totals off (Milestone 5–6).
+- **No precedence** is set; it must be when a second calculation group is added.
+
+**G3 boundary (comparability).** G3 delivers mathematically correct CY, PY, Var and Var % only. The G4 suppression and warning system (metrics.md §8) is not implemented, so reseller Daily and WTD variances, and any variance across a displaced-posting, coverage or composition boundary, are **unguarded validation-only results**, not approved report-ready business comparisons. Recorded CY and PY actuals are never suppressed. Milestone 4 adds the rules as a layer on Var and Var % without changing CY and PY.
+
+**DAX user-defined functions (evaluated, not adopted).** The engine in Power BI Desktop 2.160.1233.0 executes query-scoped `DEFINE FUNCTION`, but model-persisted functions require compatibility level 1702 or higher (TOM requirement; not tested with a model write, to avoid any level change), and the model is at 1606 (no functions exist). Raising the level is out of scope without separate approval, and the benefit is small: the window logic is four short helper measures and the eligibility test is one repeated, catalog-driven expression. Decision: hidden helper measures. Revisit only with an approved compatibility-level change.
+
+**Performance baseline** (cold cache, same machine; recorded, not optimized): six-period matrix for one KPI × four items 337 ms; six KPI cards × four items 1,868 ms (96 % formula engine, peak about 218 MB). Window measures are re-evaluated for every cell and nested measure; optimization candidates are recorded for PERF-05 (G5).
 
 ## 8. Date and reporting configuration
 
@@ -261,7 +324,7 @@ Derived in `vw_Dim_Date`, never from source `FiscalYear` (defective, discovery �
 | Selectable list | `Param_AsOfDate` holds dates up to the active cutoff, with one flag per profile |
 | Report restriction | Each thin report applies a locked, hidden report-level filter on its profile flag |
 | Default | `Effective As Of Date` returns the selected date; with no selection, the active cutoff |
-| Override | Single selection of any earlier date the profile allows; the measure also caps at the cutoff |
+| Override | Single selection of any earlier date the profile allows; the measure also caps at the cutoff. Several dates, or a date the profile excludes, return blank (implemented §7.5) |
 | Reset to default | A bookmark clears the As Of Date selection, which returns to the cutoff. The effective date is always displayed |
 | Cutoff change | Inserted and approved in `config`, then model refresh; reports follow without republishing **[Pending]** validation |
 
@@ -292,6 +355,8 @@ One reusable calculation group. Its items apply only to measures listed in `Conf
 
 Numeric items stay numeric and blank when unavailable. Format strings cannot display text for blank values, so N/A and N/M come only from the display items. Format strings are dynamic, taken from `Config_MetricCatalog`.
 
+**Implemented (Milestone 3):** CY, PY, Var, Var % and the multiple-or-empty selection behavior (§7.5), without comparability blanking. Interim formats: CY, PY and Var keep the base measure's format; Var % uses `0.0%`. Catalog-driven format strings (provisional values, §13), display items, Variance Direction and trend items remain Milestones 4–5.
+
 With one calculation group, precedence does not arise now; it must be set explicitly if another calculation group is added.
 
 ### 9.3 Parameters and layouts
@@ -305,7 +370,7 @@ With one calculation group, precedence does not arise now; it must be set explic
 
 One centralized definition of CY and PY window start and end for (period, calendar type, effective date), implementing the approved hybrid alignment ([metrics.md](metrics.md) §5): 364 days for Daily and WTD; month-end to equivalent month-end for MTD, QTD, YTD, R12M and trends (leap-safe); equivalent elapsed dates for partial months. CY windows never extend past the effective date.
 
-**DAX user-defined functions:** **[Pending]** evaluation. Adopt them for the window and eligibility logic only if the installed Power BI Desktop, compatibility level and tooling support them and they materially improve maintainability; otherwise use hidden helper measures.
+**DAX user-defined functions:** evaluated in Milestone 3 and **not adopted** (model functions need compatibility level 1702+; the model stays at 1606). The window logic is implemented as hidden helper measures (§7.5).
 
 ## 10. Comparability architecture
 
@@ -379,7 +444,7 @@ Executive Overview is the only report in scope. Each milestone needs its gate to
 | **Provisional configuration (approved 2026-12-09, review during DAX development, milestones 3–5)** | `config.MetricCatalog`: all `FormatString` values (no currency symbol); Standard Product Cost favorable direction = Neutral; `IsCompositionSensitive` NULL (undetermined) for Active Consumers, Active Resellers and the metrics outside the approved list; `IsDisplacedPostingAffected` NULL for all. `config.ReportingCutoff`: approved date 2026-12-08 (date the policy was committed). Inactive until validated or approved: coverage boundaries (NULL), `DISPLACED_POSTING`, `OUTSIDE_COVERAGE`, `PARTIAL_MONTH_RESELLER` rules. Active: `RESELLER_DAILY_WTD`, `INTERNET_COMPOSITION`, `RESELLER_POSTING_CONCENTRATION` (warns only when Reseller is in the effective channel selection) | Milestones 3–5 |
 | Established coverage boundaries per channel | **[Open]**: values need validation and stakeholder approval | Before milestone 4 |
 | KPIs affected by displaced postings | **[Pending]**: validate each of the six KPIs; criterion for "affected" **[Open]** ([metrics.md](metrics.md) §8) | Before milestone 4 |
-| DAX user-defined functions | **[Pending]** evaluation | Milestone 3 |
+| DAX user-defined functions | **Resolved (2026-12-09):** not adopted; requires compatibility level 1702+, model stays at 1606; hidden helper measures used (§7.5) | G3 |
 | `*Measures` table name | **Resolved (2026-12-09):** accepted by the modeling tools, DAX (`'*Measures'`), TMDL export (file `%2AMeasures.tmdl`), PBIP reload and Desktop | G2 |
 | Matrix KPI and trend metric: shared or independent selection | **[Open]** wireframe decision | Wireframe approval |
 | Earliest selectable dates for Reseller and Internet Sales | **[Deferred]** | Those report designs |
@@ -393,4 +458,5 @@ Executive Overview is the only report in scope. Each milestone needs its gate to
 - **Currency is unconfirmed** (§11.3).
 - **Completeness cannot be verified** (§11.5).
 - **Daily and WTD variances are suppressed whenever Reseller is included**, which with the default All-channel selection means the Executive Overview shows Daily and WTD variances only when the user selects Internet alone.
+- **Until G4,** `Calc_Comparison` computes every variance unguarded, including reseller Daily and WTD and windows that cross the displaced-posting, coverage or composition boundaries. These are validation-only intermediate results (§7.5), not report-ready comparisons; no report may use Var or Var % before G4 passes.
 - **Sample data:** findings describe a fictional business.

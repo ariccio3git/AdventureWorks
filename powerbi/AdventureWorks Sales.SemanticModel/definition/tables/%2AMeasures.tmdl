@@ -64,6 +64,161 @@ table *Measures
 		displayFolder: Customers
 		lineageTag: 3ae940d2-b994-492b-a856-2246b287a392
 
+	/// The single active, approved reporting cutoff from Config_ReportingCutoff (config.ReportingCutoff). Blank unless exactly one approved row is active. Never derived from TODAY(), GETDATE() or the latest transaction date. Rationale: metrics.md section 4.
+	measure 'Approved Reporting Cutoff' =
+			VAR _activeRows =
+			    CALCULATE (
+			        COUNTROWS ( 'Config_ReportingCutoff' ),
+			        REMOVEFILTERS ( 'Config_ReportingCutoff' ),
+			        'Config_ReportingCutoff'[Is Active] = TRUE (),
+			        'Config_ReportingCutoff'[Approval Status] = "Approved"
+			    )
+			VAR _cutoff =
+			    CALCULATE (
+			        MAX ( 'Config_ReportingCutoff'[Cutoff Date] ),
+			        REMOVEFILTERS ( 'Config_ReportingCutoff' ),
+			        'Config_ReportingCutoff'[Is Active] = TRUE (),
+			        'Config_ReportingCutoff'[Approval Status] = "Approved"
+			    )
+			RETURN
+			    IF ( _activeRows = 1, _cutoff )
+		formatString: yyyy-mm-dd
+		displayFolder: Reporting Date
+		lineageTag: 2cfa95e6-3014-4c76-95da-17f1a9409e0e
+
+	/// The date all reporting windows end on. As Of Date not filtered: the approved reporting cutoff (default and reset). Exactly one As Of Date in context: that date, capped at the cutoff. Several or no As Of Dates in context (invalid selection): blank, so every window measure and Calc_Comparison value is blank. Report profile filters must be applied to the profile flag, not to As Of Date. Rules: metrics.md section 4.
+	measure 'Effective As Of Date' =
+			VAR _cutoff = [Approved Reporting Cutoff]
+			VAR _hasSelection = ISFILTERED ( 'Param_AsOfDate'[As Of Date] )
+			VAR _selected =
+			    IF ( HASONEVALUE ( 'Param_AsOfDate'[As Of Date] ), VALUES ( 'Param_AsOfDate'[As Of Date] ) )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _cutoff ), BLANK (),
+			        NOT _hasSelection, _cutoff,
+			        ISBLANK ( _selected ), BLANK (),
+			        MIN ( _selected, _cutoff )
+			    )
+		formatString: yyyy-mm-dd
+		displayFolder: Reporting Date
+		lineageTag: 2bebd999-5ded-4aa9-83b7-55ab9141d779
+
+	/// Reporting period in effect: the single Param_ReportingPeriod value in context; the default (YTD) when the table is not filtered; blank when a filter leaves more or fewer than one period.
+	measure 'Selected Reporting Period' =
+			VAR _default =
+			    CALCULATE (
+			        MAX ( 'Param_ReportingPeriod'[Reporting Period] ),
+			        REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+			        'Param_ReportingPeriod'[Is Default] = TRUE ()
+			    )
+			RETURN
+			    IF (
+			        ISFILTERED ( 'Param_ReportingPeriod' ),
+			        SELECTEDVALUE ( 'Param_ReportingPeriod'[Reporting Period] ),
+			        _default
+			    )
+		displayFolder: Reporting Date
+		lineageTag: 6d160caf-8c8e-4011-8cee-458cb132f286
+
+	/// Calendar type in effect: the single Param_CalendarType value in context; the default (Fiscal) when the table is not filtered; blank when a filter leaves more or fewer than one value.
+	measure 'Selected Calendar Type' =
+			VAR _default =
+			    CALCULATE (
+			        MAX ( 'Param_CalendarType'[Calendar Type] ),
+			        REMOVEFILTERS ( 'Param_CalendarType' ),
+			        'Param_CalendarType'[Is Default] = TRUE ()
+			    )
+			RETURN
+			    IF (
+			        ISFILTERED ( 'Param_CalendarType' ),
+			        SELECTEDVALUE ( 'Param_CalendarType'[Calendar Type] ),
+			        _default
+			    )
+		displayFolder: Reporting Date
+		lineageTag: dc89545b-a3e4-4d2e-bb98-1efd77dfd8fb
+
+	/// First date of the current-year window for the effective As Of Date, reporting period and calendar type. Daily: the As Of Date. WTD: its Monday (Dim_Date Week Start Date). MTD: month start. QTD: calendar quarter start (fiscal quarters share boundaries). YTD: Dim_Date Fiscal Year Start (Fiscal) or 1 January (Calendar). R12M: day after the month-end 12 months earlier, only when the As Of Date is a month-end (partial-month R12M is deferred, so blank). Blank when any parameter is invalid. Rules: metrics.md section 5.
+	measure 'CY Window Start' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _period = [Selected Reporting Period]
+			VAR _calendar = [Selected Calendar Type]
+			VAR _isMonthEnd = _asOf = EOMONTH ( _asOf, 0 )
+			VAR _start =
+			    SWITCH (
+			        _period,
+			        "Daily", _asOf,
+			        "WTD",
+			            CALCULATE (
+			                MAX ( 'Dim_Date'[Week Start Date] ),
+			                REMOVEFILTERS ( 'Dim_Date' ),
+			                'Dim_Date'[Date] = _asOf
+			            ),
+			        "MTD", EOMONTH ( _asOf, -1 ) + 1,
+			        "QTD", DATE ( YEAR ( _asOf ), ROUNDDOWN ( ( MONTH ( _asOf ) - 1 ) / 3, 0 ) * 3 + 1, 1 ),
+			        "YTD",
+			            SWITCH (
+			                _calendar,
+			                "Fiscal",
+			                    CALCULATE (
+			                        MAX ( 'Dim_Date'[Fiscal Year Start] ),
+			                        REMOVEFILTERS ( 'Dim_Date' ),
+			                        'Dim_Date'[Date] = _asOf
+			                    ),
+			                "Calendar", DATE ( YEAR ( _asOf ), 1, 1 )
+			            ),
+			        "R12M", IF ( _isMonthEnd, EOMONTH ( _asOf, -12 ) + 1 )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _asOf ) && NOT ISBLANK ( _calendar ), _start )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Internal
+		lineageTag: 730dac22-1c03-4a73-850b-e1e34aee959f
+
+	/// Last date of the current-year window: the effective As Of Date, so CY never includes later transactions. Blank when the window is undefined. Rules: metrics.md section 5.
+	measure 'CY Window End' =
+			VAR _start = [CY Window Start]
+			RETURN
+			    IF ( NOT ISBLANK ( _start ), [Effective As Of Date] )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Internal
+		lineageTag: 62fc3bdd-ff0c-43cc-a359-038da2509f84
+
+	/// First date of the prior-year window (approved hybrid alignment). Daily and WTD: CY start minus 364 days (same weekday). MTD, QTD, YTD, R12M: CY start one year earlier (always a month start). Rules: metrics.md section 5.
+	measure 'PY Window Start' =
+			VAR _period = [Selected Reporting Period]
+			VAR _cyStart = [CY Window Start]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _cyStart ),
+			        IF ( _period IN { "Daily", "WTD" }, _cyStart - 364, EDATE ( _cyStart, -12 ) )
+			    )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Internal
+		lineageTag: 0d468166-a811-4594-ae13-0324c19ce910
+
+	/// Last date of the prior-year window (approved hybrid alignment). Daily and WTD: CY end minus 364 days. MTD, QTD, YTD, R12M: a month-end CY end maps to the equivalent prior-year month-end (2013-02-28 to 2012-02-29); a partial-month CY end maps to the same elapsed date one year earlier. Rules: metrics.md section 5.
+	measure 'PY Window End' =
+			VAR _period = [Selected Reporting Period]
+			VAR _cyEnd = [CY Window End]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _cyEnd ),
+			        SWITCH (
+			            TRUE (),
+			            _period IN { "Daily", "WTD" }, _cyEnd - 364,
+			            _cyEnd = EOMONTH ( _cyEnd, 0 ), EOMONTH ( _cyEnd, -12 ),
+			            EDATE ( _cyEnd, -12 )
+			        )
+			    )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Internal
+		lineageTag: 48caf780-bdff-4caf-8d98-ab8d4e391103
+
 	column Placeholder
 		dataType: string
 		isHidden

@@ -1,0 +1,82 @@
+﻿// 10_reporting_date_parameters.dax   (G3: ASOF-01, ASOF-02 model side, ASOF-04 model side, TI-05..TI-09 explicit cases,
+//                                       parameter defaults, invalid selections, CTX-02h wrapper pass-through)
+// Read-only, self-checking: returns one row per test with Expected, Actual and Result (PASS/FAIL).
+// Query-scoped measures (DEFINE MEASURE) do not change the model. Expected values are literals taken from the
+// approved rules (metrics.md sections 4-5) and from the original warehouse tables (TI-07 reseller posting on
+// 2012-02-29 = 2,885,359.1992; February 2013 reseller = 4,047,574.0379; Internet + Reseller fiscal YTD CY at
+// 2013-11-30 = 22,199,965.8036).
+// A filter on Param_AsOfDate[As Of Date] stands for a slicer selection; a filter on
+// Param_AsOfDate[Executive Overview Selectable] stands for the Executive Overview report-level profile filter.
+// The reset bookmark clears the As Of Date selection; its model-side effect is REMOVEFILTERS on that column.
+DEFINE
+    MEASURE '*Measures'[_Eff] = IF ( ISBLANK ( [Effective As Of Date] ), "(blank)", FORMAT ( [Effective As Of Date], "yyyy-mm-dd" ) )
+    MEASURE '*Measures'[_CY] = IF ( ISBLANK ( [CY Window Start] ), "(blank)", FORMAT ( [CY Window Start], "yyyy-mm-dd" ) & ".." & FORMAT ( [CY Window End], "yyyy-mm-dd" ) )
+    MEASURE '*Measures'[_PY] = IF ( ISBLANK ( [PY Window Start] ), "(blank)", FORMAT ( [PY Window Start], "yyyy-mm-dd" ) & ".." & FORMAT ( [PY Window End], "yyyy-mm-dd" ) )
+    MEASURE '*Measures'[_Period] = IF ( ISBLANK ( [Selected Reporting Period] ), "(blank)", [Selected Reporting Period] )
+    MEASURE '*Measures'[_Calendar] = IF ( ISBLANK ( [Selected Calendar Type] ), "(blank)", [Selected Calendar Type] )
+    // KPI values are read with CALCULATE ( FORMAT ( [Net Sales], ... ), <filters> ) so the calculation item applies to
+    // [Net Sales] itself. A query measure wrapping [Net Sales] is outside Config_MetricCatalog and passes through
+    // untransformed, as tested by CTX-02h.
+    MEASURE '*Measures'[_NS Wrapper] = FORMAT ( [Net Sales], "0.0000" )
+    VAR _profile = TREATAS ( { TRUE () }, 'Param_AsOfDate'[Executive Overview Selectable] )
+    VAR _reseller = TREATAS ( { "Reseller" }, 'Dim_SalesChannel'[Sales Channel] )
+    VAR _tests =
+        UNION (
+            // ---- Defaults (no selection) ---------------------------------------------------------------
+            ROW ( "Test", "ASOF-01a", "Check", "No As Of Date selection: effective date = active approved cutoff", "Expected", "2013-11-30", "Actual", [_Eff] ),
+            ROW ( "Test", "ASOF-01b", "Check", "Approved Reporting Cutoff read from Config_ReportingCutoff", "Expected", "2013-11-30", "Actual", FORMAT ( [Approved Reporting Cutoff], "yyyy-mm-dd" ) ),
+            ROW ( "Test", "PARAM-D1", "Check", "No period filter: default period", "Expected", "YTD", "Actual", [_Period] ),
+            ROW ( "Test", "PARAM-D2", "Check", "No calendar filter: default calendar type", "Expected", "Fiscal", "Actual", [_Calendar] ),
+            ROW ( "Test", "PARAM-D3", "Check", "Default CY window (Fiscal YTD)", "Expected", "2013-07-01..2013-11-30", "Actual", [_CY] ),
+            ROW ( "Test", "PARAM-D4", "Check", "Default PY window (Fiscal YTD)", "Expected", "2012-07-01..2012-11-30", "Actual", [_PY] ),
+            ROW ( "Test", "PARAM-D5", "Check", "Default CY Net Sales, all channels", "Expected", "22199965.8036", "Actual", CALCULATE ( FORMAT ( [Net Sales], "0.0000" ), 'Calc_Comparison'[Comparison] = "CY" ) ),
+            ROW ( "Test", "CTX-02h", "Check", "Query measure wrapping Net Sales is not transformed (passes through: all history)", "Expected", "109809274.2030", "Actual", CALCULATE ( [_NS Wrapper], 'Calc_Comparison'[Comparison] = "CY" ) ),
+            // ---- Overrides and reset ------------------------------------------------------------------
+            ROW ( "Test", "ASOF-02a", "Check", "Select 2013-02-28: override", "Expected", "2013-02-28", "Actual", CALCULATE ( [_Eff], TREATAS ( { DATE ( 2013, 2, 28 ) }, 'Param_AsOfDate'[As Of Date] ) ) ),
+            ROW ( "Test", "ASOF-02b", "Check", "Select 2012-12-31 (earliest Executive date)", "Expected", "2012-12-31", "Actual", CALCULATE ( [_Eff], TREATAS ( { DATE ( 2012, 12, 31 ) }, 'Param_AsOfDate'[As Of Date] ) ) ),
+            ROW ( "Test", "ASOF-02c", "Check", "Reset: selection 2013-02-28 cleared -> cutoff", "Expected", "2013-11-30", "Actual", CALCULATE ( CALCULATE ( [_Eff], REMOVEFILTERS ( 'Param_AsOfDate'[As Of Date] ) ), TREATAS ( { DATE ( 2013, 2, 28 ) }, 'Param_AsOfDate'[As Of Date] ) ) ),
+            ROW ( "Test", "ASOF-02d", "Check", "Reset under profile filter -> cutoff", "Expected", "2013-11-30", "Actual", CALCULATE ( CALCULATE ( [_Eff], REMOVEFILTERS ( 'Param_AsOfDate'[As Of Date] ) ), TREATAS ( { DATE ( 2013, 2, 28 ) }, 'Param_AsOfDate'[As Of Date] ), _profile ) ),
+            ROW ( "Test", "ASOF-02e", "Check", "Daily-profile date 2013-11-15 (future Internet report): override", "Expected", "2013-11-15", "Actual", CALCULATE ( [_Eff], TREATAS ( { DATE ( 2013, 11, 15 ) }, 'Param_AsOfDate'[As Of Date] ) ) ),
+            ROW ( "Test", "ASOF-02f", "Check", "2013-11-15 MTD: partial month, equivalent elapsed dates", "Expected", "2013-11-01..2013-11-15 / 2012-11-01..2012-11-15", "Actual", CALCULATE ( [_CY] & " / " & [_PY], TREATAS ( { DATE ( 2013, 11, 15 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "MTD" ) ),
+            ROW ( "Test", "ASOF-02g", "Check", "2013-11-15 R12M: partial-month R12M deferred -> no window", "Expected", "(blank)", "Actual", CALCULATE ( [_CY], TREATAS ( { DATE ( 2013, 11, 15 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "R12M" ) ),
+            // ---- Selection boundaries and invalid selections ------------------------------------------
+            ROW ( "Test", "ASOF-B1", "Check", "Param_AsOfDate: latest date = cutoff; dates after cutoff", "Expected", "2013-11-30; 0", "Actual", FORMAT ( MAX ( 'Param_AsOfDate'[As Of Date] ), "yyyy-mm-dd" ) & "; " & FORMAT ( COUNTROWS ( FILTER ( ALL ( 'Param_AsOfDate'[As Of Date] ), 'Param_AsOfDate'[As Of Date] > [Approved Reporting Cutoff] ) ) + 0, "0" ) ),
+            ROW ( "Test", "ASOF-B2", "Check", "Filter to 2013-12-31 (after cutoff, not selectable) -> blank", "Expected", "(blank)", "Actual", CALCULATE ( [_Eff], TREATAS ( { DATE ( 2013, 12, 31 ) }, 'Param_AsOfDate'[As Of Date] ) ) ),
+            ROW ( "Test", "ASOF-B3", "Check", "Two As Of Dates selected -> blank effective date", "Expected", "(blank)", "Actual", CALCULATE ( [_Eff], TREATAS ( { DATE ( 2013, 10, 31 ), DATE ( 2013, 11, 30 ) }, 'Param_AsOfDate'[As Of Date] ) ) ),
+            ROW ( "Test", "ASOF-B4", "Check", "Two As Of Dates selected -> CY Net Sales blank", "Expected", "(blank)", "Actual", IF ( ISBLANK ( CALCULATE ( [Net Sales], TREATAS ( { DATE ( 2013, 10, 31 ), DATE ( 2013, 11, 30 ) }, 'Param_AsOfDate'[As Of Date] ), 'Calc_Comparison'[Comparison] = "CY" ) ), "(blank)", "value" ) ),
+            ROW ( "Test", "ASOF-B5", "Check", "Filter matching no As Of Date (2004-12-31) -> blank", "Expected", "(blank)", "Actual", CALCULATE ( [_Eff], TREATAS ( { DATE ( 2004, 12, 31 ) }, 'Param_AsOfDate'[As Of Date] ) ) ),
+            ROW ( "Test", "ASOF-04a", "Check", "Executive profile: count; first; last; non-month-ends", "Expected", "12; 2012-12-31; 2013-11-30; 0", "Actual", CALCULATE ( FORMAT ( COUNTROWS ( 'Param_AsOfDate' ), "0" ) & "; " & FORMAT ( MIN ( 'Param_AsOfDate'[As Of Date] ), "yyyy-mm-dd" ) & "; " & FORMAT ( MAX ( 'Param_AsOfDate'[As Of Date] ), "yyyy-mm-dd" ) & "; " & FORMAT ( COUNTROWS ( FILTER ( 'Param_AsOfDate', NOT 'Param_AsOfDate'[Is Month End] ) ) + 0, "0" ), _profile ) ),
+            ROW ( "Test", "ASOF-04b", "Check", "Profile filter, no selection -> cutoff (profile filter is not a selection)", "Expected", "2013-11-30", "Actual", CALCULATE ( [_Eff], _profile ) ),
+            ROW ( "Test", "ASOF-04c", "Check", "Profile filter + selection 2013-06-30 -> override", "Expected", "2013-06-30", "Actual", CALCULATE ( [_Eff], _profile, TREATAS ( { DATE ( 2013, 6, 30 ) }, 'Param_AsOfDate'[As Of Date] ) ) ),
+            ROW ( "Test", "ASOF-04d", "Check", "Profile filter + non-profile date 2013-11-15 -> blank", "Expected", "(blank)", "Actual", CALCULATE ( [_Eff], _profile, TREATAS ( { DATE ( 2013, 11, 15 ) }, 'Param_AsOfDate'[As Of Date] ) ) ),
+            ROW ( "Test", "PARAM-I1", "Check", "Two periods selected -> period and CY window blank", "Expected", "(blank) | (blank)", "Actual", CALCULATE ( [_Period] & " | " & [_CY], TREATAS ( { "MTD", "YTD" }, 'Param_ReportingPeriod'[Reporting Period] ) ) ),
+            ROW ( "Test", "PARAM-I2", "Check", "Two calendar types selected -> calendar and CY window blank (Daily)", "Expected", "(blank) | (blank)", "Actual", CALCULATE ( [_Calendar] & " | " & [_CY], TREATAS ( { "Fiscal", "Calendar" }, 'Param_CalendarType'[Calendar Type] ), 'Param_ReportingPeriod'[Reporting Period] = "Daily" ) ),
+            ROW ( "Test", "PARAM-I3", "Check", "Single period Daily, default calendar", "Expected", "2013-11-30..2013-11-30", "Actual", CALCULATE ( [_CY], 'Param_ReportingPeriod'[Reporting Period] = "Daily" ) ),
+            // ---- Weekday alignment (TI-05, TI-06) ------------------------------------------------------
+            ROW ( "Test", "TI-05w", "Check", "Daily 2013-11-30 (Sat): PY = 2012-12-01 (Sat)", "Expected", "2012-12-01..2012-12-01", "Actual", CALCULATE ( [_PY], 'Param_ReportingPeriod'[Reporting Period] = "Daily" ) ),
+            ROW ( "Test", "TI-06w", "Check", "WTD 2013-11-30: CY / PY", "Expected", "2013-11-25..2013-11-30 / 2012-11-26..2012-12-01", "Actual", CALCULATE ( [_CY] & " / " & [_PY], 'Param_ReportingPeriod'[Reporting Period] = "WTD" ) ),
+            ROW ( "Test", "TI-WTD1", "Check", "WTD 2012-12-31 (Monday): one-day week; PY Monday", "Expected", "2012-12-31..2012-12-31 / 2012-01-02..2012-01-02", "Actual", CALCULATE ( [_CY] & " / " & [_PY], TREATAS ( { DATE ( 2012, 12, 31 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "WTD" ) ),
+            ROW ( "Test", "TI-WTD2", "Check", "WTD 2013-03-03 (Sunday): week starts in February", "Expected", "2013-02-25..2013-03-03 / 2012-02-27..2012-03-04", "Actual", CALCULATE ( [_CY] & " / " & [_PY], TREATAS ( { DATE ( 2013, 3, 3 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "WTD" ) ),
+            ROW ( "Test", "TI-D3", "Check", "Daily 2012-02-29 (Wed): PY 364 days earlier (Wed)", "Expected", "2011-03-02..2011-03-02", "Actual", CALCULATE ( [_PY], TREATAS ( { DATE ( 2012, 2, 29 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "Daily" ) ),
+            // ---- Leap year and month-end alignment (TI-07, TI-08) --------------------------------------
+            ROW ( "Test", "TI-07a", "Check", "MTD 2013-02-28: CY / PY ends 2012-02-29", "Expected", "2013-02-01..2013-02-28 / 2012-02-01..2012-02-29", "Actual", CALCULATE ( [_CY] & " / " & [_PY], TREATAS ( { DATE ( 2013, 2, 28 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "MTD" ) ),
+            ROW ( "Test", "TI-07b", "Check", "Reseller MTD 2013-02-28: PY includes the 2012-02-29 posting", "Expected", "2885359.1992", "Actual", CALCULATE ( FORMAT ( [Net Sales], "0.0000" ), TREATAS ( { DATE ( 2013, 2, 28 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "MTD", _reseller, 'Calc_Comparison'[Comparison] = "PY" ) ),
+            ROW ( "Test", "TI-07c", "Check", "Reseller MTD 2013-02-28: CY", "Expected", "4047574.0379", "Actual", CALCULATE ( FORMAT ( [Net Sales], "0.0000" ), TREATAS ( { DATE ( 2013, 2, 28 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "MTD", _reseller, 'Calc_Comparison'[Comparison] = "CY" ) ),
+            ROW ( "Test", "TI-07d", "Check", "MTD 2012-02-29 (leap month-end): PY ends 2011-02-28", "Expected", "2011-02-01..2011-02-28", "Actual", CALCULATE ( [_PY], TREATAS ( { DATE ( 2012, 2, 29 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "MTD" ) ),
+            ROW ( "Test", "TI-08a", "Check", "R12M 2013-02-28: 12 whole months CY / PY (leap PY end)", "Expected", "2012-03-01..2013-02-28 / 2011-03-01..2012-02-29", "Actual", CALCULATE ( [_CY] & " / " & [_PY], TREATAS ( { DATE ( 2013, 2, 28 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "R12M" ) ),
+            ROW ( "Test", "TI-08b", "Check", "R12M 2013-11-30: CY / PY", "Expected", "2012-12-01..2013-11-30 / 2011-12-01..2012-11-30", "Actual", CALCULATE ( [_CY] & " / " & [_PY], 'Param_ReportingPeriod'[Reporting Period] = "R12M" ) ),
+            // ---- Fiscal, calendar and quarter transitions (TI-09) --------------------------------------
+            ROW ( "Test", "TI-09a", "Check", "Fiscal YTD 2013-06-30 (last day of FY2013)", "Expected", "2012-07-01..2013-06-30 / 2011-07-01..2012-06-30", "Actual", CALCULATE ( [_CY] & " / " & [_PY], TREATAS ( { DATE ( 2013, 6, 30 ) }, 'Param_AsOfDate'[As Of Date] ) ) ),
+            ROW ( "Test", "TI-09b", "Check", "Fiscal YTD 2013-07-31 (first month of FY2014)", "Expected", "2013-07-01..2013-07-31 / 2012-07-01..2012-07-31", "Actual", CALCULATE ( [_CY] & " / " & [_PY], TREATAS ( { DATE ( 2013, 7, 31 ) }, 'Param_AsOfDate'[As Of Date] ) ) ),
+            ROW ( "Test", "TI-09c", "Check", "Calendar YTD 2012-12-31 vs Fiscal YTD 2012-12-31", "Expected", "2012-01-01..2012-12-31 / 2012-07-01..2012-12-31", "Actual", CALCULATE ( CALCULATE ( [_CY], 'Param_CalendarType'[Calendar Type] = "Calendar" ) & " / " & CALCULATE ( [_CY], 'Param_CalendarType'[Calendar Type] = "Fiscal" ), TREATAS ( { DATE ( 2012, 12, 31 ) }, 'Param_AsOfDate'[As Of Date] ) ) ),
+            ROW ( "Test", "TI-09d", "Check", "Calendar YTD 2013-01-31 (new calendar year)", "Expected", "2013-01-01..2013-01-31 / 2012-01-01..2012-01-31", "Actual", CALCULATE ( [_CY] & " / " & [_PY], TREATAS ( { DATE ( 2013, 1, 31 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_CalendarType'[Calendar Type] = "Calendar" ) ),
+            ROW ( "Test", "TI-09e", "Check", "QTD 2013-03-31 / 2013-04-30 / 2013-06-30 / 2013-07-31 CY starts", "Expected", "2013-01-01 / 2013-04-01 / 2013-04-01 / 2013-07-01", "Actual",
+                CALCULATE ( FORMAT ( [CY Window Start], "yyyy-mm-dd" ), TREATAS ( { DATE ( 2013, 3, 31 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "QTD" ) & " / " &
+                CALCULATE ( FORMAT ( [CY Window Start], "yyyy-mm-dd" ), TREATAS ( { DATE ( 2013, 4, 30 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "QTD" ) & " / " &
+                CALCULATE ( FORMAT ( [CY Window Start], "yyyy-mm-dd" ), TREATAS ( { DATE ( 2013, 6, 30 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "QTD" ) & " / " &
+                CALCULATE ( FORMAT ( [CY Window Start], "yyyy-mm-dd" ), TREATAS ( { DATE ( 2013, 7, 31 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "QTD" ) ),
+            ROW ( "Test", "TI-09f", "Check", "QTD identical for Fiscal and Calendar at 2013-11-30", "Expected", "2013-10-01..2013-11-30 = 2013-10-01..2013-11-30", "Actual", CALCULATE ( CALCULATE ( [_CY], 'Param_CalendarType'[Calendar Type] = "Fiscal" ) & " = " & CALCULATE ( [_CY], 'Param_CalendarType'[Calendar Type] = "Calendar" ), 'Param_ReportingPeriod'[Reporting Period] = "QTD" ) )
+        )
+EVALUATE
+ADDCOLUMNS ( _tests, "Result", IF ( [Expected] = [Actual], "PASS", "FAIL" ) )
+ORDER BY [Test]

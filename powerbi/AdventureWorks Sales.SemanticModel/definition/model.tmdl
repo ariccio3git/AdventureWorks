@@ -20,6 +20,12 @@ ref table Dim_Product
 ref table Dim_Customer
 ref table Fact_Sales
 ref table *Measures
+ref table Param_AsOfDate
+ref table Config_ReportingCutoff
+ref table Config_MetricCatalog
+ref table Param_ReportingPeriod
+ref table Param_CalendarType
+ref table Calc_Comparison
 
 ref cultureInfo en-US
 

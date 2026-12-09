@@ -1,0 +1,76 @@
+// 12_comparison_context.dax   (G3: CTX-02 pass-through, calculation group filter context, non-additive metrics,
+//                                empty contexts, negative values, Var % safeguards, percentage-point margin variance)
+// Read-only, self-checking: one row per test with Expected, Actual and Result (PASS/FAIL).
+// Defaults apply unless stated: As Of Date = cutoff 2013-11-30, Fiscal, YTD (CY 2013-07-01..2013-11-30).
+// Literal expected values come from the original warehouse tables via
+// sql/validation/50_time_intelligence_reconciliation.sql (see its results); self-consistency tests compare two
+// independent DAX formulations (for example the calculation item against a direct DISTINCTCOUNT over the window).
+// Zero PY: no context in this data has a PY of exactly zero (see docs/validation.md); the zero branch of the
+// Var % guard (PY > 0) is verified by expression review and by the negative-PY cases below.
+DEFINE
+    MEASURE '*Measures'[_Unrelated] = COUNTROWS ( 'Dim_Date' )
+    VAR _reseller = TREATAS ( { "Reseller" }, 'Dim_SalesChannel'[Sales Channel] )
+    VAR _internet = TREATAS ( { "Internet" }, 'Dim_SalesChannel'[Sales Channel] )
+    VAR _items = { "CY", "PY", "Var", "Var %" }
+    VAR _txt = "(blank)"
+    VAR _tests =
+        UNION (
+            // ---- CTX-02: measures outside Config_MetricCatalog pass through unchanged --------------------
+            ROW ( "Test", "CTX-02a", "Check", "Effective As Of Date under CY, PY, Var, Var %", "Expected", "2013-11-30|2013-11-30|2013-11-30|2013-11-30", "Actual",
+                CONCATENATEX ( _items, CALCULATE ( FORMAT ( [Effective As Of Date], "yyyy-mm-dd" ), TREATAS ( { [Value] }, 'Calc_Comparison'[Comparison] ) ), "|", [Value] ) ),
+            ROW ( "Test", "CTX-02b", "Check", "CY Window Start under CY, PY, Var, Var %", "Expected", "2013-07-01|2013-07-01|2013-07-01|2013-07-01", "Actual",
+                CONCATENATEX ( _items, CALCULATE ( FORMAT ( [CY Window Start], "yyyy-mm-dd" ), TREATAS ( { [Value] }, 'Calc_Comparison'[Comparison] ) ), "|", [Value] ) ),
+            ROW ( "Test", "CTX-02c", "Check", "Unrelated query measure (COUNTROWS Dim_Date) under each item", "Expected", "3652|3652|3652|3652", "Actual",
+                CONCATENATEX ( _items, CALCULATE ( FORMAT ( [_Unrelated], "0" ), TREATAS ( { [Value] }, 'Calc_Comparison'[Comparison] ) ), "|", [Value] ) ),
+            ROW ( "Test", "CTX-02d", "Check", "Text measure Selected Reporting Period under Var and Var %", "Expected", "YTD|YTD", "Actual",
+                CALCULATE ( [Selected Reporting Period], 'Calc_Comparison'[Comparison] = "Var" ) & "|" & CALCULATE ( [Selected Reporting Period], 'Calc_Comparison'[Comparison] = "Var %" ) ),
+            ROW ( "Test", "CTX-02e", "Check", "No Calc_Comparison filter: base measure unchanged (all history)", "Expected", "109809274.2030", "Actual", FORMAT ( [Net Sales], "0.0000" ) ),
+            ROW ( "Test", "CTX-02f", "Check", "Two items selected: approved metric blank; helper passes through", "Expected", "(blank)|2013-11-30", "Actual",
+                CALCULATE ( IF ( ISBLANK ( [Net Sales] ), _txt, FORMAT ( [Net Sales], "0.0000" ) ) & "|" & FORMAT ( [Effective As Of Date], "yyyy-mm-dd" ), TREATAS ( { "CY", "PY" }, 'Calc_Comparison'[Comparison] ) ) ),
+            ROW ( "Test", "CTX-02g", "Check", "Supporting catalog metric transformed: Active Consumers CY = Active Customers CY for Consumers", "Expected",
+                CALCULATE ( FORMAT ( [Active Customers], "0" ), 'Calc_Comparison'[Comparison] = "CY", TREATAS ( { "Consumer" }, 'Dim_Customer'[Customer Type] ) ), "Actual",
+                CALCULATE ( FORMAT ( [Active Consumers], "0" ), 'Calc_Comparison'[Comparison] = "CY" ) ),
+            // ---- Calculation group filter context ---------------------------------------------------------
+            ROW ( "Test", "CTX-03a", "Check", "Dim_Date[Calendar Year] = 2010 is replaced by the CY window", "Expected", "22199965.8036", "Actual",
+                CALCULATE ( FORMAT ( [Net Sales], "0.0000" ), 'Calc_Comparison'[Comparison] = "CY", TREATAS ( { 2010 }, 'Dim_Date'[Calendar Year] ) ) ),
+            ROW ( "Test", "CTX-03b", "Check", "Dim_Date month inside the window (Nov 2013) is also replaced", "Expected", "22199965.8036", "Actual",
+                CALCULATE ( FORMAT ( [Net Sales], "0.0000" ), 'Calc_Comparison'[Comparison] = "CY", TREATAS ( { DATE ( 2013, 11, 30 ) }, 'Dim_Date'[Month End Date] ) ) ),
+            ROW ( "Test", "CTX-03c", "Check", "Channel filter preserved: Internet CY YTD", "Expected", "7824450.5300", "Actual",
+                CALCULATE ( FORMAT ( [Net Sales], "0.0000" ), 'Calc_Comparison'[Comparison] = "CY", _internet ) ),
+            // ---- Non-additive metrics over the whole window ---------------------------------------------
+            ROW ( "Test", "NA-01", "Check", "Active Customers CY = DISTINCTCOUNT over the whole window", "Expected",
+                CALCULATE ( FORMAT ( DISTINCTCOUNT ( 'Fact_Sales'[Customer Key] ), "0" ), DATESBETWEEN ( 'Dim_Date'[Date], DATE ( 2013, 7, 1 ), DATE ( 2013, 11, 30 ) ) ), "Actual",
+                CALCULATE ( FORMAT ( [Active Customers], "0" ), 'Calc_Comparison'[Comparison] = "CY" ) ),
+            ROW ( "Test", "NA-02", "Check", "Sum of the five monthly Active Customers exceeds the CY value (not summed)", "Expected", "TRUE", "Actual",
+                FORMAT ( SUMX ( CALCULATETABLE ( VALUES ( 'Dim_Date'[Month End Date] ), DATESBETWEEN ( 'Dim_Date'[Date], DATE ( 2013, 7, 1 ), DATE ( 2013, 11, 30 ) ) ), CALCULATE ( [Active Customers] ) )
+                    > CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "CY" ), "TRUE/FALSE" ) ),
+            ROW ( "Test", "NA-03", "Check", "Orders CY = DISTINCTCOUNT Order Key over the whole window", "Expected",
+                CALCULATE ( FORMAT ( DISTINCTCOUNT ( 'Fact_Sales'[Order Key] ), "0" ), DATESBETWEEN ( 'Dim_Date'[Date], DATE ( 2013, 7, 1 ), DATE ( 2013, 11, 30 ) ) ), "Actual",
+                CALCULATE ( FORMAT ( [Orders], "0" ), 'Calc_Comparison'[Comparison] = "CY" ) ),
+            ROW ( "Test", "NA-04", "Check", "Gross Margin % CY = CY Gross Profit / CY Net Sales (ratio of totals)", "Expected",
+                FORMAT ( DIVIDE ( CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "CY" ), CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "CY" ) ), "0.000000000000" ), "Actual",
+                CALCULATE ( FORMAT ( [Gross Margin %], "0.000000000000" ), 'Calc_Comparison'[Comparison] = "CY" ) ),
+            // ---- Empty contexts --------------------------------------------------------------------------
+            ROW ( "Test", "EMPTY-01", "Check", "Consumer + Reseller channel (no rows): CY, PY, Var, Var % blank", "Expected", "(blank)|(blank)|(blank)|(blank)", "Actual",
+                CONCATENATEX ( _items, CALCULATE ( IF ( ISBLANK ( [Net Sales] ), _txt, "value" ), TREATAS ( { [Value] }, 'Calc_Comparison'[Comparison] ), _reseller, TREATAS ( { "Consumer" }, 'Dim_Customer'[Customer Type] ) ), "|", [Value] ) ),
+            ROW ( "Test", "EMPTY-02", "Check", "Reseller Daily 2013-11-30 (no postings): CY, PY, Var, Var % blank", "Expected", "(blank)|(blank)|(blank)|(blank)", "Actual",
+                CONCATENATEX ( _items, CALCULATE ( IF ( ISBLANK ( [Orders] ), _txt, "value" ), TREATAS ( { [Value] }, 'Calc_Comparison'[Comparison] ), _reseller, 'Param_ReportingPeriod'[Reporting Period] = "Daily" ), "|", [Value] ) ),
+            // ---- Negative values and Var % safeguards ---------------------------------------------------
+            ROW ( "Test", "NEG-01", "Check", "Reseller Fiscal YTD Gross Profit: CY | Var | Var % (negative CY, positive PY)", "Expected", "-17873.9048|-459598.3041|-1.0404639292", "Actual",
+                CALCULATE ( FORMAT ( CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "CY" ), "0.0000" ) & "|" & FORMAT ( CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Var" ), "0.0000" ) & "|" & FORMAT ( CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Var %" ), "0.0000000000" ), _reseller ) ),
+            ROW ( "Test", "NEG-02", "Check", "Reseller QTD 2012-12-31 Gross Profit: PY negative -> Var shown, Var % blank", "Expected", "-462236.5490|value|(blank)", "Actual",
+                CALCULATE (
+                    FORMAT ( CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "PY" ), "0.0000" ) & "|" &
+                    IF ( ISBLANK ( CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Var" ) ), _txt, "value" ) & "|" &
+                    IF ( ISBLANK ( CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Var %" ) ), _txt, "value" ),
+                    _reseller, TREATAS ( { DATE ( 2012, 12, 31 ) }, 'Param_AsOfDate'[As Of Date] ), 'Param_ReportingPeriod'[Reporting Period] = "QTD" ) ),
+            // ---- Gross Margin %: percentage points, no relative variance --------------------------------
+            ROW ( "Test", "PP-01", "Check", "Internet Daily Gross Margin %: Var = CY - PY (points); Var % blank", "Expected", "-0.0028423294|(blank)", "Actual",
+                CALCULATE ( FORMAT ( CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Var" ), "0.0000000000" ) & "|" & IF ( ISBLANK ( CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Var %" ) ), _txt, "value" ), _internet, 'Param_ReportingPeriod'[Reporting Period] = "Daily" ) ),
+            ROW ( "Test", "PP-02", "Check", "Gross Margin % Var equals CY minus PY of the ratios (default context)", "Expected",
+                FORMAT ( CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "CY" ) - CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "PY" ), "0.000000000000" ), "Actual",
+                CALCULATE ( FORMAT ( [Gross Margin %], "0.000000000000" ), 'Calc_Comparison'[Comparison] = "Var" ) )
+        )
+EVALUATE
+ADDCOLUMNS ( _tests, "Result", IF ( [Expected] = [Actual], "PASS", "FAIL" ) )
+ORDER BY [Test]

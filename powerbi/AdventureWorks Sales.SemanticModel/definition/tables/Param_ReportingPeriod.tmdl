@@ -1,0 +1,42 @@
+/// Disconnected parameter table of the six reporting periods (Daily, WTD, MTD, QTD, YTD, R12M). One period in filter context selects the reporting window used by Calc_Comparison; no filter means the default (Is Default = True, YTD); a filter leaving more or fewer than one period returns blank window measures. Rules: metrics.md section 5.
+table Param_ReportingPeriod
+	lineageTag: f4c199d9-4150-44cc-a7e3-169555355bce
+
+	/// Reporting period: Daily, WTD (Monday to the As Of Date), MTD, QTD, YTD (fiscal or calendar), R12M (12 completed months). Single selection; default YTD. Rules: metrics.md section 5.
+	column 'Reporting Period'
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Reporting Period]
+		sortByColumn: 'Reporting Period Sort'
+
+	/// Sort order for Reporting Period (Daily = 1 to R12M = 6).
+	column 'Reporting Period Sort'
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Reporting Period Sort]
+
+	/// True for the default period (YTD), used when no period is in filter context.
+	column 'Is Default'
+		isHidden
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Is Default]
+
+	partition Param_ReportingPeriod = calculated
+		mode: import
+		source =
+				DATATABLE(
+				    "Reporting Period", STRING,
+				    "Reporting Period Sort", INTEGER,
+				    "Is Default", BOOLEAN,
+				    {
+				        { "Daily", 1, FALSE },
+				        { "WTD", 2, FALSE },
+				        { "MTD", 3, FALSE },
+				        { "QTD", 4, FALSE },
+				        { "YTD", 5, TRUE },
+				        { "R12M", 6, FALSE }
+				    }
+				)
+

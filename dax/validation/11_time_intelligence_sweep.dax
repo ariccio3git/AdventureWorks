@@ -1,0 +1,239 @@
+// 11_time_intelligence_sweep.dax   (G3: TI-01, TI-02, TI-08..TI-10, CTX-01, CTX-02 window pass-through)
+// Read-only. Run by dax/validation/run_g3_reconciliation.ps1, which executes each "// QUERY:" block
+// over ADOMD, melts the result to one value per cell, and compares it with
+// sql/validation/50_time_intelligence_reconciliation.sql (original AdventureWorksDW2025 tables only).
+// The blocks can also be run one at a time in DAX query view or DAX Studio.
+//
+// Grain of every block: As Of Date x Calendar Type x Reporting Period x Sales Channel (Internet, Reseller,
+// and the all-channel subtotal) x Calc_Comparison item, for the six primary KPIs, plus the window
+// boundary measures (pass-through, so they must be identical under every calculation item).
+// Grouping by Param_AsOfDate[As Of Date] puts one As Of Date in filter context, exactly as a single-select
+// slicer does, so each row also exercises the [Effective As Of Date] override path.
+//
+// Contexts (SQL uses the same codes):
+//   ALL           Executive Overview profile: every selectable month-end, 2012-12-31 to the cutoff. No other filter.
+//   OVR           Non-month-end and leap dates outside the Executive profile (future daily selection support):
+//                 2012-02-29, 2013-01-20 (Sunday), 2013-03-03 (Sunday, week starts in February), 2013-11-15.
+//   TERR_US       Sales Territory Country = United States
+//   CAT_BIKES     Category = Bikes
+//   CUST_RESELLER Customer Type = Reseller
+//   CAT_MULTI     Category in {Accessories, Clothing} (multi-select)
+//   COMBO         Sales Territory Group = Europe, Category = Bikes, Customer Type = Consumer
+//   DATEFILTER    Dim_Date[Calendar Year] = 2010: CY and PY replace Dim_Date filters, so values equal ALL
+//   The six filtered contexts use As Of Dates 2013-02-28, 2013-06-30, 2013-11-30.
+
+// QUERY: ALL
+DEFINE
+    VAR _asOfDates =
+        CALCULATETABLE (
+            VALUES ( 'Param_AsOfDate'[As Of Date] ),
+            'Param_AsOfDate'[Executive Overview Selectable] = TRUE ()
+        )
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Param_AsOfDate'[As Of Date],
+    'Param_CalendarType'[Calendar Type],
+    'Param_ReportingPeriod'[Reporting Period],
+    ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
+    'Calc_Comparison'[Comparison],
+    _asOfDates,
+    "Effective As Of Date", [Effective As Of Date],
+    "CY Window Start", [CY Window Start],
+    "CY Window End", [CY Window End],
+    "PY Window Start", [PY Window Start],
+    "PY Window End", [PY Window End],
+    "Net Sales", [Net Sales],
+    "Gross Profit", [Gross Profit],
+    "Gross Margin %", [Gross Margin %],
+    "Orders", [Orders],
+    "Units Sold", [Units Sold],
+    "Active Customers", [Active Customers]
+)
+
+// QUERY: OVR
+DEFINE
+    VAR _asOfDates =
+        TREATAS (
+            { DATE ( 2012, 2, 29 ), DATE ( 2013, 1, 20 ), DATE ( 2013, 3, 3 ), DATE ( 2013, 11, 15 ) },
+            'Param_AsOfDate'[As Of Date]
+        )
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Param_AsOfDate'[As Of Date],
+    'Param_CalendarType'[Calendar Type],
+    'Param_ReportingPeriod'[Reporting Period],
+    ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
+    'Calc_Comparison'[Comparison],
+    _asOfDates,
+    "Effective As Of Date", [Effective As Of Date],
+    "CY Window Start", [CY Window Start],
+    "CY Window End", [CY Window End],
+    "PY Window Start", [PY Window Start],
+    "PY Window End", [PY Window End],
+    "Net Sales", [Net Sales],
+    "Gross Profit", [Gross Profit],
+    "Gross Margin %", [Gross Margin %],
+    "Orders", [Orders],
+    "Units Sold", [Units Sold],
+    "Active Customers", [Active Customers]
+)
+
+// QUERY: TERR_US
+DEFINE
+    VAR _asOfDates = TREATAS ( { DATE ( 2013, 2, 28 ), DATE ( 2013, 6, 30 ), DATE ( 2013, 11, 30 ) }, 'Param_AsOfDate'[As Of Date] )
+    VAR _filter = TREATAS ( { "United States" }, 'Dim_SalesTerritory'[Sales Territory Country] )
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Param_AsOfDate'[As Of Date],
+    'Param_CalendarType'[Calendar Type],
+    'Param_ReportingPeriod'[Reporting Period],
+    ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
+    'Calc_Comparison'[Comparison],
+    _asOfDates,
+    _filter,
+    "Effective As Of Date", [Effective As Of Date],
+    "CY Window Start", [CY Window Start],
+    "CY Window End", [CY Window End],
+    "PY Window Start", [PY Window Start],
+    "PY Window End", [PY Window End],
+    "Net Sales", [Net Sales],
+    "Gross Profit", [Gross Profit],
+    "Gross Margin %", [Gross Margin %],
+    "Orders", [Orders],
+    "Units Sold", [Units Sold],
+    "Active Customers", [Active Customers]
+)
+
+// QUERY: CAT_BIKES
+DEFINE
+    VAR _asOfDates = TREATAS ( { DATE ( 2013, 2, 28 ), DATE ( 2013, 6, 30 ), DATE ( 2013, 11, 30 ) }, 'Param_AsOfDate'[As Of Date] )
+    VAR _filter = TREATAS ( { "Bikes" }, 'Dim_Product'[Category] )
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Param_AsOfDate'[As Of Date],
+    'Param_CalendarType'[Calendar Type],
+    'Param_ReportingPeriod'[Reporting Period],
+    ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
+    'Calc_Comparison'[Comparison],
+    _asOfDates,
+    _filter,
+    "Effective As Of Date", [Effective As Of Date],
+    "CY Window Start", [CY Window Start],
+    "CY Window End", [CY Window End],
+    "PY Window Start", [PY Window Start],
+    "PY Window End", [PY Window End],
+    "Net Sales", [Net Sales],
+    "Gross Profit", [Gross Profit],
+    "Gross Margin %", [Gross Margin %],
+    "Orders", [Orders],
+    "Units Sold", [Units Sold],
+    "Active Customers", [Active Customers]
+)
+
+// QUERY: CUST_RESELLER
+DEFINE
+    VAR _asOfDates = TREATAS ( { DATE ( 2013, 2, 28 ), DATE ( 2013, 6, 30 ), DATE ( 2013, 11, 30 ) }, 'Param_AsOfDate'[As Of Date] )
+    VAR _filter = TREATAS ( { "Reseller" }, 'Dim_Customer'[Customer Type] )
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Param_AsOfDate'[As Of Date],
+    'Param_CalendarType'[Calendar Type],
+    'Param_ReportingPeriod'[Reporting Period],
+    ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
+    'Calc_Comparison'[Comparison],
+    _asOfDates,
+    _filter,
+    "Effective As Of Date", [Effective As Of Date],
+    "CY Window Start", [CY Window Start],
+    "CY Window End", [CY Window End],
+    "PY Window Start", [PY Window Start],
+    "PY Window End", [PY Window End],
+    "Net Sales", [Net Sales],
+    "Gross Profit", [Gross Profit],
+    "Gross Margin %", [Gross Margin %],
+    "Orders", [Orders],
+    "Units Sold", [Units Sold],
+    "Active Customers", [Active Customers]
+)
+
+// QUERY: CAT_MULTI
+DEFINE
+    VAR _asOfDates = TREATAS ( { DATE ( 2013, 2, 28 ), DATE ( 2013, 6, 30 ), DATE ( 2013, 11, 30 ) }, 'Param_AsOfDate'[As Of Date] )
+    VAR _filter = TREATAS ( { "Accessories", "Clothing" }, 'Dim_Product'[Category] )
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Param_AsOfDate'[As Of Date],
+    'Param_CalendarType'[Calendar Type],
+    'Param_ReportingPeriod'[Reporting Period],
+    ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
+    'Calc_Comparison'[Comparison],
+    _asOfDates,
+    _filter,
+    "Effective As Of Date", [Effective As Of Date],
+    "CY Window Start", [CY Window Start],
+    "CY Window End", [CY Window End],
+    "PY Window Start", [PY Window Start],
+    "PY Window End", [PY Window End],
+    "Net Sales", [Net Sales],
+    "Gross Profit", [Gross Profit],
+    "Gross Margin %", [Gross Margin %],
+    "Orders", [Orders],
+    "Units Sold", [Units Sold],
+    "Active Customers", [Active Customers]
+)
+
+// QUERY: COMBO
+DEFINE
+    VAR _asOfDates = TREATAS ( { DATE ( 2013, 2, 28 ), DATE ( 2013, 6, 30 ), DATE ( 2013, 11, 30 ) }, 'Param_AsOfDate'[As Of Date] )
+    VAR _group = TREATAS ( { "Europe" }, 'Dim_SalesTerritory'[Sales Territory Group] )
+    VAR _category = TREATAS ( { "Bikes" }, 'Dim_Product'[Category] )
+    VAR _customerType = TREATAS ( { "Consumer" }, 'Dim_Customer'[Customer Type] )
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Param_AsOfDate'[As Of Date],
+    'Param_CalendarType'[Calendar Type],
+    'Param_ReportingPeriod'[Reporting Period],
+    ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
+    'Calc_Comparison'[Comparison],
+    _asOfDates,
+    _group,
+    _category,
+    _customerType,
+    "Effective As Of Date", [Effective As Of Date],
+    "CY Window Start", [CY Window Start],
+    "CY Window End", [CY Window End],
+    "PY Window Start", [PY Window Start],
+    "PY Window End", [PY Window End],
+    "Net Sales", [Net Sales],
+    "Gross Profit", [Gross Profit],
+    "Gross Margin %", [Gross Margin %],
+    "Orders", [Orders],
+    "Units Sold", [Units Sold],
+    "Active Customers", [Active Customers]
+)
+
+// QUERY: DATEFILTER
+DEFINE
+    VAR _asOfDates = TREATAS ( { DATE ( 2013, 2, 28 ), DATE ( 2013, 6, 30 ), DATE ( 2013, 11, 30 ) }, 'Param_AsOfDate'[As Of Date] )
+    VAR _filter = TREATAS ( { 2010 }, 'Dim_Date'[Calendar Year] )
+EVALUATE
+SUMMARIZECOLUMNS (
+    'Param_AsOfDate'[As Of Date],
+    'Param_CalendarType'[Calendar Type],
+    'Param_ReportingPeriod'[Reporting Period],
+    ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
+    'Calc_Comparison'[Comparison],
+    _asOfDates,
+    _filter,
+    "Effective As Of Date", [Effective As Of Date],
+    "CY Window Start", [CY Window Start],
+    "CY Window End", [CY Window End],
+    "PY Window Start", [PY Window Start],
+    "PY Window End", [PY Window End],
+    "Net Sales", [Net Sales],
+    "Gross Profit", [Gross Profit],
+    "Gross Margin %", [Gross Margin %],
+    "Orders", [Orders],
+    "Units Sold", [Units Sold],
+    "Active Customers", [Active Customers]
+)
