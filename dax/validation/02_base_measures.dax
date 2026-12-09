@@ -1,0 +1,50 @@
+/*
+  02_base_measures.dax   (G2: BASE-01, BASE-02, BASE-04)
+  Reconciles the nine base measures in filter contexts. Run the single EVALUATE below. It defines a query-scoped
+  measure (_Snapshot), which exists only for the query and does not change the model.
+  Each row returns the nine values joined with "|" in this order:
+    Net Sales | Standard Product Cost | Gross Profit | Gross Margin % | Orders | Units Sold | Active Customers | Active Consumers | Active Resellers
+  An empty field means BLANK (the model returns BLANK, never 0, when nothing qualifies).
+  SQL counterpart: sql/validation/40_model_reconciliation.sql section 1 (same context labels, original warehouse tables).
+  SQL returns no row for contexts 09-11 and 0 (not blank) for consumers/resellers in contexts 02/03/07/08: expected.
+*/
+DEFINE
+    MEASURE '*Measures'[_Snapshot] =
+        FORMAT ( [Net Sales], "0.0000" ) & "|" & FORMAT ( [Standard Product Cost], "0.0000" ) & "|"
+            & FORMAT ( [Gross Profit], "0.0000" ) & "|" & FORMAT ( [Gross Margin %], "0.0000000000" ) & "|"
+            & FORMAT ( [Orders], "0" ) & "|" & FORMAT ( [Units Sold], "0" ) & "|"
+            & FORMAT ( [Active Customers], "0" ) & "|" & FORMAT ( [Active Consumers], "0" ) & "|"
+            & FORMAT ( [Active Resellers], "0" )
+EVALUATE
+UNION (
+    ROW ( "ctx", "01 All history", "values", [_Snapshot] ),
+    ROW ( "ctx", "02 Channel = Internet", "values", CALCULATE ( [_Snapshot], Dim_SalesChannel[Sales Channel] = "Internet" ) ),
+    ROW ( "ctx", "03 Channel = Reseller", "values", CALCULATE ( [_Snapshot], Dim_SalesChannel[Sales Channel] = "Reseller" ) ),
+    ROW ( "ctx", "04 Calendar month Nov 2013", "values", CALCULATE ( [_Snapshot], Dim_Date[Month Year Sort] = 201311 ) ),
+    ROW ( "ctx", "05 Sales Territory Country = United States", "values", CALCULATE ( [_Snapshot], Dim_SalesTerritory[Sales Territory Country] = "United States" ) ),
+    ROW ( "ctx", "06 Category = Bikes", "values", CALCULATE ( [_Snapshot], Dim_Product[Category] = "Bikes" ) ),
+    ROW ( "ctx", "07 Reseller + Bikes + Group Europe + FY2013", "values",
+        CALCULATE ( [_Snapshot], Dim_SalesChannel[Sales Channel] = "Reseller", Dim_Product[Category] = "Bikes",
+            Dim_SalesTerritory[Sales Territory Group] = "Europe", Dim_Date[Fiscal Year] = "FY2013" ) ),
+    ROW ( "ctx", "08 Reseller FY2014 P01-P05 (negative GP)", "values",
+        CALCULATE ( [_Snapshot], Dim_SalesChannel[Sales Channel] = "Reseller", Dim_Date[Fiscal Year] = "FY2014", Dim_Date[Fiscal Period Number] <= 5 ) ),
+    ROW ( "ctx", "09 Internet + Customer Type = Reseller (empty)", "values",
+        CALCULATE ( [_Snapshot], Dim_SalesChannel[Sales Channel] = "Internet", Dim_Customer[Customer Type] = "Reseller" ) ),
+    ROW ( "ctx", "10 Calendar month Feb 2014 (no data)", "values", CALCULATE ( [_Snapshot], Dim_Date[Month Year Sort] = 201402 ) ),
+    ROW ( "ctx", "11 Reseller + Customer Type = Consumer (empty)", "values",
+        CALCULATE ( [_Snapshot], Dim_SalesChannel[Sales Channel] = "Reseller", Dim_Customer[Customer Type] = "Consumer" ) )
+)
+ORDER BY [ctx]
+
+/*
+  Negative Gross Profit and blank logic (BASE-04). Run as a separate block. Expected:
+  Reseller FY2014 P01-P05 Gross Profit -17873.9048 ; no line with Sales Amount <= 0 (blank means 0 rows) ; DIVIDE(0, 0) is blank.
+  Limitation: no context in the data has rows with Net Sales of exactly 0, so zero-preserved is not demonstrated on real data.
+*/
+EVALUATE
+ROW(
+    "Reseller FY2014 P01-P05 Gross Profit",
+        FORMAT ( CALCULATE ( [Gross Profit], Dim_SalesChannel[Sales Channel] = "Reseller", Dim_Date[Fiscal Year] = "FY2014", Dim_Date[Fiscal Period Number] <= 5 ), "0.0000" ),
+    "Fact lines with Sales Amount <= 0", COUNTROWS ( FILTER ( Fact_Sales, Fact_Sales[Sales Amount] <= 0 ) ),
+    "DIVIDE(0,0) is blank", ISBLANK ( DIVIDE ( 0, 0 ) )
+)

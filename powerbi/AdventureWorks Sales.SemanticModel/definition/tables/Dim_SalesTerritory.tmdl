@@ -1,0 +1,61 @@
+/// Sales territory region recorded on each sales transaction (10 regions; key 11 'NA' excluded because it has no sales). One row per region. Source: reporting.vw_Dim_SalesTerritory.
+table Dim_SalesTerritory
+	lineageTag: bae14b59-2ea1-4c7f-b6ca-10228fec4527
+
+	/// Technical key of the sales territory region.
+	column 'Sales Territory Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3d61935f-7b74-4817-899f-41e91970b68e
+		summarizeBy: none
+		sourceColumn: Sales Territory Key
+
+	/// Sales region recorded on the transaction (for example Southwest, France).
+	column 'Sales Territory Region'
+		dataType: string
+		lineageTag: 7cacdc28-dbfa-4813-b97a-d2939d87a1cb
+		summarizeBy: none
+		sourceColumn: Sales Territory Region
+
+	/// Country of the sales region. Distinct from Customer Country, which is where the buyer is located.
+	column 'Sales Territory Country'
+		dataType: string
+		lineageTag: 386db246-d8e0-4cd9-90d3-ff24dd99d2d4
+		dataCategory: Country
+		summarizeBy: none
+		sourceColumn: Sales Territory Country
+
+	/// Sales territory group: North America, Europe or Pacific.
+	column 'Sales Territory Group'
+		dataType: string
+		lineageTag: 7bc7ae1e-36b6-4f88-8ee3-7eef7b8eeecf
+		summarizeBy: none
+		sourceColumn: Sales Territory Group
+
+	hierarchy 'Sales Territory Hierarchy'
+		lineageTag: 1e9640d0-ece5-4afd-8e57-6ddf3770ab6a
+
+		level 'Sales Territory Group'
+			lineageTag: b8262dfe-61fe-44df-9ec0-52e078eb6e36
+			column: 'Sales Territory Group'
+
+		level 'Sales Territory Country'
+			lineageTag: daadad2c-97f8-466c-b77f-da5ef181fe45
+			column: 'Sales Territory Country'
+
+		level 'Sales Territory Region'
+			lineageTag: 496449aa-4f8e-477d-942a-18dc8980a381
+			column: 'Sales Territory Region'
+
+	partition Dim_SalesTerritory = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "reporting", Item = "vw_Dim_SalesTerritory"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"Sales Territory Key", "Sales Territory Region", "Sales Territory Country", "Sales Territory Group"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"Sales Territory Key", Int64.Type}, {"Sales Territory Region", type text}, {"Sales Territory Country", type text}, {"Sales Territory Group", type text}})
+				in
+				    Typed
+

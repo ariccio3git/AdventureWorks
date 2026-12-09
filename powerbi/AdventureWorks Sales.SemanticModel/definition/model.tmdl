@@ -1,0 +1,25 @@
+/// AdventureWorks Sales: shared Import-mode semantic model over the AdventureWorks_Reporting SQL reporting views (combined Internet and Reseller sales). Standard-cost based profitability; currency unconfirmed, no symbol applied.
+model 'AdventureWorks Sales'
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
+
+ref table Dim_SalesChannel
+ref table Dim_SalesTerritory
+ref table Dim_Date
+ref table Dim_Product
+ref table Dim_Customer
+ref table Fact_Sales
+ref table *Measures
+
+ref cultureInfo en-US
+

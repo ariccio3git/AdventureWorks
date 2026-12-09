@@ -1,0 +1,20 @@
+relationship Fact_Sales_OrderDate_Dim_Date
+	fromColumn: Fact_Sales.'Order Date'
+	toColumn: Dim_Date.Date
+
+relationship Fact_Sales_ProductKey_Dim_Product
+	fromColumn: Fact_Sales.'Product Key'
+	toColumn: Dim_Product.'Product Key'
+
+relationship Fact_Sales_CustomerKey_Dim_Customer
+	fromColumn: Fact_Sales.'Customer Key'
+	toColumn: Dim_Customer.'Customer Key'
+
+relationship Fact_Sales_SalesChannelKey_Dim_SalesChannel
+	fromColumn: Fact_Sales.'Sales Channel Key'
+	toColumn: Dim_SalesChannel.'Sales Channel Key'
+
+relationship Fact_Sales_SalesTerritoryKey_Dim_SalesTerritory
+	fromColumn: Fact_Sales.'Sales Territory Key'
+	toColumn: Dim_SalesTerritory.'Sales Territory Key'
+

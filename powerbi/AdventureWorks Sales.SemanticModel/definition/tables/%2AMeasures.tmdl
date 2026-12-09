@@ -1,0 +1,81 @@
+/// Container for all explicit measures. Holds no data.
+table *Measures
+	lineageTag: 9f910b0c-b118-41d0-9a39-588dc5306133
+
+	/// Sales after discounts, excluding tax and freight (SUM of line Sales Amount). Not accounting revenue. Monetary value with no currency symbol: source currency is unconfirmed. Blank when there are no sales in the filter context. Definition: metrics.md section 2.
+	measure 'Net Sales' = SUM ( 'Fact_Sales'[Sales Amount] )
+		formatString: #,##0.00
+		displayFolder: Sales
+		lineageTag: 8067228e-87a4-4c69-a188-f7024737b6ff
+
+	/// Standard (not actual) product cost of the units sold: SUM of line Total Product Cost. No currency symbol: source currency is unconfirmed. Blank when there are no sales in the filter context. Definition: metrics.md section 2.
+	measure 'Standard Product Cost' = SUM ( 'Fact_Sales'[Total Product Cost] )
+		formatString: #,##0.00
+		displayFolder: Profitability
+		lineageTag: 3f04ad35-0a40-42db-812f-a80052e98140
+
+	/// Net Sales minus Standard Product Cost. Standard-cost based, not actual or accounting profit. Negative values are valid and preserved (for example Reseller in some periods). No currency symbol. Definition: metrics.md section 2.
+	measure 'Gross Profit' = [Net Sales] - [Standard Product Cost]
+		formatString: #,##0.00
+		displayFolder: Profitability
+		lineageTag: daac0fc0-e3e0-4bfa-9643-648005751561
+
+	/// Gross Profit divided by Net Sales, recalculated from totals at every level (never averaged). Standard-cost based. Blank when Net Sales is zero or blank. Definition: metrics.md section 2.
+	measure 'Gross Margin %' = DIVIDE ( [Gross Profit], [Net Sales] )
+		formatString: 0.00%
+		displayFolder: Profitability
+		lineageTag: 50e86772-9be5-4770-878c-616efadd28f3
+
+	/// Distinct sales orders (one Order Key per channel-qualified SalesOrderNumber). A distinct count: not additive across products, categories or periods. Blank when there are no orders. Definition: metrics.md section 2.
+	measure Orders = DISTINCTCOUNT ( 'Fact_Sales'[Order Key] )
+		formatString: #,##0
+		displayFolder: Volume
+		lineageTag: aaf8a343-961b-44f3-a43c-eaab18403c35
+
+	/// Total units on order lines (SUM of Order Quantity). Blank when there are no sales in the filter context. Definition: metrics.md section 2.
+	measure 'Units Sold' = SUM ( 'Fact_Sales'[Order Quantity] )
+		formatString: #,##0
+		displayFolder: Volume
+		lineageTag: 940e2ecc-cdfa-4a1c-b782-a21c253f43d4
+
+	/// Distinct purchasing entities (consumers plus resellers, type-qualified keys) with at least one recorded order line in the filter context. Counts entities with sales, not rows of Dim_Customer. Never sum across periods or categories. Definition: metrics.md section 2.
+	measure 'Active Customers' = DISTINCTCOUNT ( 'Fact_Sales'[Customer Key] )
+		formatString: #,##0
+		displayFolder: Customers
+		lineageTag: b8cf886e-fc40-4774-a4a4-9d30f93e1885
+
+	/// Active Customers whose Customer Type is Consumer (Internet purchasers). Customer Type describes the purchasing entity; Sales Channel describes the transaction. A distinct count, not additive. Definition: metrics.md section 2.
+	measure 'Active Consumers' =
+			CALCULATE (
+			    [Active Customers],
+			    KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Consumer" )
+			)
+		formatString: #,##0
+		displayFolder: Customers
+		lineageTag: 42bbfb4a-e924-4085-95e8-8fd073a3ca80
+
+	/// Active Customers whose Customer Type is Reseller. Customer Type describes the purchasing entity; Sales Channel describes the transaction. A distinct count, not additive. Definition: metrics.md section 2.
+	measure 'Active Resellers' =
+			CALCULATE (
+			    [Active Customers],
+			    KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Reseller" )
+			)
+		formatString: #,##0
+		displayFolder: Customers
+		lineageTag: 3ae940d2-b994-492b-a856-2246b287a392
+
+	column Placeholder
+		dataType: string
+		isHidden
+		lineageTag: 0c4b64fc-cfce-4e5c-aae5-17c57693840d
+		summarizeBy: none
+		sourceColumn: Placeholder
+
+	partition *Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Placeholder = text], {})
+				in
+				    Source
+

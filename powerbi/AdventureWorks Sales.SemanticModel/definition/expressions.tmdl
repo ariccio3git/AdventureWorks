@@ -1,0 +1,8 @@
+/// SQL Server instance hosting AdventureWorks_Reporting (Windows Authentication).
+expression Server = "localhost" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 8ec50322-43db-4f71-b254-caa5b124e759
+
+/// Reporting database holding the reporting.vw_* views.
+expression Database = "AdventureWorks_Reporting" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: c6600d7f-9978-44cc-865f-22cbd9c14bbc
+

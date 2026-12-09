@@ -1,0 +1,54 @@
+/*
+  01_model_integrity.dax   (G2: MOD-01, MOD-02, KEY-05 refresh stability)
+  Read-only DAX queries for the AdventureWorks Sales semantic model. Run each EVALUATE block separately
+  (Power BI Desktop DAX query view, DAX Studio, or powerbi-modeling-mcp dax_query_operations Execute).
+  Expected values: docs/validation.md section 9.2 and sql/validation/results/g2_model_results_2026-12-09.txt.
+  SQL counterpart: sql/validation/10_reporting_validation.sql (SRC-01..04, KEY-05) and 40_model_reconciliation.sql.
+*/
+
+-- [1] MOD-01 row counts. Expected: 121253 | 3652 | 606 | 19185 | 2 | 10
+EVALUATE
+ROW(
+    "Fact_Sales", COUNTROWS ( Fact_Sales ),
+    "Dim_Date", COUNTROWS ( Dim_Date ),
+    "Dim_Product", COUNTROWS ( Dim_Product ),
+    "Dim_Customer", COUNTROWS ( Dim_Customer ),
+    "Dim_SalesChannel", COUNTROWS ( Dim_SalesChannel ),
+    "Dim_SalesTerritory", COUNTROWS ( Dim_SalesTerritory )
+)
+
+-- [2] MOD-02 referential integrity: fact rows with no matching dimension row. Expected: 0 for every column
+EVALUATE
+ROW(
+    "Orphan Order Date", COALESCE ( COUNTROWS ( FILTER ( Fact_Sales, ISBLANK ( RELATED ( Dim_Date[Date] ) ) ) ), 0 ),
+    "Orphan Product", COALESCE ( COUNTROWS ( FILTER ( Fact_Sales, ISBLANK ( RELATED ( Dim_Product[Product Key] ) ) ) ), 0 ),
+    "Orphan Customer", COALESCE ( COUNTROWS ( FILTER ( Fact_Sales, ISBLANK ( RELATED ( Dim_Customer[Customer Key] ) ) ) ), 0 ),
+    "Orphan Channel", COALESCE ( COUNTROWS ( FILTER ( Fact_Sales, ISBLANK ( RELATED ( Dim_SalesChannel[Sales Channel Key] ) ) ) ), 0 ),
+    "Orphan Territory", COALESCE ( COUNTROWS ( FILTER ( Fact_Sales, ISBLANK ( RELATED ( Dim_SalesTerritory[Sales Territory Key] ) ) ) ), 0 )
+)
+
+-- [3] Date table continuity. Expected: 2005-01-01 | 2014-12-31 | 0 gaps | 0 duplicates
+EVALUATE
+ROW(
+    "First Date", MIN ( Dim_Date[Date] ),
+    "Last Date", MAX ( Dim_Date[Date] ),
+    "Gaps", DATEDIFF ( MIN ( Dim_Date[Date] ), MAX ( Dim_Date[Date] ), DAY ) + 1 - COUNTROWS ( Dim_Date ),
+    "Duplicates", COUNTROWS ( Dim_Date ) - DISTINCTCOUNT ( Dim_Date[Date] )
+)
+
+-- [4] Key counts and stability fingerprint (KEY-05). Run after every refresh and compare the output.
+-- Expected (refresh 1 and refresh 2, identical): 121253 | 14023312827 | 2317418435 | 51518471 | 655983 | 182108 | 31455 | 19119 | 748780575 | 183921
+-- The first three equal the G1 SQL fingerprint; its CHECKSUM_AGG component has no DAX equivalent and is not compared.
+EVALUATE
+ROW(
+    "Rows", COUNTROWS ( Fact_Sales ),
+    "Sum Order Key", FORMAT ( SUM ( Fact_Sales[Order Key] ), "0" ),
+    "Sum Customer Key", FORMAT ( SUM ( Fact_Sales[Customer Key] ), "0" ),
+    "Sum Product Key", FORMAT ( SUM ( Fact_Sales[Product Key] ), "0" ),
+    "Sum Territory Key", FORMAT ( SUM ( Fact_Sales[Sales Territory Key] ), "0" ),
+    "Sum Channel Key", FORMAT ( SUM ( Fact_Sales[Sales Channel Key] ), "0" ),
+    "Distinct Order Key", DISTINCTCOUNT ( Fact_Sales[Order Key] ),
+    "Distinct Customer Key", DISTINCTCOUNT ( Fact_Sales[Customer Key] ),
+    "Dim_Customer Sum Key", FORMAT ( SUM ( Dim_Customer[Customer Key] ), "0" ),
+    "Dim_Product Sum Key", FORMAT ( SUM ( Dim_Product[Product Key] ), "0" )
+)

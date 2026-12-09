@@ -1,0 +1,84 @@
+/// Purchasing entity: consumer (Internet) or reseller, one row per entity with geography flattened in. Customer Key is type-qualified (consumers even, resellers odd). Personal fields excluded. Source: reporting.vw_Dim_Customer.
+table Dim_Customer
+	lineageTag: fefba0b5-15f4-497d-832a-bcd2ca2354ba
+
+	/// Technical type-qualified key of the purchasing entity.
+	column 'Customer Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ae66999d-fd21-4b94-934a-30c463568fd8
+		summarizeBy: none
+		sourceColumn: Customer Key
+
+	/// Who the purchaser is: Consumer or Reseller. Distinct from Sales Channel, which describes how the order was placed.
+	column 'Customer Type'
+		dataType: string
+		lineageTag: 72809577-8e7f-4361-aa73-06bf43a424db
+		summarizeBy: none
+		sourceColumn: Customer Type
+
+	/// Consumer full name or reseller business name.
+	column 'Customer Name'
+		dataType: string
+		lineageTag: 47698a6c-16cb-4430-b7a9-90a5fb5f942d
+		summarizeBy: none
+		sourceColumn: Customer Name
+
+	/// Reseller business type; 'Not applicable' for consumers.
+	column 'Business Type'
+		dataType: string
+		lineageTag: 3062ad63-897b-4893-8e0c-c472f96da04a
+		summarizeBy: none
+		sourceColumn: Business Type
+
+	/// Customer city; 'Unknown' when not recorded.
+	column City
+		dataType: string
+		lineageTag: 1432496a-dcda-49b8-bbea-9641117acad5
+		dataCategory: City
+		summarizeBy: none
+		sourceColumn: City
+
+	/// Customer state or province; 'Unknown' when not recorded.
+	column 'State Province'
+		dataType: string
+		lineageTag: 7a8f8ddb-7919-4018-8156-a54abff8ca64
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: State Province
+
+	/// Country where the buyer is located. Distinct from Sales Territory Country.
+	column 'Customer Country'
+		dataType: string
+		lineageTag: 9a87b58e-4546-4afd-a398-758ccb6e4590
+		dataCategory: Country
+		summarizeBy: none
+		sourceColumn: Customer Country
+
+	hierarchy 'Customer Geography Hierarchy'
+		lineageTag: a6383e63-3d25-47d2-8d1d-53cb44cc32b1
+
+		level 'Customer Country'
+			lineageTag: 77c7c896-fead-472c-a744-93eb20826c1c
+			column: 'Customer Country'
+
+		level 'State Province'
+			lineageTag: 3a6a7712-b7e3-4b99-b538-058819847b40
+			column: 'State Province'
+
+		level City
+			lineageTag: 9eac603a-1caf-410a-8067-1a898c5c50cd
+			column: City
+
+	partition Dim_Customer = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "reporting", Item = "vw_Dim_Customer"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"Customer Key", "Customer Type", "Customer Name", "Business Type", "City", "State Province", "Customer Country"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"Customer Key", Int64.Type}, {"Customer Type", type text}, {"Customer Name", type text}, {"Business Type", type text}, {"City", type text}, {"State Province", type text}, {"Customer Country", type text}})
+				in
+				    Typed
+

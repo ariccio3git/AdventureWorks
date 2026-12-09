@@ -1,0 +1,260 @@
+/// Calendar day, 2005-01-01 to 2014-12-31 (3,652 contiguous days). Calendar, fiscal (July–June, named for ending year) and Monday–Sunday week attributes derived in SQL, not from source FiscalYear. Marked as the model date table. Source: reporting.vw_Dim_Date.
+table Dim_Date
+	lineageTag: fa17765c-b3cc-46fc-a815-9bf55a63fa45
+	dataCategory: Time
+
+	/// Calendar day. Unique, gap-free; the date table key. Related to Fact_Sales[Order Date].
+	column Date
+		dataType: dateTime
+		isUnique
+		formatString: yyyy-mm-dd
+		lineageTag: 86671eb4-2560-4bf6-a187-eaf71dcb2444
+		summarizeBy: none
+		sourceColumn: Date
+
+	/// Technical yyyymmdd integer key.
+	column 'Date Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: 8cfc3097-a19d-49d2-af1f-08bc74c5900e
+		summarizeBy: none
+		sourceColumn: Date Key
+
+	/// Calendar year (January–December).
+	column 'Calendar Year'
+		dataType: int64
+		formatString: 0
+		lineageTag: 41719006-f7eb-4fce-97ae-24d670a51f25
+		summarizeBy: none
+		sourceColumn: Calendar Year
+
+	/// Sort helper: calendar quarter 1–4.
+	column 'Calendar Quarter Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a39e063b-4437-4772-8159-18453fc90840
+		summarizeBy: none
+		sourceColumn: Calendar Quarter Number
+
+	/// Calendar quarter label Q1–Q4.
+	column 'Calendar Quarter'
+		dataType: string
+		lineageTag: d325d5bb-0d07-4bbd-8b53-0b6ecf4997ce
+		summarizeBy: none
+		sourceColumn: Calendar Quarter
+		sortByColumn: 'Calendar Quarter Number'
+
+	/// Calendar year and quarter, for example CY2013 Q4. Sorts chronologically as text.
+	column 'Calendar Year Quarter'
+		dataType: string
+		lineageTag: a0e96438-314c-4520-bc15-a0a5ee93d6ed
+		summarizeBy: none
+		sourceColumn: Calendar Year Quarter
+
+	/// Sort helper: calendar month 1–12.
+	column 'Month Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bbc68c4f-26f5-46d3-8fc4-9eabcfb81537
+		summarizeBy: none
+		sourceColumn: Month Number
+
+	/// Calendar month name, sorted January to December.
+	column 'Month Name'
+		dataType: string
+		lineageTag: 204f4ad1-885e-4f50-ab0b-1c91ce88bcd8
+		summarizeBy: none
+		sourceColumn: Month Name
+		sortByColumn: 'Month Number'
+
+	/// Calendar month and year, for example Nov 2013, sorted chronologically.
+	column 'Month Year'
+		dataType: string
+		lineageTag: df309e56-97ca-4e7d-b126-45dfdd82159b
+		summarizeBy: none
+		sourceColumn: Month Year
+		sortByColumn: 'Month Year Sort'
+
+	/// Sort helper: yyyymm integer.
+	column 'Month Year Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 62221537-c413-46ab-982a-23fbf0629f72
+		summarizeBy: none
+		sourceColumn: Month Year Sort
+
+	/// Day number within the calendar month.
+	column 'Day of Month'
+		dataType: int64
+		formatString: 0
+		lineageTag: 7238c23f-ee0d-4ab3-8b52-e1124575cc33
+		summarizeBy: none
+		sourceColumn: Day of Month
+
+	/// Last calendar day of the month containing the date.
+	column 'Month End Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 004b5283-e45f-44a6-a28e-0f84125837a5
+		summarizeBy: none
+		sourceColumn: Month End Date
+
+	/// True when the date is the last day of its calendar month.
+	column 'Is Month End'
+		dataType: boolean
+		lineageTag: 0b8a7ac7-1ca3-4d67-9b28-2a6a71bfc009
+		summarizeBy: none
+		sourceColumn: Is Month End
+
+	/// Sort helper: fiscal year as a number (ending year).
+	column 'Fiscal Year Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: aad11c16-4817-45d4-8d65-ed449117c761
+		summarizeBy: none
+		sourceColumn: Fiscal Year Number
+
+	/// Fiscal year label named for its ending year, for example FY2014 = July 2013–June 2014.
+	column 'Fiscal Year'
+		dataType: string
+		lineageTag: 6ff5daa3-5ada-4ec5-9ff8-847b90c83e9b
+		summarizeBy: none
+		sourceColumn: Fiscal Year
+		sortByColumn: 'Fiscal Year Number'
+
+	/// Sort helper: fiscal quarter 1–4.
+	column 'Fiscal Quarter Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1cd1f8e3-dbc1-426b-bdc9-bbe8b58c8197
+		summarizeBy: none
+		sourceColumn: Fiscal Quarter Number
+
+	/// Fiscal quarter label Q1–Q4 (Q1 = July–September).
+	column 'Fiscal Quarter'
+		dataType: string
+		lineageTag: e55b9a83-381f-4c01-abde-bc49d729ccb8
+		summarizeBy: none
+		sourceColumn: Fiscal Quarter
+		sortByColumn: 'Fiscal Quarter Number'
+
+	/// Fiscal year and quarter, for example FY2014 Q2. Sorts chronologically as text.
+	column 'Fiscal Year Quarter'
+		dataType: string
+		lineageTag: eeedc04f-c957-43a6-8629-8c9223a53179
+		summarizeBy: none
+		sourceColumn: Fiscal Year Quarter
+
+	/// Sort helper: fiscal period 1–12 (July = 1).
+	column 'Fiscal Period Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 691d0e18-2a04-4242-a5b3-ba2826fc3503
+		summarizeBy: none
+		sourceColumn: Fiscal Period Number
+
+	/// Fiscal period P01–P12 (July = P01, June = P12).
+	column 'Fiscal Period'
+		dataType: string
+		lineageTag: 062cb671-cdf2-4486-88fd-2d80d037fa85
+		summarizeBy: none
+		sourceColumn: Fiscal Period
+		sortByColumn: 'Fiscal Period Number'
+
+	/// First day (July 1) of the fiscal year containing the date.
+	column 'Fiscal Year Start'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 29634184-accd-4eb2-a5de-0fbd0bb6ced9
+		summarizeBy: none
+		sourceColumn: Fiscal Year Start
+
+	/// Sort helper: weekday 1–7, Monday = 1.
+	column 'Weekday Number'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 43febc8b-20cd-44ab-b761-2421c247d167
+		summarizeBy: none
+		sourceColumn: Weekday Number
+
+	/// Weekday name, sorted Monday to Sunday.
+	column Weekday
+		dataType: string
+		lineageTag: eef245fc-86dc-44dc-9815-493ecd791983
+		summarizeBy: none
+		sourceColumn: Weekday
+		sortByColumn: 'Weekday Number'
+
+	/// Monday of the business week containing the date.
+	column 'Week Start Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 51da396c-5f61-4023-86cc-1381afe873ce
+		summarizeBy: none
+		sourceColumn: Week Start Date
+
+	/// Sunday of the business week containing the date. Retained for future weekly reporting.
+	column 'Week End Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: f7b396cc-0791-41c0-a946-4f6233d4d60b
+		summarizeBy: none
+		sourceColumn: Week End Date
+
+	hierarchy 'Calendar Hierarchy'
+		lineageTag: d4273823-c2f7-4bdf-8f31-2a7dcbabe5ee
+
+		level 'Calendar Year'
+			lineageTag: d89ac852-7a8b-4cb7-8df1-d4fc092d509b
+			column: 'Calendar Year'
+
+		level 'Calendar Quarter'
+			lineageTag: cb87ebaa-6394-4a14-82b9-1f3b7661e6a3
+			column: 'Calendar Quarter'
+
+		level 'Month Name'
+			lineageTag: afe4817a-2e44-4ee1-aa6f-ea089541dc1c
+			column: 'Month Name'
+
+		level Date
+			lineageTag: 8d803baa-617a-4573-b1ba-0b9ebdaeb8d9
+			column: Date
+
+	hierarchy 'Fiscal Hierarchy'
+		lineageTag: bc29ff25-f808-4608-a3b1-a5aef21541f5
+
+		level 'Fiscal Year'
+			lineageTag: a12ec0e5-280e-4073-b38e-f71361a0d72b
+			column: 'Fiscal Year'
+
+		level 'Fiscal Quarter'
+			lineageTag: ec9021b2-a54a-452f-9f76-65cc03213fa9
+			column: 'Fiscal Quarter'
+
+		level 'Fiscal Period'
+			lineageTag: 40b1ff47-1185-460a-9324-41b8fa522a48
+			column: 'Fiscal Period'
+
+		level Date
+			lineageTag: 05a82b71-ff40-4025-a50b-fba293b7bc6c
+			column: Date
+
+	partition Dim_Date = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "reporting", Item = "vw_Dim_Date"]}[Data],
+				    Typed = Table.TransformColumnTypes(Navigation, {{"Date", type date}, {"Date Key", Int64.Type}, {"Calendar Year", Int64.Type}, {"Calendar Quarter Number", Int64.Type}, {"Calendar Quarter", type text}, {"Calendar Year Quarter", type text}, {"Month Number", Int64.Type}, {"Month Name", type text}, {"Month Year", type text}, {"Month Year Sort", Int64.Type}, {"Day of Month", Int64.Type}, {"Month End Date", type date}, {"Is Month End", type logical}, {"Fiscal Year Number", Int64.Type}, {"Fiscal Year", type text}, {"Fiscal Quarter Number", Int64.Type}, {"Fiscal Quarter", type text}, {"Fiscal Year Quarter", type text}, {"Fiscal Period Number", Int64.Type}, {"Fiscal Period", type text}, {"Fiscal Year Start", type date}, {"Weekday Number", Int64.Type}, {"Weekday", type text}, {"Week Start Date", type date}, {"Week End Date", type date}})
+				in
+				    Typed
+

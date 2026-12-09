@@ -1,0 +1,96 @@
+/// Sales order lines for both channels (Internet and Reseller), 121,253 rows. Order dates are as recorded (reseller dates reflect month-end posting). Columns are hidden; use the explicit measures in *Measures. Source: reporting.vw_Fact_Sales.
+table Fact_Sales
+	lineageTag: 1bd8ce54-e5ba-4982-b019-c782a66fd303
+
+	/// Foreign key to Dim_SalesChannel.
+	column 'Sales Channel Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: aec214b1-ac08-4f90-baa8-a13ead6e0f5f
+		summarizeBy: none
+		sourceColumn: Sales Channel Key
+
+	/// Recorded order date; foreign key to Dim_Date (active reporting date).
+	column 'Order Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 9237845e-3e49-4031-ab48-78329ce515cd
+		summarizeBy: none
+		sourceColumn: Order Date
+
+	/// Foreign key to Dim_Product (product version).
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5a1e6d2b-fa92-42f7-b35f-5ba953ef901e
+		summarizeBy: none
+		sourceColumn: Product Key
+
+	/// Foreign key to Dim_SalesTerritory.
+	column 'Sales Territory Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c1f034b5-b323-4824-b4c5-8e211d09ee94
+		summarizeBy: none
+		sourceColumn: Sales Territory Key
+
+	/// Foreign key to Dim_Customer (type-qualified); counted distinct by Active Customers.
+	column 'Customer Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5e8c148b-0dd9-41bf-aaf6-52b7c29dd42b
+		summarizeBy: none
+		sourceColumn: Customer Key
+
+	/// Channel-qualified order identifier; repeats across the lines of an order; counted distinct by Orders.
+	column 'Order Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 51fc8836-498d-48df-a218-ab3375c98554
+		summarizeBy: none
+		sourceColumn: Order Key
+
+	/// Units on the order line; aggregated by Units Sold.
+	column 'Order Quantity'
+		dataType: int64
+		isHidden
+		formatString: #,##0
+		lineageTag: a1bb2f8d-9bb1-441a-949c-b112228bca59
+		summarizeBy: none
+		sourceColumn: Order Quantity
+
+	/// Line sales after discounts, excluding tax and freight; aggregated by Net Sales.
+	column 'Sales Amount'
+		dataType: decimal
+		isHidden
+		formatString: #,##0.00
+		lineageTag: 3b727f1f-e04b-4966-a963-bfce24e6e2a2
+		summarizeBy: none
+		sourceColumn: Sales Amount
+
+	/// Line standard product cost; aggregated by Standard Product Cost.
+	column 'Total Product Cost'
+		dataType: decimal
+		isHidden
+		formatString: #,##0.00
+		lineageTag: 91cc4725-c250-42d1-a7e3-a2c63f6a3298
+		summarizeBy: none
+		sourceColumn: Total Product Cost
+
+	partition Fact_Sales = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "reporting", Item = "vw_Fact_Sales"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"Sales Channel Key", "Order Date", "Product Key", "Sales Territory Key", "Customer Key", "Order Key", "Order Quantity", "Sales Amount", "Total Product Cost"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"Sales Channel Key", Int64.Type}, {"Order Date", type date}, {"Product Key", Int64.Type}, {"Sales Territory Key", Int64.Type}, {"Customer Key", Int64.Type}, {"Order Key", Int64.Type}, {"Order Quantity", Int64.Type}, {"Sales Amount", Currency.Type}, {"Total Product Cost", Currency.Type}})
+				in
+				    Typed
+

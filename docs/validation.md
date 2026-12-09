@@ -2,7 +2,7 @@
 
 How the Phase 1 solution is validated, layer by layer, and where results are recorded. Architecture is in [architecture.md](architecture.md); business rules in [metrics.md](metrics.md); source evidence in [data-discovery.md](data-discovery.md).
 
-**Status:** framework approved. **Gate G1 executed 2026-12-09** (§9, §9.1). Tests for later gates (G2–G5) remain **Planned** until a result is recorded in §9 with evidence.
+**Status:** framework approved. **Gate G1 executed 2026-12-09** (§9, §9.1). **Gate G2 executed 2026-12-09** (§9.2): required tests passed; one deliverable check (reopening the saved PBIP in Power BI Desktop) is pending. Tests for later gates (G3–G5) remain **Planned** until a result is recorded in §9 with evidence.
 
 ## 1. Principles
 
@@ -52,7 +52,8 @@ How the Phase 1 solution is validated, layer by layer, and where results are rec
 | `sql/validation/01_source_validation.sql` | **Yes** (source only, read-only) | KEY-01; source-side preconditions for KEY-02, KEY-03, KEY-04 (`PRE-*`); NA territory; date dimension; source baselines for SRC-01/02 |
 | `sql/validation/10_reporting_validation.sql` | Executed 2026-12-09 (×2) | SRC-01..04, KEY-01c, KEY-02..06, DATE-01..03, CFG-01..03 (expected values from original warehouse tables) |
 | `sql/validation/20_performance_baseline.sql` | Executed 2026-12-09 (×3) | PERF-01 (PERF-02 actual plans captured via `SET STATISTICS XML`) |
-| `sql/validation/30_kpi_reconciliation.sql` | Executed 2026-12-09 | Independent reconciliation of the six primary KPIs at every channel × calendar-year / fiscal-year cell (satisfies the SQL-layer part of BASE-01; the model-level BASE tests remain Planned for G2) |
+| `sql/validation/30_kpi_reconciliation.sql` | Executed 2026-12-09 | Independent reconciliation of the six primary KPIs at every channel × calendar-year / fiscal-year cell (satisfies the SQL-layer part of BASE-01; the model-level BASE tests were run for G2, see below) |
+| `sql/validation/40_model_reconciliation.sql` | Executed 2026-12-09 | G2 independent reconciliation: all nine base measures in 8 filter contexts plus empty contexts, and non-additive distinct counts, computed from the original warehouse tables only (not the views). Compared with DAX results in §9.2 |
 
 `PRE-*` results validate the design inputs; they do **not** substitute for the matching reporting-layer test. KEY-05 needs two deployments or refreshes: the script records a key fingerprint to compare. CFG-02's twelve dates assume the approved cutoff and Executive profile.
 
@@ -68,6 +69,18 @@ How the Phase 1 solution is validated, layer by layer, and where results are rec
 | BASE-02 | Same by month, territory and category, and representative combinations | Exact |
 | BASE-03 | Distinct counts (Orders, Active Customers) never summed across months or categories | Match SQL `COUNT(DISTINCT)` |
 | BASE-04 | Gross Margin % blank when Net Sales is zero; negative Gross Profit preserved | Pass |
+
+### 4.1 DAX script map
+
+Saved, read-only queries. Run each `EVALUATE` block separately against the open model (Desktop DAX query view, DAX Studio, or `powerbi-modeling-mcp`). Query-scoped `DEFINE MEASURE` does not change the model. Expected values are in the header of each file and in §9.2.
+
+| Script | Covers | SQL counterpart (original warehouse tables) |
+|---|---|---|
+| `dax/validation/01_model_integrity.dax` | MOD-01 row counts, MOD-02 orphan keys, date continuity, KEY-05 key fingerprint (run after each refresh and compare) | `10_reporting_validation.sql` (SRC, KEY-05) for the views; the model must equal them |
+| `dax/validation/02_base_measures.dax` | BASE-01/02 all data and ten filter contexts (channel, month, territory, category, combined, empty), BASE-04 negative Gross Profit and blank logic | `40_model_reconciliation.sql` section 1 (same context labels); `30_kpi_reconciliation.sql` for the six KPIs by channel and year |
+| `dax/validation/03_non_additive_counts.dax` | BASE-03 sums of per-group distinct counts against totals | `40_model_reconciliation.sql` section 2 |
+
+Differences that are expected, not defects: SQL returns no row for an empty context where DAX returns blanks, SQL shows 0 consumers or resellers where DAX returns BLANK, and SQL lists only groups with sales (38 months, 4 categories) where DAX lists all model members (120, 5).
 
 ## 5. Time intelligence and reporting date tests
 
@@ -199,10 +212,45 @@ Actual plans: `vw_Fact_Sales` scans both fact tables (clustered index scan ×2, 
 - **Window-specific reseller warnings:** the Reseller posting-concentration, Daily/WTD suppression and composition rules are seeded and active, but whether they evaluate correctly for a given window, channel selection and metric is untested until DAX exists (CMP-03, CMP-04, CMP-06, CMP-07, G4).
 - **Not a Power BI refresh:** KEY-05 compared two SQL deployments; refresh stability is a G2 test.
 
-**Remaining before later gates:** Power Query folding, refresh duration, VertiPaq statistics (G2); DAX and visual performance (G5); CFG-03 "inactive rules ignored" and all comparability tests (G4); BASE tests on the model (G2); TI/ASOF/CTX (G3); TRD/PARAM/RPT/BPA (G5).
+**Remaining before later gates:** DAX and visual performance (G5); CFG-03 "inactive rules ignored" and all comparability tests (G4); TI/ASOF/CTX (G3); TRD/PARAM/RPT/BPA (G5). (Folding, refresh duration, VertiPaq statistics and the model BASE tests were executed for G2, §9.2.)
 
 **G1 status: PASSED** for all required SQL-layer tests (SRC, KEY, DATE (SQL), CFG (SQL side), SQL performance baseline). No exceptions requested.
 
 ## 10. Approved exceptions
 
 None.
+
+### 9.2 G2 execution: core model (2026-12-09, Power BI Desktop 2.160.1233.0, local engine, compatibility level 1606, model `AdventureWorks Sales`, source `AdventureWorks_Reporting` on localhost)
+
+Model-side evidence: [g2_model_results_2026-12-09.txt](../sql/validation/results/g2_model_results_2026-12-09.txt). Independent SQL: [40_model_reconciliation.sql](../sql/validation/40_model_reconciliation.sql) → [results](../sql/validation/results/40_model_reconciliation_2026-12-09.txt), which reads only the original warehouse tables. Model queries: the saved DAX files in [dax/validation/](../dax/validation/) (§4.1). The G2 queries were first run ad hoc through `powerbi-modeling-mcp`; the saved files were then re-executed on the reopened `Executive Overview` project (same day) and reproduced every value in the evidence file. The reconstructed forms differ in syntax from the ad hoc ones (for example, one query-scoped measure instead of repeated `FORMAT` calls) but not in logic. The evidence file keeps the results.
+
+| Date | Gate | Test IDs | Result | Notes |
+|---|---|---|---|---|
+| 2026-12-09 | G2 | MOD-01 row counts | Passed (6/6) | Fact_Sales 121,253; Dim_Date 3,652; Dim_Product 606; Dim_Customer 19,185; Dim_SalesChannel 2; Dim_SalesTerritory 10. 58 source-backed columns (2+4+25+11+7+9) |
+| 2026-12-09 | G2 | MOD-02 relationships and integrity | Passed | 5 active, many-to-one, single-direction relationships; 0 fact rows without a match in any dimension; Dim_Date has 0 gaps and 0 duplicates |
+| 2026-12-09 | G2 | MOD-03 data types | Passed | Int64 keys; Date dates; Sales Amount and Total Product Cost are Fixed Decimal (Currency); Order Quantity Int64 |
+| 2026-12-09 | G2 | MOD-04 model settings | Passed | Auto date/time off (`__PBI_TimeIntelligenceEnabled = 0`); `discourageImplicitMeasures` on; keys, sort helpers and all Fact_Sales columns hidden; Dim_Date data category Time |
+| 2026-12-09 | G2 | BASE-01 all data, 9 measures | Passed | Identical to SQL at 4 decimals (Net Sales 109,809,274.2030; Standard Product Cost 97,257,907.9547; Gross Profit 12,551,366.2483; Gross Margin % 0.1143015136; Orders 31,455; Units 274,776; Active Customers 19,119; Consumers 18,484; Resellers 635). By channel also identical |
+| 2026-12-09 | G2 | BASE-02 filter contexts | Passed (8/8 with sales, 3/3 empty) | Channel ×2, calendar month, territory country, category, a four-way combination, and Reseller FY2014 P01–P05, all identical to SQL for all nine measures (Gross Margin % to 10 decimals). Empty contexts return BLANK |
+| 2026-12-09 | G2 | BASE-03 non-additive counts | Passed | Active Customers summed by month 30,743 and by category 33,086 (not the 19,119 total); Orders by category 50,398 (not 31,455). Identical to SQL sums of per-group distinct counts |
+| 2026-12-09 | G2 | BASE-04 blank/zero, negative GP | Passed, limited | Negative Gross Profit preserved (−17,873.9048 Reseller FY2014 P01–P05; −295,131.7013 in the combined context). Gross Margin % is blank when Net Sales is blank; `DIVIDE(0,0)` is blank. **Limitation:** no context in this data has rows with a Net Sales of exactly 0 (0 lines ≤ 0), so "blank when zero" and "genuine zero preserved" were verified at expression level and on empty contexts only |
+| 2026-12-09 | G2 | KEY-05 refresh stability | Passed | Two full model refreshes: row count and sums of Order, Customer, Product, Territory and Channel Keys identical, and equal to the G1 values for the first three components. The `CHECKSUM_AGG` component of the G1 fingerprint has no DAX equivalent and was not compared |
+| 2026-12-09 | G2 | Hierarchies and sorting | Passed | Five hierarchies with levels in the approved order; each sort column maps one-to-one to its label (0 mismatches). City names repeat across states (558 names, 582 paths): expected |
+| 2026-12-09 | G2 | PERF-03 query folding | Passed (indirect evidence) | Each of the six queries reached SQL Server as one `SELECT` of its explicit column list from its view; no local operations. Statements read from the connection's last request after refresh, not live; "View Native Query" was not run |
+| 2026-12-09 | G2 | PERF-03 refresh duration | Recorded | Full model refresh 4.3 s and 2.6 s wall clock (includes tool overhead; engine-reported duration not captured) |
+| 2026-12-09 | G2 | PERF-04 VertiPaq | Recorded | Column segments and indexes sum to about 1.9 MiB (Fact_Sales 1.30 MB). **This is not total model memory:** a usable dictionary total, hierarchy and relationship structures and engine overhead were not measured (see limitations). Highest cardinality: Order Key 31,455, Customer Key 19,119 (fact) / 19,185 (dimension), Customer Name 19,099 |
+| 2026-12-09 | G2 | PBIP serialization | Passed | TMDL exported by the modeling MCP; folder reloads offline (7 tables, 9 measures, 5 relationships); report shell validated by `powerbi-report-author validate` (0 errors, 0 warnings) |
+| 2026-12-09 | G2 | PBIP reopen in Power BI Desktop | Passed | `Executive Overview.pbip` opened from disk in a new Desktop instance (window "Executive Overview", model `AdventureWorks Sales`, report bound by relative path). After a full refresh all measures and the key sums matched the first session exactly. The file was not re-saved by Desktop |
+
+**Totals:** 15 checks recorded: 13 passed (BASE-04 and folding with the limitations stated), 2 baselines recorded (refresh duration, VertiPaq), 0 failed, 0 pending.
+
+**G2 limitations and notes (carried forward):**
+- **Zero versus blank:** no zero-valued Net Sales context exists in the data, so the blank-versus-zero rule for Net Sales is not demonstrated on real zeros (BASE-04, NULL-01 in G4).
+- **Folding evidence is indirect:** read from SQL Server's last statement per Mashup connection. Query Diagnostics or "View Native Query" in Desktop would confirm it from the Power Query side.
+- **Refresh timings** are wall clock around the tool call, from one machine, warm cache. They are baselines, not benchmarks.
+- **VertiPaq is incomplete:** the 1.9 MiB is the sum of column-segment and index sizes only, not the model's memory footprint. String-column dictionary sizes read about 1 MB per column even for columns with 2–10 values (apparently a fixed floor in this statistic), so the dictionary total (24.5 MB) is treated as overstated. The `Dim_Date[Date Key]` distinct-state statistic (91,131) is inconsistent with 3,652 rows and was not relied on. No total memory, `.pbix` or `.abf` size was measured, so the model size baseline is partial.
+- **Compatibility level 1606** is Desktop's default and was not forced. DAX user-defined functions (Milestone 3 evaluation) depend on the level and build.
+- **Hidden `RowNumber` and placeholder columns:** the engine adds one hidden system column per table, and `*Measures` needs one hidden `Placeholder` column to exist as a table. Neither is a source-backed column.
+- **Measure formats** carry no currency symbol. Formats on Orders, Units Sold and the customer measures are `#,##0`; Gross Margin % is `0.00%`. These are not the provisional `config.MetricCatalog` format strings and are reconciled in Milestone 3–5.
+
+**G2 status: PASSED** for the required tests (MOD, BASE, folding, refresh and VertiPaq baselines). No exceptions requested. The limitations above are recorded, not waived. Gates **G3–G5 remain pending**: time intelligence, comparability, trends, parameters and formatting are untested because they do not exist yet. The key fingerprint comparison is partial (no `CHECKSUM_AGG` equivalent) and the measure format strings are interim.

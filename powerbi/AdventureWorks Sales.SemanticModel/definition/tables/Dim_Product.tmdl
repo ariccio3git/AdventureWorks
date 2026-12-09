@@ -1,0 +1,108 @@
+/// Product version with subcategory and category flattened in. Joined on Product Key only (version dates and standard cost excluded). Source: reporting.vw_Dim_Product.
+table Dim_Product
+	lineageTag: 49a67bd9-7360-484d-a043-90ff8d04718c
+
+	/// Technical key of the product version.
+	column 'Product Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e7762b8a-2ba5-4de7-9a3c-b7e4f76b3eee
+		summarizeBy: none
+		sourceColumn: Product Key
+
+	/// Business product code; shared by all versions of a product.
+	column 'Product Code'
+		dataType: string
+		lineageTag: a67cdd43-7622-4ab7-a559-8baa764dcdd6
+		summarizeBy: none
+		sourceColumn: Product Code
+
+	/// Product name.
+	column Product
+		dataType: string
+		lineageTag: 84da6613-8588-421d-b6f4-9af3bbd00321
+		summarizeBy: none
+		sourceColumn: Product
+
+	/// Product model name; 'Not applicable' when none.
+	column Model
+		dataType: string
+		lineageTag: 3051e3ad-96e2-4726-8cb7-4a5bad0b2ac9
+		summarizeBy: none
+		sourceColumn: Model
+
+	/// Product subcategory; 'Not categorized' when unassigned.
+	column Subcategory
+		dataType: string
+		lineageTag: b91c2bde-fcf8-4dff-8796-4b822a4c54fe
+		summarizeBy: none
+		sourceColumn: Subcategory
+
+	/// Product category; 'Not categorized' when unassigned.
+	column Category
+		dataType: string
+		lineageTag: 0e925be3-cba5-42bd-9fec-e7e4bc57fd01
+		summarizeBy: none
+		sourceColumn: Category
+
+	/// Product color; 'Not applicable' when none.
+	column Color
+		dataType: string
+		lineageTag: 4ef9b286-3c75-4825-9650-a7e06bd8a8cf
+		summarizeBy: none
+		sourceColumn: Color
+
+	/// Product size; 'Not applicable' when none. Text, not sortable numerically.
+	column Size
+		dataType: string
+		lineageTag: b6b94729-4d1e-4a46-88ee-7b4f5cf47e05
+		summarizeBy: none
+		sourceColumn: Size
+
+	/// Product line: Road, Mountain, Touring, Standard or Not applicable.
+	column 'Product Line'
+		dataType: string
+		lineageTag: 4db96c2d-6bff-4e8e-b978-b5fc62589b16
+		summarizeBy: none
+		sourceColumn: Product Line
+
+	/// Product class: High, Medium, Low or Not applicable.
+	column Class
+		dataType: string
+		lineageTag: 9455282e-176e-483c-9151-24681c541189
+		summarizeBy: none
+		sourceColumn: Class
+
+	/// Product style: Women's, Men's, Universal or Not applicable.
+	column Style
+		dataType: string
+		lineageTag: 21f632fb-f812-42af-b3c5-41d4cd18f858
+		summarizeBy: none
+		sourceColumn: Style
+
+	hierarchy 'Product Hierarchy'
+		lineageTag: cb2675a1-d879-4cad-8b74-25bb97ffb3c8
+
+		level Category
+			lineageTag: 3bd71186-8742-464b-be07-3112df852e41
+			column: Category
+
+		level Subcategory
+			lineageTag: ea0214e9-120f-450c-8ea1-83808bd8076d
+			column: Subcategory
+
+		level Product
+			lineageTag: 0461d2cb-9886-4c7e-b8b4-3427b812b82c
+			column: Product
+
+	partition Dim_Product = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "reporting", Item = "vw_Dim_Product"]}[Data],
+				    Typed = Table.TransformColumnTypes(Navigation, {{"Product Key", Int64.Type}, {"Product Code", type text}, {"Product", type text}, {"Model", type text}, {"Subcategory", type text}, {"Category", type text}, {"Color", type text}, {"Size", type text}, {"Product Line", type text}, {"Class", type text}, {"Style", type text}})
+				in
+				    Typed
+

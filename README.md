@@ -4,7 +4,7 @@
 
 An AI-assisted enterprise business intelligence portfolio built on Microsoft's public AdventureWorks sample data. It is designed to demonstrate senior-level BI development across SQL, semantic modeling, data validation, report design, and source control.
 
-> **Status:** Early development. Requirements and technical architecture are approved; implementation has not started and no reports have been published yet.
+> **Status:** In development. Requirements and technical architecture are approved; the SQL reporting layer (milestone 1) and the core semantic model (milestone 2) are built and validated. The Executive Overview report has not been designed and nothing has been published.
 
 ## Business Objectives
 
@@ -45,8 +45,9 @@ Because AdventureWorks contains historical sample data, "today" is defined by a 
 | Folder | Intended contents |
 |---|---|
 | `assets/` | Images and report design resources |
+| `dax/` | `validation/`: read-only DAX queries that validate the semantic model (row counts, keys, measure reconciliation, non-additive counts). They pair with the SQL reconciliation scripts in `sql/validation/` |
 | `docs/` | Architecture, data discovery, metric definitions, validation, and report specifications |
-| `powerbi/` | Power BI projects (PBIP) |
+| `powerbi/` | Power BI project (PBIP): the `AdventureWorks Sales` semantic model and the `Executive Overview` report shell |
 | `sql/` | Reporting-layer scripts: `deployment/`, `reporting/` (views), `config/` (configuration tables), `validation/` (tests) |
 
 Folders will appear in the repository as content is added.
@@ -71,14 +72,16 @@ Folders will appear in the repository as content is added.
 - Business requirements for the [Executive Overview](docs/specs/executive-overview.md) and its [metric definitions](docs/metrics.md)
 - [Technical architecture](docs/architecture.md): SQL reporting layer, star-schema semantic model, time intelligence and comparability design
 - [Validation framework](docs/validation.md)
+- SQL reporting layer (`AdventureWorks_Reporting`), validated at gate G1
+- Core semantic model `AdventureWorks Sales` with base measures, validated at gate G2 (results and limitations in [validation.md](docs/validation.md) §9.2)
 
 **Next**
 
-- SQL reporting layer (`AdventureWorks_Reporting`), after separate authorization
+- Reporting date and time intelligence (milestone 3)
 
 **Planned**
 
-- Shared semantic model for Phase 1, validated against independent SQL
+- Comparability rules, trends and field parameters (milestones 4–5)
 - Executive Overview report
 
 ## Data Source

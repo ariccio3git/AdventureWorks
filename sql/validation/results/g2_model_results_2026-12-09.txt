@@ -1,0 +1,91 @@
+G2 MODEL-SIDE EVIDENCE  (2026-12-09)
+Environment: Power BI Desktop 2.160.1233.0 (Store), local AS engine, compatibility level 1606 (Desktop default, not forced),
+             model 'AdventureWorks Sales', Import mode, queried through powerbi-modeling-mcp (DAX Execute).
+Source of truth for comparison: sql/validation/results/40_model_reconciliation_2026-12-09.txt (original AdventureWorksDW2025 tables).
+
+=== 1. Table row counts (MOD-01) ===
+Fact_Sales 121253 | Dim_Date 3652 (2005-01-01..2014-12-31, 0 gaps, 0 duplicates) | Dim_Product 606 | Dim_Customer 19185
+Dim_SalesChannel 2 | Dim_SalesTerritory 10 | *Measures 0 data rows
+Fact rows with no match in any of the five dimensions: 0 (COUNTROWS(FILTER(... ISBLANK(RELATED(...)))) returned blank = no rows)
+Imported source-backed columns: 2 + 4 + 25 + 11 + 7 + 9 = 58. Engine also reports one hidden system RowNumber column per table (7)
+and the hidden placeholder column in *Measures (1): total 66 columns.
+
+=== 2. Base measures, all history (BASE-01), DAX FORMAT at 4 decimals (10 for ratio) ===
+Net Sales              109809274.2030
+Standard Product Cost   97257907.9547
+Gross Profit            12551366.2483
+Gross Margin %          0.1143015136
+Orders                  31455
+Units Sold              274776
+Active Customers        19119
+Active Consumers        18484
+Active Resellers        635
+
+=== 3. Representative contexts (BASE-02), DAX; SQL columns identical in 40_model_reconciliation ===
+ctx | Net Sales | Std Cost | Gross Profit | GM % | Orders | Units | Active Cust | Consumers | Resellers
+01 All history | 109809274.2030 | 97257907.9547 | 12551366.2483 | 0.1143015136 | 31455 | 274776 | 19119 | 18484 | 635
+02 Channel=Internet | 29358677.2207 | 17277793.5757 | 12080883.6450 | 0.4114927779 | 27659 | 60398 | 18484 | 18484 | BLANK
+03 Channel=Reseller | 80450596.9823 | 79980114.3790 | 470482.6033 | 0.0058480934 | 3796 | 214378 | 635 | BLANK | 635
+04 Calendar month Nov 2013 | 5197154.9140 | 4472468.6122 | 724686.3018 | 0.1394390419 | 2267 | 15488 | 2215 | 2036 | 179
+05 Sales Territory Country=United States | 62997590.7210 | 58553452.1286 | 4444138.5924 | 0.0705445802 | 12041 | 154092 | 8210 | 7819 | 391
+06 Category=Bikes | 94620526.2077 | 84105429.5993 | 10515096.6084 | 0.1111291284 | 18358 | 90220 | 9719 | 9132 | 587
+07 Reseller+Bikes+Group Europe+FY2013 | 4439514.8274 | 4734646.5287 | -295131.7013 | -0.0664783682 | 205 | 5462 | 88 | BLANK | 88
+08 Reseller FY2014 P01-P05 | 14375515.2736 | 14393389.1784 | -17873.9048 | -0.0012433575 | 800 | 40493 | 461 | BLANK | 461
+09 Internet + Customer Type=Reseller | all nine measures BLANK
+10 Calendar month Feb 2014 (no sales) | all nine measures BLANK
+11 Reseller + Customer Type=Consumer | all nine measures BLANK
+(SQL returns no row for contexts 09-11; SQL shows 0 consumers/resellers where the model shows BLANK, which is the intended blank-versus-zero behavior.)
+
+=== 4. Non-additive distinct counts (BASE-03) ===
+                         DAX sum of per-group values | SQL sum of per-group distinct | total (both)
+Orders by month           31455 | 31455 | 31455   (the sum equals the total here: no order spans two months in this data)
+Active Customers by month 30743 | 30743 | 19119   (sum exceeds total: not additive)
+Orders by category        50398 | 50398 | 31455   (sum exceeds total: not additive)
+Active Customers by cat.  33086 | 33086 | 19119   (sum exceeds total: not additive)
+Model has 120 month groups and 5 category members (incl. 'Not categorized', no sales); SQL has 38 months and 4 categories with sales.
+
+=== 5. Key fingerprint across refreshes (KEY-05 / refresh stability) ===
+rows | SUM(Order Key) | SUM(Customer Key) | SUM(Product Key) | SUM(Territory Key) | SUM(Channel Key) | distinct Order Key | distinct Customer Key
+Refresh 1: 121253 | 14023312827 | 2317418435 | 51518471 | 655983 | 182108 | 31455 | 19119
+Refresh 2: 121253 | 14023312827 | 2317418435 | 51518471 | 655983 | 182108 | 31455 | 19119   (identical)
+G1 SQL fingerprint: 121253 | 14023312827 | 2317418435 | 642409265 (CHECKSUM_AGG); the first three components match the model. CHECKSUM_AGG
+has no DAX equivalent, so that component is not compared in the model; Product/Territory/Channel key sums were added instead.
+Dim_Customer SUM(Customer Key) 748780575; Dim_Product SUM(Product Key) 183921 (identical in both refreshes).
+
+=== 6. Metadata (MOD-02/03/04) ===
+Relationships (5): Fact_Sales many -> one Dim_* ; IsActive true; CrossFilteringBehavior OneDirection; SecurityFilteringBehavior Single; State Ready.
+  Order Date -> Dim_Date[Date]; Product Key -> Dim_Product; Customer Key -> Dim_Customer; Sales Channel Key -> Dim_SalesChannel; Sales Territory Key -> Dim_SalesTerritory
+Types: keys Int64; dates Date; Sales Amount and Total Product Cost Currency (Fixed Decimal); Order Quantity Int64; flags True/False.
+Dim_Date data category: Time (marked as date table on [Date]). Auto date/time: annotation __PBI_TimeIntelligenceEnabled = 0. discourageImplicitMeasures: true.
+Hidden: all Fact_Sales columns; every *Key column; Date Key and every sort helper number column.
+Sort-by (verified one-to-one with its sort column, 0 mismatches): Month Name<-Month Number; Month Year<-Month Year Sort; Calendar Quarter<-Calendar Quarter Number;
+  Fiscal Year<-Fiscal Year Number; Fiscal Quarter<-Fiscal Quarter Number; Fiscal Period<-Fiscal Period Number; Weekday<-Weekday Number; Sales Channel<-Sales Channel Key.
+Hierarchies (levels in order): Calendar Hierarchy (Calendar Year, Calendar Quarter, Month Name, Date); Fiscal Hierarchy (Fiscal Year, Fiscal Quarter, Fiscal Period, Date);
+  Product Hierarchy (Category, Subcategory, Product); Customer Geography Hierarchy (Customer Country, State Province, City); Sales Territory Hierarchy (Group, Country, Region).
+Parent-child integrity (distinct child values / distinct parent+child pairs): Subcategory 38/38; Product 504/504; State 70/70; City 558/582 (582 country/state/city paths for 558 distinct names,
+  so some city names occur under more than one state: expected, drill-down is by path); Territory Country 6/6; Region 10/10; Calendar Quarter pairs 40; Month pairs 120; Fiscal Period pairs 120.
+Fact lines with Sales Amount <= 0: 0.   DIVIDE(0,0) returns BLANK.
+
+=== 7. Query folding (PERF-03): native statements most recently issued by the Mashup Engine on SQL Server (sys.dm_exec_connections.most_recent_sql_handle) ===
+All six queries folded to a single SELECT of the explicit column list from the view; no local operations:
+ [reporting].[vw_Fact_Sales]  : select [Sales Channel Key],[Order Date],[Product Key],[Sales Territory Key],[Customer Key],[Order Key],[Order Quantity],[Sales Amount],[Total Product Cost] from [reporting].[vw_Fact_Sales] as [$Table]
+ [reporting].[vw_Dim_Customer]: select [Customer Key],[Customer Type],[Customer Name],[Business Type],[City],[State Province],[Customer Country] from ...
+ [reporting].[vw_Dim_Date]    : select 25 columns ... from [reporting].[vw_Dim_Date] as [$Table]
+ [reporting].[vw_Dim_Product] : 11 columns; [vw_Dim_SalesTerritory] 4 columns; [vw_Dim_SalesChannel] 2 columns.
+(The audit-only columns [Source ...] are not requested. A TOP 1000 variant is the Desktop preview query.)
+Limitation: statements were read after the refresh from the connection's last request; they were not captured live, and Query Diagnostics / "View Native Query" were not run.
+
+=== 8. Refresh duration (PERF-03) - wall clock around the MCP refresh call, includes tool overhead ===
+Full model refresh 1: 4.3 s (2026-12-09T21:29:49Z .. 21:29:53Z)   Full model refresh 2: 2.6 s (21:31:36Z .. 21:31:39Z)
+Several further full refreshes (folding capture attempts) ran without timing. Engine-reported refresh duration was not captured.
+Environment: localhost SQL Server, Windows authentication, no gateway; warm SQL cache after the first run.
+
+=== 9. VertiPaq (PERF-04) - INFO.STORAGETABLECOLUMNS / STORAGETABLECOLUMNSEGMENTS, after refresh 2 ===
+Table | segment+index bytes | dictionary bytes
+Dim_SalesChannel 560 | 18,572 ; Dim_SalesTerritory 1,408 | 3,198,576 ; Dim_Date 220,696 | 2,450,268 ; Dim_Product 29,040 | 10,685,440
+Dim_Customer 410,224 | 7,411,372 ; Fact_Sales 1,301,272 | 736,528 ; *Measures 264 | 17,048
+Total segment bytes 1,963,464 (about 1.9 MiB; column segments and indexes only, NOT total model memory). Dictionary total 24,517,804 is overstated: every string column reports about 1.06 MB
+even with 2-10 distinct values (a fixed floor in this statistic), so string-dictionary bytes are not a usable baseline. Integer/date/currency dictionaries are small.
+Highest cardinality (DistinctStates): Fact Order Key 31,455; Fact Customer Key 19,119; Dim_Customer Key 19,185; Dim_Customer Name 19,099; Fact Order Date 1,124;
+Fact Sales Amount 1,464; Fact Total Product Cost 1,453; Fact Product Key 350; Dim_Customer City 558; Dim_Product Product Code/Product 504; Dim_Date Date 3,652.
+The Dim_Date[Date Key] statistic (91,131) is inconsistent with its 3,652 rows and is not relied on. No optimization performed.

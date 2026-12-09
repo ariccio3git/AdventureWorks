@@ -1,6 +1,6 @@
 # Phase 1 Technical Architecture
 
-**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. No semantic model or report exists yet. The sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
+**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. **Milestone 2 is implemented and gate G2 has passed** (2026-12-09, [validation.md](validation.md) §9.2): the `AdventureWorks Sales` semantic model (core tables, relationships, base measures) is saved as a PBIP project under `powerbi/` (§7.4). No report design exists; the `Executive Overview.Report` folder is an empty shell. The SQL deployment sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
 
 **Where things live**
 
@@ -214,6 +214,25 @@ Hidden metadata: Config_ReportingCutoff · Config_CoverageBoundary · Config_Sou
 | **[Deferred]** | Aggregation tables, incremental refresh, DirectQuery, composite models |
 | Baselines first | SQL, refresh, VertiPaq and DAX performance baselines are recorded before any further optimization ([validation.md](validation.md) §7) |
 
+### 7.4 Implemented core model (Milestone 2, 2026-12-09)
+
+Built with `powerbi-modeling-mcp` against Power BI Desktop 2.160.1233.0 and serialized to TMDL by the same tool; no TMDL was hand-written. Saved in `powerbi/AdventureWorks Sales.SemanticModel/` (compatibility level 1606, the Desktop default, not forced). Validation: [validation.md](validation.md) §9.2.
+
+| Item | Implemented |
+|---|---|
+| Model | Name `AdventureWorks Sales`; Import; auto date/time off; implicit measures discouraged; `Server` and `Database` text parameters (`localhost`, `AdventureWorks_Reporting`) |
+| Queries | Per table: `Sql.Database(Server, Database)`, navigation to the `reporting.vw_*` view, explicit column selection where audit columns are excluded, and type steps. Each folds to one `SELECT` of the listed columns (G2) |
+| Columns | 58 source-backed columns: Fact_Sales 9, Dim_Date 25, Dim_Product 11, Dim_Customer 7, Dim_SalesChannel 2, Dim_SalesTerritory 4. All `Source …` audit columns excluded. Dim_Date keeps `Week End Date` for future weekly reporting |
+| Hidden columns | All Fact_Sales columns, every `… Key`, `Date Key`, and sort-helper numbers (`Month Number`, `Month Year Sort`, `Calendar Quarter Number`, `Fiscal Year/Quarter/Period Number`, `Weekday Number`) |
+| Sorting | Month Name, Month Year, Calendar Quarter, Fiscal Year, Fiscal Quarter, Fiscal Period, Weekday by their number columns; Sales Channel by Sales Channel Key. Product category and territory attributes sort alphabetically (the views have no sort columns; approved) |
+| Hierarchies | Dim_Date: Calendar Hierarchy, Fiscal Hierarchy; Dim_Product: Product Hierarchy; Dim_Customer: Customer Geography Hierarchy; Dim_SalesTerritory: Sales Territory Hierarchy |
+| Date table | `Dim_Date` marked on `Date` (data category Time); `Fact_Sales[Order Date]` is the active relationship |
+| Measures (9, in `*Measures`) | Net Sales, Standard Product Cost, Gross Profit, Gross Margin %, Orders, Units Sold, Active Customers, Active Consumers, Active Resellers; display folders Sales, Profitability, Volume, Customers; each has a description citing [metrics.md](metrics.md) §2 |
+| Active Consumers / Resellers | `CALCULATE([Active Customers], KEEPFILTERS('Dim_Customer'[Customer Type] = "Consumer"))`, and the same with `"Reseller"`. Customer Type describes the purchasing entity; Sales Channel describes the transaction. They correspond one-to-one in the current data but are kept distinct |
+| Not yet built | `Param_` and `Config_` tables, time intelligence, `Calc_Comparison`, comparability logic, trend items, formats from `config.MetricCatalog` |
+| Tooling-imposed objects | One hidden system `RowNumber` column per table, and a hidden `Placeholder` column in `*Measures` (a table needs a column). Neither counts toward the 58 |
+| Report shell | `powerbi/Executive Overview.pbip` and `Executive Overview.Report/` were scaffolded with `powerbi-report-author scaffold` (one empty page, base theme, `byPath` binding to the model). No design, visuals or theme work |
+
 ## 8. Date and reporting configuration
 
 ### 8.1 Distinct date concepts
@@ -361,7 +380,7 @@ Executive Overview is the only report in scope. Each milestone needs its gate to
 | Established coverage boundaries per channel | **[Open]**: values need validation and stakeholder approval | Before milestone 4 |
 | KPIs affected by displaced postings | **[Pending]**: validate each of the six KPIs; criterion for "affected" **[Open]** ([metrics.md](metrics.md) §8) | Before milestone 4 |
 | DAX user-defined functions | **[Pending]** evaluation | Milestone 3 |
-| `*Measures` table name | **[Pending]**: confirm the name is accepted by the modeling tools, TMDL and DAX references (quoted as `'*Measures'`) | Milestone 2 |
+| `*Measures` table name | **Resolved (2026-12-09):** accepted by the modeling tools, DAX (`'*Measures'`), TMDL export (file `%2AMeasures.tmdl`), PBIP reload and Desktop | G2 |
 | Matrix KPI and trend metric: shared or independent selection | **[Open]** wireframe decision | Wireframe approval |
 | Earliest selectable dates for Reseller and Internet Sales | **[Deferred]** | Those report designs |
 | Partial-month R12M boundaries | **[Deferred]** | Internet Sales design |

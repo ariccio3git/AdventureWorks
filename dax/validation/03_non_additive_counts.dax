@@ -1,0 +1,18 @@
+/*
+  03_non_additive_counts.dax   (G2: BASE-03)
+  Distinct counts must not be summed across groups. Compares the sum of per-group values with the overall value.
+  Expected (matches sql/validation/40_model_reconciliation.sql section 2):
+    Orders: sum by month 31455, sum by category 50398, total 31455
+    Active Customers: sum by month 30743, sum by category 33086, total 19119
+  Groups here are all model members (120 months, 5 categories incl. 'Not categorized'); SQL lists only groups with sales
+  (38 months, 4 categories). Empty groups add blank, so the sums agree.
+*/
+EVALUATE
+ROW(
+    "Orders by month", SUMX ( VALUES ( Dim_Date[Month Year Sort] ), [Orders] ),
+    "Orders by category", SUMX ( VALUES ( Dim_Product[Category] ), [Orders] ),
+    "Orders total", [Orders],
+    "Active Customers by month", SUMX ( VALUES ( Dim_Date[Month Year Sort] ), [Active Customers] ),
+    "Active Customers by category", SUMX ( VALUES ( Dim_Product[Category] ), [Active Customers] ),
+    "Active Customers total", [Active Customers]
+)

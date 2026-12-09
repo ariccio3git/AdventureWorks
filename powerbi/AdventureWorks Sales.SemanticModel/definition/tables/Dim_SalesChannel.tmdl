@@ -1,0 +1,32 @@
+/// Sales channel (Internet or Reseller): how the order was placed. One row per channel. Source: reporting.vw_Dim_SalesChannel.
+table Dim_SalesChannel
+	lineageTag: 17e98c32-8bed-4058-888f-8e2fc3296e12
+
+	/// Technical key: 1 = Internet, 2 = Reseller.
+	column 'Sales Channel Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: cdef5c5b-f464-4daa-949a-0af249c29b10
+		summarizeBy: none
+		sourceColumn: Sales Channel Key
+
+	/// How the order was placed: Internet or Reseller. Sorted by Sales Channel Key.
+	column 'Sales Channel'
+		dataType: string
+		lineageTag: 351b226a-e646-42f6-875f-aba598b6c638
+		summarizeBy: none
+		sourceColumn: Sales Channel
+		sortByColumn: 'Sales Channel Key'
+
+	partition Dim_SalesChannel = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "reporting", Item = "vw_Dim_SalesChannel"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"Sales Channel Key", "Sales Channel"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"Sales Channel Key", Int64.Type}, {"Sales Channel", type text}})
+				in
+				    Typed
+
