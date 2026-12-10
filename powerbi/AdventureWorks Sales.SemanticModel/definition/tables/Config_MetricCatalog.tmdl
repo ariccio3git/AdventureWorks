@@ -1,4 +1,4 @@
-/// Metric metadata (config.MetricCatalog). Calc_Comparison transforms only measures whose name appears here with Approval Status = Approved; Variance Unit and Supports Relative Variance drive variance behavior. Comparability sensitivity flags are loaded with Milestone 4.
+/// Metric metadata (config.MetricCatalog). Calc_Comparison transforms only measures whose name appears here with Approval Status = Approved; Variance Unit and Supports Relative Variance drive variance behavior, Favorable Direction drives Variance Direction, and the sensitivity flags decide which warnings are relevant.
 table Config_MetricCatalog
 	isHidden
 	lineageTag: d2624990-4bca-4fe0-8f47-7b3ea53606c0
@@ -59,14 +59,46 @@ table Config_MetricCatalog
 		summarizeBy: none
 		sourceColumn: ApprovalStatus
 
+	/// Increase, Decrease or Neutral; drives Variance Direction.
+	column 'Favorable Direction'
+		dataType: string
+		isHidden
+		lineageTag: 16697d90-626b-4b40-ac62-b8410dc3d462
+		summarizeBy: none
+		sourceColumn: FavorableDirection
+
+	/// True when the metric can be affected by the suspected displaced reseller postings.
+	column 'Is Displaced Posting Affected'
+		dataType: boolean
+		isHidden
+		lineageTag: d6c4e965-f46e-4c29-9b6b-95de82520523
+		summarizeBy: none
+		sourceColumn: IsDisplacedPostingAffected
+
+	/// True when the metric is sensitive to the Internet order composition change. Blank: not determined, no warning.
+	column 'Is Composition Sensitive'
+		dataType: boolean
+		isHidden
+		lineageTag: a8c71be0-bfd5-4b94-b05d-01b4826a6b25
+		summarizeBy: none
+		sourceColumn: IsCompositionSensitive
+
+	/// All, Internet or Reseller: the sales channels that can contribute to the metric. A warning for any other channel is not shown.
+	column 'Metric Channel Scope'
+		dataType: string
+		isHidden
+		lineageTag: fb44317b-7ac5-4109-96b3-bbfd53ba922e
+		summarizeBy: none
+		sourceColumn: MetricChannelScope
+
 	partition Config_MetricCatalog = m
 		mode: import
 		source =
 				let
 				    Source = Sql.Database(Server, Database),
 				    Navigation = Source{[Schema = "config", Item = "MetricCatalog"]}[Data],
-				    Selected = Table.SelectColumns(Navigation, {"MetricCode", "MeasureName", "MetricRole", "VarianceUnit", "SupportsRelativeVariance", "SortOrder", "ApprovalStatus"}),
-				    Typed = Table.TransformColumnTypes(Selected, {{"MetricCode", type text}, {"MeasureName", type text}, {"MetricRole", type text}, {"VarianceUnit", type text}, {"SupportsRelativeVariance", type logical}, {"SortOrder", Int64.Type}, {"ApprovalStatus", type text}})
+				    Selected = Table.SelectColumns(Navigation, {"MetricCode", "MeasureName", "MetricRole", "VarianceUnit", "SupportsRelativeVariance", "SortOrder", "ApprovalStatus", "FavorableDirection", "IsDisplacedPostingAffected", "IsCompositionSensitive", "MetricChannelScope"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"MetricCode", type text}, {"MeasureName", type text}, {"MetricRole", type text}, {"VarianceUnit", type text}, {"SupportsRelativeVariance", type logical}, {"SortOrder", Int64.Type}, {"ApprovalStatus", type text}, {"FavorableDirection", type text}, {"IsDisplacedPostingAffected", type logical}, {"IsCompositionSensitive", type logical}, {"MetricChannelScope", type text}})
 				in
 				    Typed
 

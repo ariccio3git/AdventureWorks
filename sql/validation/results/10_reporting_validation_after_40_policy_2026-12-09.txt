@@ -1,0 +1,49 @@
+TestId|Check|Expected|Actual|Result
+------|-----|--------|------|------
+CFG-01|Active cutoff rows / date|1 / 2013-11-30|1 / 2013-11-30|PASS
+CFG-02a|Executive-selectable dates: count / min / max|12 / 2012-12-31 / 2013-11-30|12 / 2012-12-31 / 2013-11-30|PASS
+CFG-02b|vw_Param_AsOfDate dates after the active cutoff|0|0|PASS
+CFG-02c|Executive-selectable dates that are not month-ends|0|0|PASS
+CFG-03a|Active rules that are not Approved / active coverage rows not Approved / deferred profiles with a date|0|0|PASS
+CFG-03b|Row counts: events / rules (incl. history) / metrics / profiles / coverage rows (placeholders + approved)|5 / 11 / 9 / 3 / 4|5 / 11 / 9 / 3 / 4|PASS
+CFG-03c|Approved and active: displaced posting + two coverage rules|3|3|PASS
+CFG-03d|Displaced-posting events vs approved list (recorded -> suspected month)|2011-03-01>2011-02-01; 2011-05-01>2011-04-01; 2011-07-01>2011-06-01; 2011-08-01>2011-07-01|2011-03-01>2011-02-01; 2011-05-01>2011-04-01; 2011-07-01>2011-06-01; 2011-08-01>2011-07-01|PASS
+CFG-04a|Active coverage boundaries by channel|Internet 2011-01-01..2013-12-31; Reseller 2011-01-01..2013-11-30|Internet 2011-01-01..2013-12-31; Reseller 2011-01-01..2013-11-30|PASS
+CFG-04b|Displaced-posting flags: set to 1 / Active Consumers set to 0 / still NULL|8 / 1 / 0|8 / 1 / 0|PASS
+CFG-05a|Warning-only policy: active rules that suppress|0|0|PASS
+CFG-05b|Active rules / inactive history rows of the former suppression rules|6 / 4|6 / 4|PASS
+DATE-01a|Rows / min / max / duplicates|3652 / 2005-01-01 / 2014-12-31 / 0|3652 / 2005-01-01 / 2014-12-31 / 0|PASS
+DATE-01b|Gaps (days in range minus rows)|0|0|PASS
+DATE-02a|Spot checks 2013-11-30 / 2013-07-01 / 2013-06-30|FY2014 Q2 P05 | FY2014 Q1 P01 | FY2013 Q4 P12|FY2014 Q2 P05 | FY2014 Q1 P01 | FY2013 Q4 P12|PASS
+DATE-02b|Fiscal year / period disagreeing with independent derivation (date + 6 months)|0|0|PASS
+DATE-03a|Week of 2013-11-30: start / weekday number|2013-11-25 / 6|2013-11-25 / 6|PASS
+DATE-03b|Week starts that are not a Monday (anchor 2013-11-25 is a Monday) or weeks not 7 days|0|0|PASS
+DATE-03c|Date Key not yyyymmdd of Date|0|0|PASS
+KEY-01c|vw_Fact_Sales order numbers not SO + 5 digits (incl. NULL)|0|0|PASS
+KEY-02a|Distinct channel-qualified orders (source) vs distinct Order Keys (view)|31455|31455|PASS
+KEY-02b|Order Keys shared by more than one qualified order|0|0|PASS
+KEY-02c|Qualified orders with more than one Order Key (key repeats across lines)|0|0|PASS
+KEY-02d|NULL Order Keys|0|0|PASS
+KEY-02e|Order Key parity violates channel (Internet even, Reseller odd)|0|0|PASS
+KEY-03a|Distinct Customer Keys vs source entity rows|19185|19185|PASS
+KEY-03b|Consumer keys even / reseller keys odd / NULL keys: violations|0|0|PASS
+KEY-03c|Dim_Customer Customer Key reverses to type + source key (mismatches)|0|0|PASS
+KEY-04a|Fact Customer Keys not in vw_Dim_Customer|0|0|PASS
+KEY-04b|Fact Product Keys not in vw_Dim_Product|0|0|PASS
+KEY-04c|Fact Sales Territory Keys not in vw_Dim_SalesTerritory (proves key 11 exclusion is safe)|0|0|PASS
+KEY-04d|Fact Sales Channel Keys not in vw_Dim_SalesChannel|0|0|PASS
+KEY-04e|Fact Order Dates not in vw_Dim_Date|0|0|PASS
+KEY-04f|Duplicate keys on the one side of any relationship|0|0|PASS
+KEY-05|Key fingerprint (compare across deployments/refreshes)|NULL|121253 | 14023312827 | 2317418435 | 642409265|INFO
+KEY-06a|Product keys differing from source (either direction)|0|0|PASS
+KEY-06b|Fact territory / product keys differing from source facts|0|0|PASS
+KEY-06c|Fact Order Date differs from source OrderDate|0|0|PASS
+SRC-01a|Internet rows: source vs vw_Fact_Sales|60398|60398|PASS
+SRC-01b|Reseller rows: source vs vw_Fact_Sales|60855|60855|PASS
+SRC-02a|Internet quantity / sales / cost: source|60398 / 29358677.2207 / 17277793.5757|60398 / 29358677.2207 / 17277793.5757|PASS
+SRC-02b|Reseller quantity / sales / cost: source|214378 / 80450596.9823 / 79980114.3790|214378 / 80450596.9823 / 79980114.3790|PASS
+SRC-03|Duplicate (channel, order, line) in vw_Fact_Sales|0|0|PASS
+SRC-04a|Product rows|606|606|PASS
+SRC-04b|Customer rows (consumers + resellers)|19185|19185|PASS
+SRC-04c|Territory rows (source excluding key 11, documented exclusion)|10|10|PASS
+SRC-04d|Sales channel rows|2|2|PASS

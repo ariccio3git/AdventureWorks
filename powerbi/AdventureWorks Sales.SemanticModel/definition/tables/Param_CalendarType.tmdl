@@ -4,6 +4,7 @@ table Param_CalendarType
 
 	/// Fiscal (July-June, named for the ending year) or Calendar. Single selection; default Fiscal. Changes YTD boundaries only. Rules: metrics.md section 3.
 	column 'Calendar Type'
+		lineageTag: 67a2969e-e82c-4479-b9dd-7f9e59a66861
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Calendar Type]
@@ -12,6 +13,7 @@ table Param_CalendarType
 	/// Sort order for Calendar Type (Fiscal = 1, Calendar = 2).
 	column 'Calendar Type Sort'
 		isHidden
+		lineageTag: 6fd0fbac-19c5-4ad1-aa0a-a7729a7c3a56
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Calendar Type Sort]
@@ -19,6 +21,7 @@ table Param_CalendarType
 	/// True for the default calendar type (Fiscal), used when no calendar type is in filter context.
 	column 'Is Default'
 		isHidden
+		lineageTag: 33d2130d-102e-4a05-901d-e4af37eae21c
 		summarizeBy: none
 		isNameInferred
 		sourceColumn: [Is Default]

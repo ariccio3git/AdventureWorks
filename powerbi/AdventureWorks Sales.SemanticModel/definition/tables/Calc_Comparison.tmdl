@@ -1,6 +1,7 @@
 table Calc_Comparison
+	lineageTag: 225ab756-a802-4efa-aa7b-75dec541aeb6
 
-	/// Current-year versus prior-year comparison for the approved metrics in Config_MetricCatalog (Approval Status = Approved). Other measures (reporting-date helpers, window boundaries, titles, metadata) pass through unchanged. CY and PY replace any Dim_Date filter with the window for the selected reporting period, calendar type and effective As Of Date; all other dimension filters are preserved, and distinct counts and ratios are recalculated over the whole window. G3 implements mathematical comparisons only: the comparability suppression and warning rules (metrics.md section 8) are added in Milestone 4. Rules: metrics.md sections 5 and 7.
+	/// Current-year versus prior-year comparison for the approved metrics in Config_MetricCatalog (Approval Status = Approved). Other measures (reporting-date helpers, window boundaries, titles, metadata) pass through unchanged. CY and PY replace any Dim_Date filter with the window for the selected reporting period, calendar type and effective As Of Date; all other dimension filters are preserved, and distinct counts and ratios are recalculated over the whole window. Variances are shown whenever mathematically valid; comparability conditions are warnings (Comparison Message), never suppression. Rules: metrics.md sections 5, 7 and 8.
 	calculationGroup
 
 		/// Several comparison items, or a filter matching none, are in filter context: approved metrics return blank (never an all-history total); other measures pass through unchanged.
@@ -70,7 +71,7 @@ table Calc_Comparison
 
 			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
 
-		/// Absolute variance CY minus PY, evaluated through the CY and PY items. Blank when CY or PY is blank (no qualifying transactions). For Gross Margin % (Variance Unit = PercentagePoints) the value is the percentage-point difference of the two ratios. Comparability suppression is not applied in G3.
+		/// Absolute variance CY minus PY, evaluated through the CY and PY items. Blank when CY or PY is blank (no qualifying transactions). For Gross Margin % (Variance Unit = PercentagePoints) the value is the percentage-point difference of the two ratios. Always shown when mathematically valid: comparability conditions appear in Comparison Message.
 		calculationItem Var =
 				VAR _eligibleMeasures =
 				    CALCULATETABLE (
@@ -90,7 +91,7 @@ table Calc_Comparison
 
 			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
 
-		/// Relative variance (CY minus PY) divided by PY, only when CY and PY are not blank and PY is greater than zero; blank otherwise (zero or negative PY is not meaningful). Blank for metrics whose Supports Relative Variance is False (Gross Margin %). Comparability suppression is not applied in G3.
+		/// Relative variance (CY minus PY) divided by PY, only when CY and PY are not blank and PY is greater than zero; blank otherwise (zero or negative PY is not meaningful). Blank for metrics whose Supports Relative Variance is False (Gross Margin %). Always shown when mathematically valid: comparability conditions appear in Comparison Message.
 		calculationItem 'Var %' =
 				VAR _measureName = SELECTEDMEASURENAME ()
 				VAR _eligibleMeasures =
@@ -130,9 +131,256 @@ table Calc_Comparison
 					RETURN
 					    IF ( SELECTEDMEASURENAME () IN _eligibleMeasures, "0.0%", SELECTEDMEASUREFORMATSTRING () )
 
+		/// Text for display only: the Var value (percentage points suffixed pp), or N/A when Var is blank because CY or PY has no qualifying transactions. Never replaces the numeric Var. Blank when the window is undefined. Rules: metrics.md section 7.
+		calculationItem 'Var Display' =
+				VAR _measureName = SELECTEDMEASURENAME ()
+				VAR _metric =
+				    CALCULATETABLE (
+				        'Config_MetricCatalog',
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Measure Name] = _measureName,
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        ISEMPTY ( _metric ),
+				        SELECTEDMEASURE (),
+				        IF (
+				            NOT ISBLANK ( [CY Window Start] ),
+				            VAR _format = SELECTEDMEASUREFORMATSTRING ()
+				            VAR _var = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "Var" )
+				            RETURN
+				                SWITCH (
+				                    TRUE (),
+				                    ISBLANK ( _var ), "N/A",
+				                    MAXX ( _metric, 'Config_MetricCatalog'[Variance Unit] ) = "PercentagePoints", FORMAT ( _var * 100, "#,##0.00" ) & " pp",
+				                    FORMAT ( _var, _format )
+				                )
+				        )
+				    )
+
+		/// Text for display only: relative variance; N/A when CY or PY is missing; N/M when PY is zero or negative; blank for metrics without relative variance (Gross Margin %). Rules: metrics.md section 7.
+		calculationItem 'Var % Display' =
+				VAR _measureName = SELECTEDMEASURENAME ()
+				VAR _metric =
+				    CALCULATETABLE (
+				        'Config_MetricCatalog',
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Measure Name] = _measureName,
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        ISEMPTY ( _metric ),
+				        SELECTEDMEASURE (),
+				        IF (
+				            NOT ISBLANK ( [CY Window Start] )
+				                && COUNTROWS ( FILTER ( _metric, 'Config_MetricCatalog'[Supports Relative Variance] ) ) > 0,
+				            VAR _cy = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "CY" )
+				            VAR _py = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "PY" )
+				            RETURN
+				                SWITCH (
+				                    TRUE (),
+				                    ISBLANK ( _cy ) || ISBLANK ( _py ), "N/A",
+				                    _py <= 0, "N/M",
+				                    FORMAT ( DIVIDE ( _cy - _py, _py ), "0.0%" )
+				                )
+				        )
+				    )
+
+		/// 1 favorable, -1 unfavorable, 0 neutral (zero variance, or a metric whose favorable direction is Neutral); blank when Var is blank. For conditional formatting. Rules: metrics.md section 7.
+		calculationItem 'Variance Direction' =
+				VAR _measureName = SELECTEDMEASURENAME ()
+				VAR _metric =
+				    CALCULATETABLE (
+				        'Config_MetricCatalog',
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Measure Name] = _measureName,
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        ISEMPTY ( _metric ),
+				        SELECTEDMEASURE (),
+				        VAR _var = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "Var" )
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _var ),
+				                SIGN ( _var )
+				                    * SWITCH ( MAXX ( _metric, 'Config_MetricCatalog'[Favorable Direction] ), "Increase", 1, "Decrease", -1, 0 )
+				            )
+				    )
+
+			formatStringDefinition =
+					VAR _eligibleMeasures =
+					    CALCULATETABLE (
+					        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+					        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+					        'Config_MetricCatalog'[Approval Status] = "Approved"
+					    )
+					RETURN
+					    IF ( SELECTEDMEASURENAME () IN _eligibleMeasures, "0", SELECTEDMEASUREFORMATSTRING () )
+
+		/// Mathematical status of the comparison: Not available (CY or PY missing), Not meaningful (relative variance with PY zero or negative), otherwise Comparable. Warnings never change it. Blank when the window is undefined. Rules: metrics.md section 7.
+		calculationItem 'Comparison Status' =
+				VAR _measureName = SELECTEDMEASURENAME ()
+				VAR _metric =
+				    CALCULATETABLE (
+				        'Config_MetricCatalog',
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Measure Name] = _measureName,
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        ISEMPTY ( _metric ),
+				        SELECTEDMEASURE (),
+				        IF (
+				            NOT ISBLANK ( [CY Window Start] ),
+				            VAR _supportsRelative = COUNTROWS ( FILTER ( _metric, 'Config_MetricCatalog'[Supports Relative Variance] ) ) > 0
+				            VAR _cy = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "CY" )
+				            VAR _py = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "PY" )
+				            RETURN
+				                SWITCH (
+				                    TRUE (),
+				                    ISBLANK ( _cy ) || ISBLANK ( _py ), "Not available",
+				                    _supportsRelative && _py <= 0, "Not meaningful",
+				                    "Comparable"
+				                )
+				        )
+				    )
+
+		/// Contextual comparability warnings for the metric, one per line in precedence order; blank when none applies. Driven by Config_ComparisonRule, Config_SourceDataEvent, Config_CoverageBoundary, and the metric channel scope and flags in Config_MetricCatalog. A warning needs its channel in the Dim_SalesChannel selection (not row presence) and in the metric's channel scope. Warnings state potential impact only and never change a value. Rules: metrics.md section 8.
+		calculationItem 'Comparison Message' =
+				VAR _measureName = SELECTEDMEASURENAME ()
+				VAR _metric =
+				    CALCULATETABLE (
+				        'Config_MetricCatalog',
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Measure Name] = _measureName,
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        ISEMPTY ( _metric ),
+				        SELECTEDMEASURE (),
+				        VAR _cyStart = [CY Window Start]
+				        VAR _cyEnd = [CY Window End]
+				        VAR _pyStart = [PY Window Start]
+				        VAR _pyEnd = [PY Window End]
+				        VAR _period = [Selected Reporting Period]
+				        VAR _calendar = [Selected Calendar Type]
+				        VAR _channels = VALUES ( 'Dim_SalesChannel'[Sales Channel] )
+				        VAR _metricChannel = MAXX ( _metric, 'Config_MetricCatalog'[Metric Channel Scope] )
+				        VAR _displacedMetric = COUNTROWS ( FILTER ( _metric, 'Config_MetricCatalog'[Is Displaced Posting Affected] ) ) > 0
+				        VAR _compositionMetric = COUNTROWS ( FILTER ( _metric, 'Config_MetricCatalog'[Is Composition Sensitive] ) ) > 0
+				        VAR _rules =
+				            CALCULATETABLE (
+				                'Config_ComparisonRule',
+				                REMOVEFILTERS ( 'Config_ComparisonRule' ),
+				                'Config_ComparisonRule'[Is Active] = TRUE (),
+				                'Config_ComparisonRule'[Approval Status] = "Approved",
+				                'Config_ComparisonRule'[Action] = "Warn"
+				            )
+				        VAR _events =
+				            CALCULATETABLE (
+				                'Config_SourceDataEvent',
+				                REMOVEFILTERS ( 'Config_SourceDataEvent' ),
+				                'Config_SourceDataEvent'[Is Active] = TRUE ()
+				            )
+				        VAR _coverage =
+				            CALCULATETABLE (
+				                'Config_CoverageBoundary',
+				                REMOVEFILTERS ( 'Config_CoverageBoundary' ),
+				                'Config_CoverageBoundary'[Is Active] = TRUE (),
+				                'Config_CoverageBoundary'[Validation Status] = "Approved"
+				            )
+				        VAR _relevant =
+				            FILTER (
+				                _rules,
+				                VAR _channel = 'Config_ComparisonRule'[Channel Scope]
+				                VAR _periodScope = 'Config_ComparisonRule'[Period Scope]
+				                VAR _calendarScope = 'Config_ComparisonRule'[Calendar Type Scope]
+				                VAR _flag = 'Config_ComparisonRule'[Metric Flag]
+				                RETURN
+				                    // The rule's channel must be selected and must be able to contribute to the metric
+				                    _channel IN _channels
+				                        && ( _metricChannel = "All" || _metricChannel = _channel )
+				                        && ( _periodScope = "All" || CONTAINSSTRING ( "," & _periodScope & ",", "," & _period & "," ) )
+				                        && ( _calendarScope = "All" || _calendarScope = _calendar )
+				                        && (
+				                            'Config_ComparisonRule'[Metric Scope] = "All"
+				                                || ( _flag = "IsDisplacedPostingAffected" && _displacedMetric )
+				                                || ( _flag = "IsCompositionSensitive" && _compositionMetric )
+				                        )
+				                        && SWITCH (
+				                            'Config_ComparisonRule'[Test Type],
+				                            "ChannelPeriod", TRUE (),
+				                            "ChannelOnly", TRUE (),
+				                            "DisplacedPosting",
+				                                // Recorded date and suspected month fall on opposite sides of a CY or PY window boundary
+				                                NOT ISEMPTY (
+				                                    FILTER (
+				                                        _events,
+				                                        VAR _recorded = 'Config_SourceDataEvent'[Recorded Date]
+				                                        VAR _suspected = EOMONTH ( 'Config_SourceDataEvent'[Suspected Attributable Month], 0 )
+				                                        RETURN
+				                                            'Config_SourceDataEvent'[Event Type] = "DisplacedPosting"
+				                                                && 'Config_SourceDataEvent'[Sales Channel] = _channel
+				                                                && (
+				                                                    ( _recorded >= _cyStart && _recorded <= _cyEnd ) <> ( _suspected >= _cyStart && _suspected <= _cyEnd )
+				                                                        || ( _recorded >= _pyStart && _recorded <= _pyEnd ) <> ( _suspected >= _pyStart && _suspected <= _pyEnd )
+				                                                )
+				                                    )
+				                                ),
+				                            "Coverage",
+				                                NOT ISEMPTY (
+				                                    FILTER (
+				                                        _coverage,
+				                                        'Config_CoverageBoundary'[Sales Channel] = _channel
+				                                            && (
+				                                                _cyStart < 'Config_CoverageBoundary'[Coverage Start Date]
+				                                                    || _pyStart < 'Config_CoverageBoundary'[Coverage Start Date]
+				                                                    || _cyEnd > 'Config_CoverageBoundary'[Coverage End Date]
+				                                                    || _pyEnd > 'Config_CoverageBoundary'[Coverage End Date]
+				                                            )
+				                                    )
+				                                ),
+				                            "PartialMonthChannel", _cyEnd <> EOMONTH ( _cyEnd, 0 ),
+				                            "Composition",
+				                                // CY reaches the change and PY ends before it
+				                                NOT ISEMPTY (
+				                                    FILTER (
+				                                        _events,
+				                                        'Config_SourceDataEvent'[Event Type] = "CompositionChange"
+				                                            && 'Config_SourceDataEvent'[Sales Channel] = _channel
+				                                            && _cyEnd >= 'Config_SourceDataEvent'[Effective Date]
+				                                            && _pyEnd < 'Config_SourceDataEvent'[Effective Date]
+				                                    )
+				                                ),
+				                            FALSE ()
+				                        )
+				            )
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _cyStart ) && NOT ISEMPTY ( _relevant ),
+				                CONCATENATEX (
+				                    GROUPBY (
+				                        _relevant,
+				                        'Config_ComparisonRule'[Message],
+				                        "@Order", MINX ( CURRENTGROUP (), 'Config_ComparisonRule'[Precedence] )
+				                    ),
+				                    'Config_ComparisonRule'[Message],
+				                    UNICHAR ( 10 ),
+				                    [@Order], ASC
+				                )
+				            )
+				    )
+
 	/// Comparison to apply to approved metrics: CY, PY, Var (CY minus PY; percentage points for Gross Margin %), Var % (relative to positive PY). Rules: metrics.md section 7.
 	column Comparison
 		dataType: string
+		lineageTag: 9482bcff-9795-40eb-8974-2260f15d1d99
 
 	partition Partition_Calc_Comparison = calculationGroup
 

@@ -6,11 +6,13 @@
            raises an error and stops (SET NOEXEC ON) instead of silently ignoring or overwriting it.
            Re-running against an identical deployment inserts nothing and succeeds.
   CONTEXT  AdventureWorks_Reporting. Depends on 10_create_config_tables.sql.
-  NOTE     This is the INITIAL seed. After an approved configuration change (for example a new cutoff,
-           or activating a rule after validation) the live row legitimately differs from this seed;
-           re-running it then reports a conflict by design. Such changes are separate reviewed scripts.
-  SCOPE    Approved policies only. NOT usable: coverage boundaries (NULL, inactive, pending validation),
-           displaced-posting and coverage suppression rules (inactive until validated/approved).
+  NOTE     This is the INITIAL seed. Approved changes are separate reviewed migration scripts, run after
+           it. Rows and columns owned by the migrations (30, 40) are exempt from the conflict check here
+           (those scripts verify them), so the seed stays re-runnable after migration. Other changes
+           (for example a new cutoff) still report a conflict by design.
+  SCOPE    Seeds the ORIGINAL policy: coverage boundaries as pending placeholders, the displaced-posting
+           and coverage rules inactive, and suppression actions. 30 activates the approved boundaries and
+           rules; 40 changes suppression to warnings.
   SOURCE   docs/metrics.md, docs/architecture.md, docs/data-discovery.md section 11.
 */
 USE [AdventureWorks_Reporting];
@@ -70,8 +72,11 @@ SELECT * INTO #Seed_Coverage FROM (VALUES
     ('Reseller', CAST(NULL AS date), CAST(NULL AS date), N'Established coverage boundary not yet validated or approved (docs/metrics.md section 8, Open).', 'PendingValidation', CAST(0 AS bit))
 ) AS v (SalesChannel, CoverageStartDate, CoverageEndDate, Basis, ValidationStatus, IsActive);
 GO
-IF EXISTS (SELECT 1 FROM config.CoverageBoundary t JOIN #Seed_Coverage s ON s.SalesChannel = t.SalesChannel
-           WHERE EXISTS (SELECT s.CoverageStartDate, s.CoverageEndDate, s.Basis, s.ValidationStatus, s.IsActive EXCEPT SELECT t.CoverageStartDate, t.CoverageEndDate, t.Basis, t.ValidationStatus, t.IsActive))
+-- The seeded placeholder must still be present unchanged; later approved rows may sit beside it.
+IF EXISTS (SELECT 1 FROM #Seed_Coverage s
+           WHERE EXISTS (SELECT 1 FROM config.CoverageBoundary t WHERE t.SalesChannel = s.SalesChannel)
+             AND NOT EXISTS (SELECT 1 FROM config.CoverageBoundary t WHERE t.SalesChannel = s.SalesChannel
+                             AND NOT EXISTS (SELECT s.CoverageStartDate, s.CoverageEndDate, s.Basis, s.ValidationStatus, s.IsActive EXCEPT SELECT t.CoverageStartDate, t.CoverageEndDate, t.Basis, t.ValidationStatus, t.IsActive)))
 BEGIN
     RAISERROR(N'CONFLICT: config.CoverageBoundary already holds a different row for a seed channel. Nothing was changed.', 16, 1);
     SET NOEXEC ON;
@@ -125,9 +130,15 @@ SELECT * INTO #Seed_Rule FROM (VALUES
         60, 'Approved', 1, N'Context-sensitive warning: shown only when Reseller is in the effective channel selection (never from row presence, never for Internet-only). Variance is not changed.')
 ) AS v (RuleCode, RuleName, TestType, ChannelScope, PeriodScope, CalendarTypeScope, MetricScope, MetricFlag, Action, Message, Precedence, ApprovalStatus, IsActive, Notes);
 GO
+-- Verified by the migrations instead: approval status, activation and notes of the rules activated by
+-- 30_migrate_comparability_config.sql; action and message of the rules changed by 40_apply_warning_only_policy.sql.
 IF EXISTS (SELECT 1 FROM config.ComparisonRule t JOIN #Seed_Rule s ON s.RuleCode = t.RuleCode
-           WHERE EXISTS (SELECT s.RuleName, s.TestType, s.ChannelScope, s.PeriodScope, s.CalendarTypeScope, s.MetricScope, s.MetricFlag, s.Action, s.Message, s.Precedence, s.ApprovalStatus, s.IsActive, s.Notes
-                         EXCEPT SELECT t.RuleName, t.TestType, t.ChannelScope, t.PeriodScope, t.CalendarTypeScope, t.MetricScope, t.MetricFlag, t.Action, t.Message, t.Precedence, t.ApprovalStatus, t.IsActive, t.Notes))
+           WHERE EXISTS (SELECT s.RuleName, s.TestType, s.ChannelScope, s.PeriodScope, s.CalendarTypeScope, s.MetricScope, s.MetricFlag, s.Precedence
+                         EXCEPT SELECT t.RuleName, t.TestType, t.ChannelScope, t.PeriodScope, t.CalendarTypeScope, t.MetricScope, t.MetricFlag, t.Precedence)
+              OR (s.RuleCode NOT IN ('RESELLER_DAILY_WTD', 'DISPLACED_POSTING', 'OUTSIDE_COVERAGE')
+                  AND EXISTS (SELECT s.Action, s.Message EXCEPT SELECT t.Action, t.Message))
+              OR (s.RuleCode NOT IN ('DISPLACED_POSTING', 'OUTSIDE_COVERAGE')
+                  AND EXISTS (SELECT s.ApprovalStatus, s.IsActive, s.Notes EXCEPT SELECT t.ApprovalStatus, t.IsActive, t.Notes)))
 BEGIN
     RAISERROR(N'CONFLICT: config.ComparisonRule already holds a different row for a seed RuleCode. Nothing was changed.', 16, 1);
     SET NOEXEC ON;

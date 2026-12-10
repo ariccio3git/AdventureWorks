@@ -125,7 +125,7 @@ Technical keys and helper columns are hidden. Measures are organized in display 
 | `reporting.vw_Param_AsOfDate` | View | Selectable day | Dates up to the active cutoff with report date-profile flags |
 | `config.ReportingCutoff` | Table | Cutoff version | Approved cutoff, approval date, rationale, active flag (exactly one active row) |
 | `config.DateSelectionProfile` | Table | Report profile | Selection granularity, earliest selectable date, partial months allowed |
-| `config.CoverageBoundary` | Table | Channel | Established historical coverage start and end, basis and validation status |
+| `config.CoverageBoundary` | Table | Channel boundary version (one active per channel) | Accepted historical coverage start and end, basis and validation status |
 | `config.SourceDataEvent` | Table | Known event | Verified source anomalies and changes, with qualified attributions |
 | `config.ComparisonRule` | Table | Rule | Approved comparability rules, scope, action, message, precedence |
 | `config.MetricCatalog` | Table | Metric | Metric code, measure name, format, favorable direction, variance unit, rule sensitivities |
@@ -229,7 +229,7 @@ Built with `powerbi-modeling-mcp` against Power BI Desktop 2.160.1233.0 and seri
 | Date table | `Dim_Date` marked on `Date` (data category Time); `Fact_Sales[Order Date]` is the active relationship |
 | Measures (9, in `*Measures`) | Net Sales, Standard Product Cost, Gross Profit, Gross Margin %, Orders, Units Sold, Active Customers, Active Consumers, Active Resellers; display folders Sales, Profitability, Volume, Customers; each has a description citing [metrics.md](metrics.md) §2 |
 | Active Consumers / Resellers | `CALCULATE([Active Customers], KEEPFILTERS('Dim_Customer'[Customer Type] = "Consumer"))`, and the same with `"Reseller"`. Customer Type describes the purchasing entity; Sales Channel describes the transaction. They correspond one-to-one in the current data but are kept distinct |
-| Not yet built (at Milestone 2) | `Param_` and `Config_` tables, time intelligence, `Calc_Comparison`: built in Milestone 3 (§7.5). Still open: comparability logic, trend items, `Param_TrendType`, `Param_KPI`, formats from `config.MetricCatalog` |
+| Not yet built (at Milestone 2) | `Param_` and `Config_` tables, time intelligence, `Calc_Comparison`: built in Milestone 3 (§7.5). Comparability logic: Milestone 4 (§10). Still open: trend items, `Param_TrendType`, `Param_KPI`, formats from `config.MetricCatalog` |
 | Tooling-imposed objects | One hidden system `RowNumber` column per table, and a hidden `Placeholder` column in `*Measures` (a table needs a column). Neither counts toward the 58 |
 | Report shell | `powerbi/Executive Overview.pbip` and `Executive Overview.Report/` were scaffolded with `powerbi-report-author scaffold` (one empty page, base theme, `byPath` binding to the model). No design, visuals or theme work |
 
@@ -248,7 +248,7 @@ Built with `powerbi-modeling-mcp` against the open `Executive Overview` project 
 | `Config_MetricCatalog` (hidden) | `config.MetricCatalog`, all rows | *Metric Code*, *Measure Name*, *Metric Role*, *Variance Unit*, *Supports Relative Variance*, *Sort Order*, *Approval Status*. Sensitivity flags, favorable direction and format strings are loaded with the milestone that uses them |
 | `Calc_Comparison` | Calculation group | Comparison: CY, PY, Var, Var % (ordinals 0–3) |
 
-The other `Config_` tables (coverage, events, rules) and `Param_TrendType`, `Param_KPI` are not loaded yet (Milestones 4–5). Future daily-selection reports reuse `Param_AsOfDate` with a new profile flag added to `vw_Param_AsOfDate`.
+Milestone 4 added `Config_ComparisonRule`, `Config_SourceDataEvent` and `Config_CoverageBoundary` (§10) and loaded favorable direction and the sensitivity flags into `Config_MetricCatalog`. `Param_TrendType` and `Param_KPI` are not built yet (Milestone 5). Future daily-selection reports reuse `Param_AsOfDate` with a new profile flag added to `vw_Param_AsOfDate`.
 
 **Measures added to `*Measures` (8)**
 
@@ -290,7 +290,7 @@ Week and fiscal-year boundaries come from the SQL-derived `Dim_Date` attributes;
 - **Matrix totals:** with periods on rows, a grand-total row has no period filter and shows the default (YTD) window; with items on columns, a total column has no item filter and shows the base all-history value. Report visuals turn these totals off (Milestone 5–6).
 - **No precedence** is set; it must be when a second calculation group is added.
 
-**G3 boundary (comparability).** G3 delivers mathematically correct CY, PY, Var and Var % only. The G4 suppression and warning system (metrics.md §8) is not implemented, so reseller Daily and WTD variances, and any variance across a displaced-posting, coverage or composition boundary, are **unguarded validation-only results**, not approved report-ready business comparisons. Recorded CY and PY actuals are never suppressed. Milestone 4 adds the rules as a layer on Var and Var % without changing CY and PY.
+**Comparability (added in Milestone 4).** At G3 these items delivered mathematical comparisons only. Milestone 4 added warnings beside them (§10) without changing CY, PY, Var or Var %.
 
 **DAX user-defined functions (evaluated, not adopted).** The engine in Power BI Desktop 2.160.1233.0 executes query-scoped `DEFINE FUNCTION`, but model-persisted functions require compatibility level 1702 or higher (TOM requirement; not tested with a model write, to avoid any level change), and the model is at 1606 (no functions exist). Raising the level is out of scope without separate approval, and the benefit is small: the window logic is four short helper measures and the eligibility test is one repeated, catalog-driven expression. Decision: hidden helper measures. Revisit only with an approved compatibility-level change.
 
@@ -306,7 +306,7 @@ These are kept separate; none is derived from another.
 |---|---|---|
 | Date dimension coverage | Full source range, 2005-01-01 to 2014-12-31 [V], subject to continuity and uniqueness validation | `Dim_Date` |
 | Recorded transaction coverage | Internet orders 2010-12-29 to 2014-01-28; reseller 2010-12-29 to 2013-11-29 [V] | Source data |
-| Established historical coverage | Per channel, for comparability. **[Pending]** validation and approval; 2011-01-01 is **not** assumed | `config.CoverageBoundary` |
+| Accepted historical coverage | Per channel, for comparability (approved 2026-12-09): Internet 2011-01-01 to 2013-12-31; Reseller 2011-01-01 to 2013-11-30. Not verified completeness | `config.CoverageBoundary` |
 | Approved reporting cutoff | 2013-11-30 | `config.ReportingCutoff` |
 | Selectable date range | Per report date profile, never later than the cutoff | `config.DateSelectionProfile` → `Param_AsOfDate` |
 | Source completeness | Cannot be verified [V] (discovery §11.5); never inferred | — |
@@ -347,15 +347,17 @@ One reusable calculation group. Its items apply only to measures listed in `Conf
 |---|---|
 | CY | Base measure over the CY window of the selected period |
 | PY | Base measure over the aligned PY window |
-| Var | CY − PY (percentage points for Gross Margin %); blank when unavailable or non-comparable |
+| Var | CY − PY (percentage points for Gross Margin %); blank when CY or PY is missing |
 | Var % | (CY − PY) ÷ PY when PY > 0; blank otherwise; not applicable to Gross Margin % |
-| Var Display, Var % Display | Text: formatted value, **N/A** or **N/M**. Display only |
+| Var Display, Var % Display | Text: formatted value, **N/A** or **N/M** (margin variance suffixed `pp`). Display only |
 | Variance Direction | −1, 0, +1 using the metric's favorable direction, for conditional formatting |
-| Trend CY, Trend PY | Values for the selected trend type (full prior-year context for PY) |
+| Comparison Status | Not available, Not meaningful or Comparable |
+| Comparison Message | Applicable warnings (§10); blank when none |
+| Trend CY, Trend PY | Values for the selected trend type (full prior-year context for PY). **Milestone 5** |
 
-Numeric items stay numeric and blank when unavailable. Format strings cannot display text for blank values, so N/A and N/M come only from the display items. Format strings are dynamic, taken from `Config_MetricCatalog`.
+Numeric items stay numeric and blank when unavailable. Format strings cannot display text for blank values, so N/A and N/M come only from the display items. Catalog-driven format strings are Milestone 5.
 
-**Implemented (Milestone 3):** CY, PY, Var, Var % and the multiple-or-empty selection behavior (§7.5), without comparability blanking. Interim formats: CY, PY and Var keep the base measure's format; Var % uses `0.0%`. Catalog-driven format strings (provisional values, §13), display items, Variance Direction and trend items remain Milestones 4–5.
+**Implemented:** CY, PY, Var, Var % and the multiple-or-empty selection behavior (Milestone 3, §7.5); the display, direction, status and message items (Milestone 4, ordinals 4–8). Interim formats: CY, PY and Var keep the base measure's format; Var % uses `0.0%`.
 
 With one calculation group, precedence does not arise now; it must be set explicitly if another calculation group is added.
 
@@ -374,30 +376,34 @@ One centralized definition of CY and PY window start and end for (period, calend
 
 ## 10. Comparability architecture
 
-Business rules are in [metrics.md](metrics.md) §7–§8. Implementation:
+Business rules are in [metrics.md](metrics.md) §7–§8. **Policy: variance transparency** (2026-12-09): comparability conditions produce warnings only. Implemented in Milestone 4; validation in [validation.md](validation.md) §9.5.
 
 | Component | Content |
 |---|---|
-| `config.SourceDataEvent` | Displaced reseller postings (recorded date, **suspected** attributable month, evidence reference, qualified status); internet composition change (2012-12-28, cause unverified) |
-| `config.CoverageBoundary` | Established coverage start and end per channel, basis, validation status |
-| `config.ComparisonRule` | Rule code, test type, channel scope, period scope, calendar-type scope, metric scope, action (suppress variance or warn), message, precedence, approval status. Only approved rules are active |
-| `config.MetricCatalog` | Per metric: measure name, format, favorable direction, variance unit, and sensitivity flags (displaced-posting affected, composition-sensitive) |
-| Reusable DAX tests | Coverage: a CY or PY window extends outside the channel's established coverage. Displaced posting: an event's recorded date and suspected attributable month fall on opposite sides of a window boundary. Daily and WTD reseller: period is Daily or WTD and Reseller is in the effective channel selection. Composition: Internet selected, CY window after and PY window before the change, metric composition-sensitive. Posting concentration: Reseller selected |
-| Outputs | `Comparison Status` (one value) and `Comparison Message` (all applicable messages, de-duplicated), driving compact context-sensitive indicators |
+| `config.SourceDataEvent` → `Config_SourceDataEvent` | Displaced reseller postings (recorded date, **suspected** attributable month, qualified status); internet composition change (2012-12-28, cause unverified) |
+| `config.CoverageBoundary` → `Config_CoverageBoundary` | Accepted coverage start and end per channel; one active approved row per channel |
+| `config.ComparisonRule` → `Config_ComparisonRule` | Rule code, test type, channel scope, period scope, calendar-type scope, metric scope, action, message, precedence, approval status. Only active, approved rules with action `Warn` are evaluated |
+| `config.MetricCatalog` → `Config_MetricCatalog` | Per metric: variance unit, relative-variance support, favorable direction, inherent channel scope (`All`, `Internet`, `Reseller`), and sensitivity flags (can be affected by displaced postings; composition-sensitive) |
+| `Calc_Comparison[Comparison Message]` | The single implementation of every rule test: one warning per line, de-duplicated, in precedence order; blank when none applies |
+| `Calc_Comparison[Comparison Status]` | Mathematical status only: Not available → Not meaningful → Comparable |
 
-**Channel scope:** "Reseller included" is determined from the effective selection on `Dim_SalesChannel`, not from the presence of transaction rows. No channel filter means both channels are included.
+**Rule tests** (a rule applies when its channel is in the effective selection and in the metric's channel scope, its period, calendar and metric scopes match, and its test is true):
 
-**Rule precedence** (one status per cell; warnings never contradict it):
+| Test type | True when |
+|---|---|
+| ChannelPeriod, ChannelOnly | Always (the scopes decide) |
+| DisplacedPosting | For an active event, the recorded date and the end of the suspected month fall on opposite sides of a CY or PY window boundary |
+| Coverage | The CY or PY window starts before, or ends after, the channel's accepted coverage |
+| Composition | The CY window reaches the change date and the PY window ends before it |
+| PartialMonthChannel | The CY window does not end on a month-end (rule inactive) |
 
-1. Calendar alignment is resolved first by the window definitions; it is not a suppression.
-2. **Not comparable:** any active suppression rule applies → Var and Var % blank, displayed N/A.
-3. **Not available:** CY or PY has no qualifying transactions → Var and Var % blank, displayed N/A.
-4. **Not meaningful:** PY zero or negative → Var shown; Var % blank, displayed N/M.
-5. **Comparable.**
+- **Channel scope** comes from the filter on `Dim_SalesChannel`, not from transaction rows or other dimensions (a Customer Type filter is not a channel selection). No filter means both channels.
+- **Metric channel scope** comes from `Config_MetricCatalog[Metric Channel Scope]`: Active Consumers = `Internet`, Active Resellers = `Reseller`, all others `All`. A rule for a channel outside the metric's scope is ignored, whatever is selected. No metric name appears in the DAX.
+- **No recalculation:** warning relevance is decided from windows and metadata. It does not recompute values under a hypothetical attribution, so a displaced-posting warning can appear where a filtered value would be unchanged.
+- **Values are independent of warnings:** the CY, PY, Var and Var % items contain no rule logic.
+- No historical date appears in the DAX: every date comes from the configuration tables.
 
-Warn-only rules (composition change, posting concentration) add messages at any status and never change the numeric result. Recorded CY and PY actuals are always shown.
-
-No historical date appears in any measure: every date comes from the configuration tables.
+**Configuration history.** `30_migrate_comparability_config.sql` approved the coverage boundaries and activated the rules (pending placeholder rows kept, inactive). `40_apply_warning_only_policy.sql` changed the four suppression rules to `Warn` and kept their previous definitions as inactive `_V1` rows. `50_add_metric_channel_scope.sql` added the metric channel scope.
 
 ## 11. Model organization
 
@@ -430,9 +436,9 @@ Executive Overview is the only report in scope. Each milestone needs its gate to
 | 1 | **SQL reporting layer:** create `AdventureWorks_Reporting` and schemas; `config` tables and seed data; `vw_` views; key validation | This architecture | **Separate authorization** to create the database and deploy objects | G1: source vs reporting counts, grain, keys, integrity, date continuity, SQL baselines |
 | 2 | **Core model:** PBIP, Power Query parameters, tables, relationships, base measures, model settings | G1 | Scope approval | G2: model counts, integrity, base-KPI reconciliation to original warehouse tables, folding, refresh and VertiPaq baselines |
 | 3 | **Reporting date and time intelligence:** `Param_` tables, effective date, window logic, `Calc_Comparison` CY, PY, Var, Var %; UDF evaluation | G2 | Scope approval | G3: all KPIs × periods × CY/PY × calendar types; boundaries, leap year, weekday alignment, default and override |
-| 4 | **Comparability:** coverage, events, rules, status, messages, display items | G3; coverage boundaries approved; displaced-posting KPI validation complete | Approval of coverage boundaries and validated rule metadata | G4: every rule, precedence, channel scope, blank versus zero, N/A and N/M |
-| 5 | **Trends, field parameters, formatting, organization:** trend items, `Param_KPI`, dynamic formats, folders, descriptions, best-practice analysis, validation-only thin report (not published) | G4 | Scope approval | G5: trends, field parameter and thin-report compatibility, BPA findings resolved or justified, DAX performance |
-| 6 | **Executive Overview report** | G5 | Wireframe and theme approval | Specification acceptance checks |
+| 4 | **Comparability:** coverage, events, rules, warning messages, status, display items (warning-only policy) | G3; coverage boundaries approved; displaced-posting KPI validation complete | Approval of coverage boundaries and the warning-only policy | G4: every warning, channel scope, unchanged variances, blank versus zero, N/A and N/M |
+| 5 | **Trends, field parameters, formatting, organization:** trend items, `Param_KPI`, dynamic formats, folders, descriptions, best-practice analysis, validation-only thin report (not published) | G4 | Scope approval | G5: trends, field parameter and thin-report compatibility, BPA findings resolved or justified, DAX performance (including optimization of the comparability items, [validation.md](validation.md) §9.5) |
+| 6 | **Executive Overview report**, including on-report presentation of comparability warnings | G5 | Wireframe and theme approval | Specification acceptance checks |
 
 ## 13. Open technical decisions and pending validation
 
@@ -441,9 +447,9 @@ Executive Overview is the only report in scope. Each milestone needs its gate to
 | Order Key encoding | **Resolved:** parity encoding approved; source-side checks passed. View-level KEY-02 pending deployment | G1 |
 | Customer Key parity encoding | **Resolved:** identity and collision checks passed. View-level KEY-03 pending deployment | G1 |
 | `NA` territory member treatment | **Resolved:** excluded; KEY-04c re-verifies after deployment | G1 |
-| **Provisional configuration (approved 2026-12-09, review during DAX development, milestones 3–5)** | `config.MetricCatalog`: all `FormatString` values (no currency symbol); Standard Product Cost favorable direction = Neutral; `IsCompositionSensitive` NULL (undetermined) for Active Consumers, Active Resellers and the metrics outside the approved list; `IsDisplacedPostingAffected` NULL for all. `config.ReportingCutoff`: approved date 2026-12-08 (date the policy was committed). Inactive until validated or approved: coverage boundaries (NULL), `DISPLACED_POSTING`, `OUTSIDE_COVERAGE`, `PARTIAL_MONTH_RESELLER` rules. Active: `RESELLER_DAILY_WTD`, `INTERNET_COMPOSITION`, `RESELLER_POSTING_CONCENTRATION` (warns only when Reseller is in the effective channel selection) | Milestones 3–5 |
-| Established coverage boundaries per channel | **[Open]**: values need validation and stakeholder approval | Before milestone 4 |
-| KPIs affected by displaced postings | **[Pending]**: validate each of the six KPIs; criterion for "affected" **[Open]** ([metrics.md](metrics.md) §8) | Before milestone 4 |
+| **Provisional configuration (approved 2026-12-09, review during DAX development, milestones 3–5)** | `config.MetricCatalog`: all `FormatString` values (no currency symbol); Standard Product Cost favorable direction = Neutral; `IsCompositionSensitive` NULL (undetermined) for Active Consumers, Active Resellers and the metrics outside the approved list; `config.ReportingCutoff`: approved date 2026-12-08 (date the policy was committed). Inactive: `PARTIAL_MONTH_RESELLER` rule (not applicable to the planned reports). All active rules warn and none suppresses: the §10 coverage and displaced-posting rules, `RESELLER_DAILY_WTD`, `INTERNET_COMPOSITION`, `RESELLER_POSTING_CONCENTRATION` (warns only when Reseller is in the effective channel selection) | Milestones 3–5 |
+| Accepted coverage boundaries per channel | **Resolved (2026-12-09):** approved and configured ([metrics.md](metrics.md) §8) | Done |
+| Metrics affected by displaced postings | **Resolved (2026-12-09):** criterion is any genuine change; flags validated and configured ([validation.md](validation.md) §9.4) | Done |
 | DAX user-defined functions | **Resolved (2026-12-09):** not adopted; requires compatibility level 1702+, model stays at 1606; hidden helper measures used (§7.5) | G3 |
 | `*Measures` table name | **Resolved (2026-12-09):** accepted by the modeling tools, DAX (`'*Measures'`), TMDL export (file `%2AMeasures.tmdl`), PBIP reload and Desktop | G2 |
 | Matrix KPI and trend metric: shared or independent selection | **[Open]** wireframe decision | Wireframe approval |
@@ -457,6 +463,6 @@ Executive Overview is the only report in scope. Each milestone needs its gate to
 - **Reseller Gross Profit is negative** in the default period (−17,874 for FY2014 P01–P05) and is reported as calculated.
 - **Currency is unconfirmed** (§11.3).
 - **Completeness cannot be verified** (§11.5).
-- **Daily and WTD variances are suppressed whenever Reseller is included**, which with the default All-channel selection means the Executive Overview shows Daily and WTD variances only when the user selects Internet alone.
-- **Until G4,** `Calc_Comparison` computes every variance unguarded, including reseller Daily and WTD and windows that cross the displaced-posting, coverage or composition boundaries. These are validation-only intermediate results (§7.5), not report-ready comparisons; no report may use Var or Var % before G4 passes.
+- **Daily and WTD variances that include Reseller are shown with a warning.** They compare very few recorded posting dates and can be large or erratic.
+- **Warnings are advisory.** Variances are shown for suspected displaced postings, coverage and composition cases; a report must display `Comparison Message` wherever it shows those variances (Milestone 6).
 - **Sample data:** findings describe a fictional business.

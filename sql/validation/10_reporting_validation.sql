@@ -112,10 +112,20 @@ FROM (
            CONVERT(varchar(40), (SELECT COUNT_BIG(*) FROM reporting.vw_Param_AsOfDate WHERE [Executive Overview Selectable] = 1 AND [As Of Date] <> EOMONTH([As Of Date])))
     UNION ALL SELECT 'CFG-03a', 'Active rules that are not Approved / active coverage rows not Approved / deferred profiles with a date', '0',
            CONVERT(varchar(40), (SELECT COUNT_BIG(*) FROM config.ComparisonRule WHERE IsActive = 1 AND ApprovalStatus <> 'Approved') + (SELECT COUNT_BIG(*) FROM config.CoverageBoundary WHERE IsActive = 1 AND ValidationStatus <> 'Approved') + (SELECT COUNT_BIG(*) FROM config.DateSelectionProfile WHERE ApprovalStatus = 'Deferred' AND EarliestSelectableDate IS NOT NULL))
-    UNION ALL SELECT 'CFG-03b', 'Seed row counts: events / rules / metrics / profiles / coverage placeholders', '5 / 6 / 9 / 3 / 2',
+    UNION ALL SELECT 'CFG-05a', 'Warning-only policy: active rules that suppress', '0',
+           CONVERT(varchar(40), (SELECT COUNT_BIG(*) FROM config.ComparisonRule WHERE IsActive = 1 AND Action <> 'Warn'))
+    UNION ALL SELECT 'CFG-05b', 'Active rules / inactive history rows of the former suppression rules', '6 / 4',
+           (SELECT CONCAT(SUM(CASE WHEN IsActive = 1 THEN 1 ELSE 0 END), ' / ', SUM(CASE WHEN IsActive = 0 AND Action = 'Suppress' AND RuleCode LIKE '%[_]V1' THEN 1 ELSE 0 END)) FROM config.ComparisonRule)
+    UNION ALL SELECT 'CFG-03b', 'Row counts: events / rules (incl. history) / metrics / profiles / coverage rows (placeholders + approved)', '5 / 11 / 9 / 3 / 4',
            (SELECT CONCAT((SELECT COUNT_BIG(*) FROM config.SourceDataEvent), ' / ', (SELECT COUNT_BIG(*) FROM config.ComparisonRule), ' / ', (SELECT COUNT_BIG(*) FROM config.MetricCatalog), ' / ', (SELECT COUNT_BIG(*) FROM config.DateSelectionProfile), ' / ', (SELECT COUNT_BIG(*) FROM config.CoverageBoundary)))
-    UNION ALL SELECT 'CFG-03c', 'Unvalidated metric-specific rules active: displaced posting + coverage (must be 0 until validated)', '0',
-           CONVERT(varchar(40), (SELECT COUNT_BIG(*) FROM config.ComparisonRule WHERE RuleCode IN ('DISPLACED_POSTING', 'OUTSIDE_COVERAGE') AND IsActive = 1))
+    UNION ALL SELECT 'CFG-03c', 'Approved and active: displaced posting + two coverage rules', '3',
+           CONVERT(varchar(40), (SELECT COUNT_BIG(*) FROM config.ComparisonRule WHERE RuleCode IN ('DISPLACED_POSTING', 'OUTSIDE_COVERAGE', 'OUTSIDE_COVERAGE_INTERNET') AND ApprovalStatus = 'Approved' AND IsActive = 1))
+    UNION ALL SELECT 'CFG-04a', 'Active coverage boundaries by channel', 'Internet 2011-01-01..2013-12-31; Reseller 2011-01-01..2013-11-30',
+           CONVERT(varchar(100), (SELECT STRING_AGG(CONCAT(SalesChannel, ' ', CoverageStartDate, '..', CoverageEndDate), '; ') WITHIN GROUP (ORDER BY SalesChannel) FROM config.CoverageBoundary WHERE IsActive = 1))
+    UNION ALL SELECT 'CFG-04b', 'Displaced-posting flags: set to 1 / Active Consumers set to 0 / still NULL', '8 / 1 / 0',
+           (SELECT CONCAT(SUM(CASE WHEN IsDisplacedPostingAffected = 1 THEN 1 ELSE 0 END), ' / ', SUM(CASE WHEN IsDisplacedPostingAffected = 0 AND MetricCode = 'ACTIVE_CONSUMERS' THEN 1 ELSE 0 END), ' / ', SUM(CASE WHEN IsDisplacedPostingAffected IS NULL THEN 1 ELSE 0 END)) FROM config.MetricCatalog)
+    UNION ALL SELECT 'CFG-06', 'Metric channel scope: metrics not scoped to All', 'ACTIVE_CONSUMERS=Internet; ACTIVE_RESELLERS=Reseller',
+           (SELECT STRING_AGG(CONCAT(MetricCode, '=', MetricChannelScope), '; ') WITHIN GROUP (ORDER BY MetricCode) FROM config.MetricCatalog WHERE MetricChannelScope <> 'All')
     UNION ALL SELECT 'CFG-03d', 'Displaced-posting events vs approved list (recorded -> suspected month)', '2011-03-01>2011-02-01; 2011-05-01>2011-04-01; 2011-07-01>2011-06-01; 2011-08-01>2011-07-01',
            (SELECT STRING_AGG(CONCAT(RecordedDate, '>', SuspectedAttributableMonth), '; ') WITHIN GROUP (ORDER BY RecordedDate) FROM config.SourceDataEvent WHERE EventType = 'DisplacedPosting')
 ) AS t

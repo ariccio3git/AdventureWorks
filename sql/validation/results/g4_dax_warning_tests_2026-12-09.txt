@@ -1,0 +1,17 @@
+﻿DAX file run 2026-12-09 17:15:39 | localhost:54181
+=== 13_comparison_warnings.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  CMP-04a | Internet only, Net Sales, YTD: no warning | (blank) | (blank) | PASS
+  CMP-04b | Reseller selected with no Daily rows (As Of 2013-11-30): warnings still shown, values N/A | True|N/A | True|N/A | PASS
+  CMP-04c | Customer Type = Consumer is not a channel selection: message unchanged | True | True | PASS
+  CMP-04d | Category and territory filters do not change the message | True | True | PASS
+  CMP-07a | Default Net Sales message | Reseller sales are recorded on a small number of dates each month. | Reseller sales are recorded on a small number of dates each month. | PASS
+  CMP-07b | Orders, default: composition warning listed before concentration, two lines | 2|True | 2|True | PASS
+  CMP-07c | Warning does not change values: Orders Var and Var % at default | 8749|4.3876629890 | 8749|4.3876629890 | PASS
+  CTX-02i | Non-catalog measure passes through the five new items | 3652|3652|3652|3652|3652 | 3652|3652|3652|3652|3652 | PASS
+  CTX-02j | Window helper passes through Comparison Message | 2013-07-01 | 2013-07-01 | PASS
+  FMT-01a | Reseller Gross Profit, negative PY: Var shown, Var % N/M, status | True|N/M|Not meaningful | True|N/M|Not meaningful | PASS
+  NULL-02 | Two As Of Dates selected: all five new items blank | 5 | 5 | PASS
+  (7439 ms)
+SELF-CHECKS: PASS 11  FAIL 0

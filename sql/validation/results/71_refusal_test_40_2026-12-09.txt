@@ -1,0 +1,34 @@
+Changed database context to 'tempdb'.
+Changed database context to 'tempdb'.
+
+(1 rows affected)
+
+(1 rows affected)
+
+(3 rows affected)
+
+(3 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
+
+(5 rows affected)
+
+(5 rows affected)
+
+(6 rows affected)
+
+(6 rows affected)
+
+(9 rows affected)
+
+(9 rows affected)
+Changed database context to 'tempdb'.
+30_migrate_comparability_config: coverage rows added 2, rules updated 2, rules added 1, metric flags set 9
+Changed database context to 'tempdb'.
+Msg 50011, Level 16, State 1, Server Yoga, Line 25
+CONFLICT: a rule to be changed is missing or in an unexpected state. Nothing was changed.
+ 
+-
+after refused policy change: rules 7, suppress rules 4

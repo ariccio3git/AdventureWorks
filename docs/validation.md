@@ -2,7 +2,7 @@
 
 How the Phase 1 solution is validated, layer by layer, and where results are recorded. Architecture is in [architecture.md](architecture.md); business rules in [metrics.md](metrics.md); source evidence in [data-discovery.md](data-discovery.md).
 
-**Status:** framework approved. **Gate G1 executed 2026-12-09** (§9, §9.1). **Gate G2 executed 2026-12-09** (§9.2): all required tests passed, including reopening the saved PBIP. **Gate G3 executed 2026-12-09** (§9.3): **conditionally passed** (approved 2026-12-09); model-side tests passed; ASOF-03 pending an approved cutoff change; the report-side parts of ASOF-02 and ASOF-04 move to RPT-01. Tests for G4–G5 remain **Planned** until a result is recorded in §9 with evidence.
+**Status:** framework approved. **Gate G1 executed 2026-12-09** (§9, §9.1). **Gate G2 executed 2026-12-09** (§9.2): all required tests passed, including reopening the saved PBIP. **Gate G3 executed 2026-12-09** (§9.3): **conditionally passed** (approved 2026-12-09); model-side tests passed; ASOF-03 pending an approved cutoff change; the report-side parts of ASOF-02 and ASOF-04 move to RPT-01. **Gate G4 executed 2026-12-09** (§9.5) under the warning-only policy: **passed**, including the reopened PBIP. G5 tests remain **Planned** until a result is recorded in §9 with evidence.
 
 ## 1. Principles
 
@@ -43,14 +43,17 @@ How the Phase 1 solution is validated, layer by layer, and where results are rec
 | DATE-03 | Week attributes | Monday = weekday 1; week of 2013-11-30 starts 2013-11-25 |
 | CFG-01 | Exactly one active cutoff row | 2013-11-30 |
 | CFG-02 | `vw_Param_AsOfDate` contains no date after the active cutoff; Executive profile flags month-ends from 2012-12-31 only | 12 selectable dates |
-| CFG-03 | Every rule, event and metric row has an approval or qualification status; inactive rules are ignored | Pass |
+| CFG-03 | Every rule, event and metric row has an approval or qualification status; inactive rules are ignored; no active rule suppresses | Pass |
 
 ### 3.1 SQL script map
 
 | Script | Runs now? | Covers |
 |---|---|---|
 | `sql/validation/01_source_validation.sql` | **Yes** (source only, read-only) | KEY-01; source-side preconditions for KEY-02, KEY-03, KEY-04 (`PRE-*`); NA territory; date dimension; source baselines for SRC-01/02 |
-| `sql/validation/10_reporting_validation.sql` | Executed 2026-12-09 (×2) | SRC-01..04, KEY-01c, KEY-02..06, DATE-01..03, CFG-01..03 (expected values from original warehouse tables) |
+| `sql/validation/10_reporting_validation.sql` | Executed 2026-12-09 (×2, and again after the §9.4 migration) | SRC-01..04, KEY-01c, KEY-02..06, DATE-01..03, CFG-01..04 (expected values from original warehouse tables) |
+| `sql/validation/60_comparability_prerequisites.sql` | Executed 2026-12-09 | Coverage evidence; CMP-02 on the six primary KPIs; boundary test (§9.4) |
+| `sql/validation/61_affected_flag_filter_validation.sql` | Executed 2026-12-09 | Supporting metrics; behavior under category, region and country filters (§9.4) |
+| `sql/validation/70_config_state.sql`, `71_config_deployment_rehearsal.sh` | Executed 2026-12-09 | Canonical configuration dump; fresh-deployment rehearsal in tempdb and refusal tests (§9.4, §9.5) |
 | `sql/validation/20_performance_baseline.sql` | Executed 2026-12-09 (×3) | PERF-01 (PERF-02 actual plans captured via `SET STATISTICS XML`) |
 | `sql/validation/30_kpi_reconciliation.sql` | Executed 2026-12-09 | Independent reconciliation of the six primary KPIs at every channel × calendar-year / fiscal-year cell (satisfies the SQL-layer part of BASE-01; the model-level BASE tests were run for G2, see below) |
 | `sql/validation/40_model_reconciliation.sql` | Executed 2026-12-09 | G2 independent reconciliation: all nine base measures in 8 filter contexts plus empty contexts, and non-additive distinct counts, computed from the original warehouse tables only (not the views). Compared with DAX results in §9.2 |
@@ -85,6 +88,9 @@ Saved, read-only queries. Run each `EVALUATE` block separately against the open 
 | `dax/validation/11_time_intelligence_sweep.dax` | G3 sweep: TI-01, TI-02, TI-08..TI-10, CTX-01, window pass-through (8 context blocks) | `50_time_intelligence_reconciliation.sql` |
 | `dax/validation/12_comparison_context.dax` | G3, self-checking: CTX-02 pass-through, multiple-item selection, Dim_Date filter replacement, non-additive metrics, empty contexts, negative values, Var % safeguards, percentage-point margin variance | Literals from `50_…` results; two-formulation consistency checks |
 | `dax/validation/run_g3_reconciliation.ps1` | Runs file 11 over ADOMD (client shipped with Desktop) and the SQL script, compares every cell, checks weekday alignment, TI-10, R12M shape, ASOF override and pass-through | Usage in the script header (`-Port` of the open Desktop instance) |
+| `dax/validation/13_comparison_warnings.dax` | G4, self-checking: selected and metric channel scope, warning order, pass-through, invalid selection, N/M | Literals from metrics.md §7–§8 |
+| `dax/validation/run_g4_warning_checks.ps1` | G4 grid: warnings against the oracle, and mathematical safeguards, for 18 dates × 2 calendar types × 6 periods × 4 channel selections × 9 metrics | `sql/validation/80_expected_warnings.sql` |
+| `dax/validation/run_dax_files.ps1` | Runs whole DAX files and records every value (regression of 01–03, 10, 12) | — |
 
 The self-checking files read KPI values with `CALCULATE(FORMAT([Measure], …), <filters>)` so the calculation item applies to the KPI itself; a query measure that wraps a KPI is outside `Config_MetricCatalog` and is deliberately not transformed (CTX-02h).
 
@@ -113,16 +119,19 @@ Differences that are expected, not defects: SQL returns no row for an empty cont
 
 ## 6. Comparability, blank and format tests
 
+Revised 2026-12-09 for the warning-only policy ([metrics.md](metrics.md) §8). The earlier suppression tests are superseded.
+
 | ID | Check | Expected |
 |---|---|---|
-| CMP-01 | Displaced-posting test over every selectable month-end, all periods, both calendar types | Affected windows match discovery §11.6 exactly; none at 2013-11-30 |
-| CMP-02 | Each of the six KPIs: PY window value with and without the displaced postings | Determines affected KPIs; result recorded per KPI |
-| CMP-03 | Reseller Daily and WTD: variance suppressed for Reseller-only and combined selections; Internet-only follows normal rules | Pass |
-| CMP-04 | Channel scope uses the channel selection, not row presence | Pass |
-| CMP-05 | Coverage boundaries by channel: suppression only where a window extends outside them | Pass, once boundaries are approved |
-| CMP-06 | Composition warning: Internet included, CY after and PY before 2012-12-28, sensitive metrics only; variance still shown | Pass |
-| CMP-07 | Precedence: one status per cell; multiple warnings de-duplicated and consistent | Pass |
-| NULL-01 | No qualifying transactions → blank actuals; genuine zeros preserved | Pass |
+| CMP-01 | Displaced-posting warning over every selectable month-end, all periods, both calendar types | Appears exactly on the windows in [metrics.md](metrics.md) §8, flagged metrics only; none at 2013-11-30 |
+| CMP-02 | Each metric: PY window value with and without the displaced postings | Determines which metrics can be affected (**done**, §9.4) |
+| CMP-03 | Reseller Daily and WTD: warning for Reseller-only and combined selections, none for Internet only; variance shown | Pass |
+| CMP-04 | Channel scope uses the channel selection (not row presence or other filters) and the metric's inherent channel scope | Pass |
+| CMP-05 | Coverage warning by channel: only where a window extends outside accepted coverage | Pass |
+| CMP-06 | Composition warning: Internet included, CY reaching and PY ending before 2012-12-28, sensitive metrics only | Pass |
+| CMP-07 | Multiple warnings: de-duplicated, in precedence order | Pass |
+| CMP-08 | No rule suppresses: CY, PY, Var, Var % unchanged from G3 in every context | Identical to independent SQL |
+| NULL-01 | No qualifying transactions → blank numbers; status Not available; warnings still shown | Pass |
 | FMT-01 | Var and Var % numeric blank when unavailable; display items show N/A and N/M per [metrics.md](metrics.md) §7 | Pass |
 | FMT-02 | Gross Margin % variance in percentage points; Var % not applicable | Pass |
 | FMT-03 | Zero variance neutral; favorable direction from metric metadata | Pass |
@@ -216,7 +225,7 @@ Actual plans: `vw_Fact_Sales` scans both fact tables (clustered index scan ×2, 
 - **Malformed Order Key error path:** tested on literal values only. The source contains no malformed order number, so the deployed view's error path has not been exercised on real data.
 - **Configuration conflict testing:** the conflict predicate was tested on a temporary copy only. The seed script's `RAISERROR` path was not run against live configuration.
 - **Provisional metric configuration:** `config.MetricCatalog` format strings, Standard Product Cost direction (Neutral) and undetermined sensitivity flags (NULL) are provisional ([architecture.md](architecture.md) §13), as is the cutoff's approval date (2026-12-08, the commit date of the policy).
-- **Historical coverage and anomaly rules:** coverage boundaries are NULL and inactive; the displaced-posting and coverage suppression rules are inactive pending validation (CMP-02, CMP-05) and approval. Only their metadata and activation state were checked (CFG-03a..d), not their behavior.
+- **Historical coverage and anomaly rules** (as of G1; configuration since updated, §9.4): coverage boundaries are NULL and inactive; the displaced-posting and coverage suppression rules are inactive pending validation (CMP-02, CMP-05) and approval. Only their metadata and activation state were checked (CFG-03a..d), not their behavior.
 - **Window-specific reseller warnings:** the Reseller posting-concentration, Daily/WTD suppression and composition rules are seeded and active, but whether they evaluate correctly for a given window, channel selection and metric is untested until DAX exists (CMP-03, CMP-04, CMP-06, CMP-07, G4).
 - **Not a Power BI refresh:** KEY-05 compared two SQL deployments; refresh stability is a G2 test.
 
@@ -310,3 +319,118 @@ Implementation: [architecture.md](architecture.md) §7.5. Evidence in `sql/valid
 - **Performance** is a baseline, not optimized. The KPI-card shape (1.9 s cold) is the main candidate for PERF-05.
 
 **G3 status: CONDITIONALLY PASSED** (approved for commit 2026-12-09) for the model-side required tests, with ASOF-03 **pending** an approved cutoff change and the report-side parts of ASOF-02 and ASOF-04 carried to RPT-01. No exceptions requested. G4 (comparability) may start once its own prerequisites (coverage boundaries, displaced-posting KPI validation) are approved.
+
+### 9.4 Comparability prerequisites and configuration (Milestone 4, 2026-12-09)
+
+Environment: localhost; original warehouse tables read-only; configuration changes in `AdventureWorks_Reporting` only. This is **not** gate G4: no comparability DAX exists.
+
+#### Coverage evidence
+
+| Channel | Recorded transactions | Accepted coverage (approved) | Verified completeness |
+|---|---|---|---|
+| Internet | 2010-12-29 to 2014-01-28 (1,124 order dates) | 2011-01-01 to 2013-12-31 | None possible |
+| Reseller | 2010-12-29 to 2013-11-29 (40 order dates) | 2011-01-01 to 2013-11-30 | None possible |
+
+December 2010 holds three days of Internet orders and one Reseller posting. January 2014 Internet Net Sales are 45,695 against 1,874,360 in December 2013. Reseller February, April and June 2011 are empty inside accepted coverage (displaced postings).
+
+#### CMP-02: affected metrics
+
+Method: PY value as recorded versus with the four postings counted in their suspected months. Affected = any difference beyond rounding (amounts 0.00005, ratios 1e-9, counts exact). 34 windows are crossed by a posting: 11 matrix windows and 23 PY trend points (7 monthly, 4 cumulative calendar, 12 cumulative fiscal). No other window changed.
+
+| Metric | Crossed windows changed, unfiltered | Flag |
+|---|---:|:-:|
+| Net Sales, Gross Profit, Gross Margin %, Orders, Units Sold | 34 of 34 | 1 |
+| Standard Product Cost | 34 of 34 | 1 |
+| Active Customers | 32 of 34 | 1 |
+| Active Resellers | 32 of 34 | 1 |
+| Active Consumers | 0 of 34 (also 0 in every filtered context) | 0 |
+
+Results are the same for the Reseller and combined channel selections in these counts. Recorded minus adjusted PY in the 11 matrix windows:
+
+| Metric | Reseller | Combined |
+|---|---|---|
+| Net Sales | +2.9% to +9.8% | +2.3% to +7.6% |
+| Gross Profit | +22,687 to +88,073 | +0.8% to +2.9% |
+| Gross Margin % (points) | +0.05 to +0.42 | −0.44 to −0.14 |
+| Orders | +3.9% to +9.9% | +1.1% to +2.5% |
+| Units Sold | +1.4% to +5.5% | +1.3% to +5.2% |
+| Active Customers (10 windows) | +0.2% to +0.5% | +0.03% to +0.07% |
+
+**Additional finding:** every cumulative fiscal YTD trend point from July 2011 to June 2012 is affected, beyond the February–August 2011 points recorded at discovery.
+
+#### Filter contexts
+
+Active Customers is unchanged unfiltered in two windows (R12M PY ending 2012-02-29; cumulative calendar YTD PY ending 2011-07-31). It stays unchanged under every region and country filter, but **changes under category filters** (3 of 4 categories and 4 of 4 respectively).
+
+Across all 34 windows and 1,160 filtered contexts with data (channel selection × one category, region or country), flagged metrics were often unchanged: Net Sales 344, Active Customers 664. A static per-window or per-metric exception is therefore not valid across filters. (A query-time test was proposed here; it was superseded by the warning-only policy, §9.5.)
+
+#### Configuration migration
+
+`sql/config/30_migrate_comparability_config.sql`. The reporting cutoff, source events and source databases were not changed.
+
+| Check | Result |
+|---|---|
+| Upgrade of the live deployment | Passed: 2 coverage rows added, 2 rules updated, 1 rule added, 9 flags set |
+| Repeat run (seed and migration) | Passed: 0 changes; state identical |
+| Fresh deployment rehearsal (temp tables in tempdb), migration run twice | Passed: second run 0 changes |
+| Fresh versus upgraded configuration (all tables, excluding identity values and timestamps) | Identical |
+| Unexpected state (one rule's notes altered) | Passed: migration refused; no coverage, rule or flag change |
+| `10_reporting_validation.sql` after migration, with CFG-03b/c updated and CFG-04a/b added | All checks passed (44 PASS, 0 FAIL) |
+
+**Limitations:** the suspected attributable months cannot be proven. The fresh deployment was rehearsed with temp tables, not by creating a new database. The Power BI model was not changed: it does not yet import the sensitivity flags, coverage boundaries, events or rules. Rule behavior is untested until DAX exists.
+
+Evidence in `sql/validation/results/`: `60_comparability_prerequisites_2026-12-09.txt`, `61_affected_flag_filter_validation_2026-12-09.txt`, `config_state_before_30_migration.txt`, `config_state_after_30_run1.txt`, `config_state_after_30_run2.txt`, `30_migration_run1_2026-12-09.txt`, `30_migration_run2_2026-12-09.txt`, `71_fresh_deployment_rehearsal_2026-12-09.txt`, `71_refusal_test_2026-12-09.txt`, `10_reporting_validation_after_30_migration_2026-12-09.txt`.
+
+### 9.5 Gate G4: comparability warnings (2026-12-09)
+
+**Policy change:** the stakeholder replaced variance suppression with variance transparency ([metrics.md](metrics.md) §8). Earlier source investigations (§9.4, discovery §11) remain the evidence for when a warning is relevant.
+
+**Correction before commit (conditional approval):** warnings followed only the channel selection, so with no channel filter reseller warnings appeared on Active Consumers. A warning now also requires its channel to be in the metric's inherent scope (`config.MetricCatalog.MetricChannelScope`: Active Consumers = Internet, Active Resellers = Reseller, others = All).
+
+Environment: localhost; `Executive Overview.pbip`, saved, closed, reopened in Power BI Desktop and fully refreshed before the final model tests; compatibility level 1606; original warehouse tables read-only.
+
+**Changes:** `sql/config/40_apply_warning_only_policy.sql` and `50_add_metric_channel_scope.sql`; model tables `Config_ComparisonRule`, `Config_SourceDataEvent`, `Config_CoverageBoundary`; four columns added to `Config_MetricCatalog`; calculation items `Var Display`, `Var % Display`, `Variance Direction`, `Comparison Status`, `Comparison Message`. The CY, PY, Var and Var % expressions were not changed (descriptions only). The reporting cutoff is unchanged (2013-11-30).
+
+| Test | Result | Evidence (`sql/validation/results/`) |
+|---|---|---|
+| Warning-policy upgrade, repeat run | Passed: 4 rules changed to Warn, 4 history rows; second run 0 changes | `40_policy_run1…`, `run2…`, `config_state_before_40_policy.txt`, `config_state_after_40_run1.txt`, `…run2.txt` |
+| Channel-scope upgrade, repeat run | Passed: column added, 2 metrics scoped; second run 0 changes | `50_scope_run1…`, `run2…`, `config_state_before_50_scope.txt`, `config_state_after_50_run1.txt`, `…run2.txt` |
+| Fresh deployment rehearsal vs upgraded configuration | Identical | `71_fresh_deployment_rehearsal_with_50…` |
+| Unexpected rule or scope state | Refused, nothing changed | `71_refusal_test_40…`, `71_refusal_test_50…` |
+| Reporting validation including CFG-05 (no active suppression) and CFG-06 (metric channel scope) | 47 PASS, 0 FAIL | `10_reporting_validation_after_50_scope…` |
+| CMP-01, CMP-03, CMP-05, CMP-06, inactive rules ignored (CFG-03): warnings against the independent oracle | 7,704 of 7,704 cells match; all six active warnings exercised | `g4_warning_checks_reopened…` |
+| NULL-01, FMT-01..03: safeguards on the same grid | 7,704 of 7,704 (Comparable 5,944; Not available 1,754; Not meaningful 6) | same |
+| CMP-04 (including metric channel scope, CHN-01a..d), CMP-07, pass-through, invalid selection, N/M | 15 of 15 | `g4_dax_warning_tests_reopened…` |
+| CMP-08 and G3 regression: DAX vs independent SQL | 31,008 of 31,008 cells match; window checks 0 failures | `g4_regression_reconciliation_reopened…` |
+| G2 and G3 DAX files (01–03, 10, 12) | 64 of 64 self-checks; output identical line for line to the G3 evidence | `g4_regression_dax_reopened…` |
+| PBIP save, close, reopen, full refresh | Passed: refresh succeeded and the results above reproduce on the reopened model. Desktop's save changed no model content | — |
+
+Files without `_reopened` or `_50` in their names record the earlier run, before the channel-scope correction.
+
+Run notes: after the new source column was added, Desktop's open session kept the old table schema and refresh failed until Desktop was restarted. The first relaunch stalled while loading (no model after an hour) and was ended; the second loaded normally. One reconciliation query (`CAT_MULTI`) took 191 s in the final run; two immediate reruns took 16 s, matching earlier runs.
+
+The sweep file `11_time_intelligence_sweep.dax` now restricts `Calc_Comparison` to its four numeric items; the new items return text and have their own tests. The first run of file 13 had 5 failures because the expected text used `TRUE` where DAX formats `True`; only the expectations were changed.
+
+**Performance baseline** (PERF-05; cold cache, median of 5; recorded, not optimized; measured before the channel-scope correction; `g4_benchmark…`):
+
+| Query (default selections) | 4 numeric items | Comparison Message only | Both |
+|---|---:|---:|---:|
+| Matrix: 6 periods, 1 KPI | 412 ms | 159 ms | 565 ms |
+| Cards: 6 KPIs | 2,269 ms | 787 ms | 3,138 ms |
+
+All nine items for six KPIs take 7,774 ms, because the display, direction and status items each re-evaluate CY and PY. The numeric shapes measured 337 ms and 1,868 ms at G3 (single cold runs); the expressions are unchanged and the cause of the difference was not investigated.
+
+**Accepted limitations:**
+- Warnings are relevance indicators, not proof of distortion. The displaced-posting warning ignores product, territory and customer filters, so it can appear where the filtered value would be unchanged (§9.4).
+- Channel relevance comes from the Sales Channel selection and the metric's inherent scope. A Customer Type filter does not count as a channel selection, so a general metric filtered to Consumers still shows reseller warnings.
+- Composition sensitivity is undetermined (blank) for Active Consumers, Active Resellers and Standard Product Cost, so they receive no composition warning.
+- The coverage warning cannot occur at any Executive Overview date under the current cutoff; it was tested with earlier dates. The coverage end side cannot be reached at all while the cutoff caps every window.
+- The partial-month rule is inactive; only its being ignored is tested.
+- No context has a PY of exactly zero, so that branch is verified by review only.
+- Trend-point warnings are not built (Milestone 5).
+
+**Carried forward:**
+- **Report development (Milestone 6):** presenting `Comparison Message` on the report. Until then the model supplies warnings that no visual shows.
+- **G5:** performance optimization, starting with the repeated CY and PY evaluation in the display, direction and status items.
+
+**G4 status: PASSED** (2026-12-09). All required model-side acceptance tests pass on the reopened and refreshed project; The channel-warning correction required by the conditional approval is complete. No exceptions requested.

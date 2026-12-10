@@ -1,0 +1,60 @@
+// 13_comparison_warnings.dax   (G4: edge cases not in the run_g4_warning_checks.ps1 grid)
+// Read-only, self-checking. Defaults unless stated: As Of Date = cutoff 2013-11-30, Fiscal, YTD, no channel filter.
+DEFINE
+    MEASURE '*Measures'[_Unrelated] = COUNTROWS ( 'Dim_Date' )
+    VAR _internet = TREATAS ( { "Internet" }, 'Dim_SalesChannel'[Sales Channel] )
+    VAR _reseller = TREATAS ( { "Reseller" }, 'Dim_SalesChannel'[Sales Channel] )
+    VAR _newItems = { "Var Display", "Var % Display", "Variance Direction", "Comparison Status", "Comparison Message" }
+    VAR _default = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+    VAR _concentration = "Reseller sales are recorded on a small number of dates each month."
+    VAR _grid = CROSSJOIN ( SELECTCOLUMNS ( { DATE ( 2011, 3, 31 ), DATE ( 2011, 12, 31 ), DATE ( 2013, 11, 30 ) }, "@d", [Value] ), VALUES ( 'Param_ReportingPeriod'[Reporting Period] ) )
+    VAR _tests =
+        UNION (
+            ROW ( "Test", "CHN-01a", "Check", "Active Consumers, 3 dates x 6 periods, no channel filter: no reseller warning; Internet warnings still apply", "Expected", "0|True", "Actual",
+                VAR t = ADDCOLUMNS ( _grid, "@m", VAR d = [@d] RETURN CALCULATE ( CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Comparison Message" ), TREATAS ( { d }, 'Param_AsOfDate'[As Of Date] ) ) )
+                RETURN FORMAT ( COUNTROWS ( FILTER ( t, CONTAINSSTRING ( [@m], "reseller" ) ) ) + 0, "0" ) & "|" & FORMAT ( COUNTROWS ( FILTER ( t, CONTAINSSTRING ( [@m], "internet" ) ) ) > 0, "TRUE/FALSE" ) ),
+            ROW ( "Test", "CHN-01b", "Check", "Active Resellers, same grid: no Internet warning; reseller warnings still apply", "Expected", "0|True", "Actual",
+                VAR t = ADDCOLUMNS ( _grid, "@m", VAR d = [@d] RETURN CALCULATE ( CALCULATE ( [Active Resellers], 'Calc_Comparison'[Comparison] = "Comparison Message" ), TREATAS ( { d }, 'Param_AsOfDate'[As Of Date] ) ) )
+                RETURN FORMAT ( COUNTROWS ( FILTER ( t, CONTAINSSTRING ( [@m], "internet" ) ) ) + 0, "0" ) & "|" & FORMAT ( COUNTROWS ( FILTER ( t, CONTAINSSTRING ( [@m], "reseller" ) ) ) > 0, "TRUE/FALSE" ) ),
+            ROW ( "Test", "CHN-01c", "Check", "Active Consumers with only Reseller selected, Daily: no warning", "Expected", "(blank)", "Actual",
+                VAR m = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Comparison Message", _reseller, 'Param_ReportingPeriod'[Reporting Period] = "Daily" )
+                RETURN IF ( ISBLANK ( m ), "(blank)", m ) ),
+            ROW ( "Test", "CHN-01d", "Check", "Active Resellers with only Internet selected, As Of 2011-03-31: no warning", "Expected", "(blank)", "Actual",
+                VAR m = CALCULATE ( [Active Resellers], 'Calc_Comparison'[Comparison] = "Comparison Message", _internet, TREATAS ( { DATE ( 2011, 3, 31 ) }, 'Param_AsOfDate'[As Of Date] ) )
+                RETURN IF ( ISBLANK ( m ), "(blank)", m ) ),
+            ROW ( "Test", "CMP-04a", "Check", "Internet only, Net Sales, YTD: no warning", "Expected", "(blank)", "Actual",
+                VAR m = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Comparison Message", _internet )
+                RETURN IF ( ISBLANK ( m ), "(blank)", m ) ),
+            ROW ( "Test", "CMP-04b", "Check", "Reseller selected with no Daily rows (As Of 2013-11-30): warnings still shown, values N/A", "Expected", "True|N/A", "Actual",
+                CALCULATE (
+                    FORMAT ( CONTAINSSTRING ( CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Comparison Message" ), "one or two dates" ), "TRUE/FALSE" )
+                        & "|" & CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Var Display" ),
+                    _reseller, 'Param_ReportingPeriod'[Reporting Period] = "Daily" ) ),
+            ROW ( "Test", "CMP-04c", "Check", "Customer Type = Consumer is not a channel selection: message unchanged", "Expected", "True", "Actual",
+                FORMAT ( CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Comparison Message", 'Dim_Customer'[Customer Type] = "Consumer" ) = _default, "TRUE/FALSE" ) ),
+            ROW ( "Test", "CMP-04d", "Check", "Category and territory filters do not change the message", "Expected", "True", "Actual",
+                FORMAT ( CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Comparison Message", 'Dim_Product'[Category] = "Bikes", 'Dim_SalesTerritory'[Sales Territory Country] = "Canada" ) = _default, "TRUE/FALSE" ) ),
+            ROW ( "Test", "CMP-07a", "Check", "Default Net Sales message", "Expected", _concentration, "Actual", _default ),
+            ROW ( "Test", "CMP-07b", "Check", "Orders, default: composition warning listed before concentration, two lines", "Expected", "2|True", "Actual",
+                VAR m = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+                RETURN FORMAT ( LEN ( m ) - LEN ( SUBSTITUTE ( m, UNICHAR ( 10 ), "" ) ) + 1, "0" )
+                    & "|" & FORMAT ( SEARCH ( "composition changed", m ) < SEARCH ( "small number of dates", m ), "TRUE/FALSE" ) ),
+            ROW ( "Test", "CMP-07c", "Check", "Warning does not change values: Orders Var and Var % at default", "Expected", "8749|4.3876629890", "Actual",
+                FORMAT ( CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Var" ), "0" ) & "|" & FORMAT ( CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Var %" ), "0.0000000000" ) ),
+            ROW ( "Test", "CTX-02i", "Check", "Non-catalog measure passes through the five new items", "Expected", "3652|3652|3652|3652|3652", "Actual",
+                CONCATENATEX ( _newItems, CALCULATE ( FORMAT ( [_Unrelated], "0" ), TREATAS ( { [Value] }, 'Calc_Comparison'[Comparison] ) ), "|" ) ),
+            ROW ( "Test", "CTX-02j", "Check", "Window helper passes through Comparison Message", "Expected", "2013-07-01", "Actual",
+                CALCULATE ( FORMAT ( [CY Window Start], "yyyy-mm-dd" ), 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+            ROW ( "Test", "NULL-02", "Check", "Two As Of Dates selected: all five new items blank", "Expected", "5", "Actual",
+                FORMAT ( COUNTROWS ( FILTER ( _newItems,
+                    ISBLANK ( CALCULATE ( [Net Sales], TREATAS ( { [Value] }, 'Calc_Comparison'[Comparison] ), TREATAS ( { DATE ( 2013, 10, 31 ), DATE ( 2013, 11, 30 ) }, 'Param_AsOfDate'[As Of Date] ) ) ) ) ), "0" ) ),
+            ROW ( "Test", "FMT-01a", "Check", "Reseller Gross Profit, negative PY: Var shown, Var % N/M, status", "Expected", "True|N/M|Not meaningful", "Actual",
+                CALCULATE (
+                    FORMAT ( NOT ISBLANK ( CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Var" ) ), "TRUE/FALSE" )
+                        & "|" & CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Var % Display" )
+                        & "|" & CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Comparison Status" ),
+                    TREATAS ( { DATE ( 2013, 1, 31 ) }, 'Param_AsOfDate'[As Of Date] ), _reseller ) )
+        )
+EVALUATE
+ADDCOLUMNS ( _tests, "Result", IF ( EXACT ( [Expected], [Actual] ), "PASS", "FAIL" ) )
+ORDER BY [Test]

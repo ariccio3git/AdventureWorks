@@ -1,0 +1,34 @@
+Changed database context to 'tempdb'.
+Changed database context to 'tempdb'.
+
+(1 rows affected)
+
+(1 rows affected)
+
+(3 rows affected)
+
+(3 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
+
+(5 rows affected)
+
+(5 rows affected)
+
+(6 rows affected)
+
+(6 rows affected)
+
+(9 rows affected)
+
+(9 rows affected)
+
+(1 rows affected)
+Changed database context to 'tempdb'.
+Msg 50002, Level 16, State 1, Server Yoga, Line 36
+CONFLICT: DISPLACED_POSTING or OUTSIDE_COVERAGE is missing or in an unexpected state. Nothing was changed.
+ 
+-
+after refused migration: coverage rows 2, active coverage 0, rules 6, flags set 0

@@ -11,6 +11,9 @@
 :r sql/deployment/02_create_schemas.sql
 :r sql/config/10_create_config_tables.sql
 :r sql/config/20_seed_config_data.sql
+:r sql/config/30_migrate_comparability_config.sql
+:r sql/config/40_apply_warning_only_policy.sql
+:r sql/config/50_add_metric_channel_scope.sql
 :r sql/reporting/vw_Dim_Date.sql
 :r sql/reporting/vw_Dim_Product.sql
 :r sql/reporting/vw_Dim_SalesChannel.sql

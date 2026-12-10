@@ -81,10 +81,10 @@ Chart selections **cross-filter** by default. Channel, territory and category se
 ## 7. Warnings and formatting
 
 - Recorded CY and PY actuals are shown for every period; blank means no recorded transactions.
-- Apply the warnings and variance blanking in [metrics.md](../metrics.md) §8 **contextually**, only where and when they apply, not on every visual.
+- Show every mathematically valid variance. Display the warnings in [metrics.md](../metrics.md) §8 **contextually** (`Comparison Message`), only where and when they apply, not on every visual.
 - Use compact, context-sensitive warning indicators; because most selectable PY comparisons cross the internet composition change, show one compact indicator per affected metric.
 - Unavailable variances display **N/A** and relative variances with zero or negative PY display **N/M**; the underlying numbers stay blank.
-- With the default All-channel selection, Daily and WTD variances show N/A because Reseller is included ([metrics.md](../metrics.md) §8).
+- With the default All-channel selection, Daily and WTD variances are shown with a warning because Reseller is included ([metrics.md](../metrics.md) §8).
 - Conditional formatting shows favorable, unfavorable and neutral performance.
 - Negative Gross Profit is shown as calculated.
 - Profit measures are labeled standard-cost based.
@@ -110,6 +110,6 @@ Run as part of the validation framework in [validation.md](../validation.md).
 - Every KPI and period reconciles to independent SQL for CY and PY.
 - Defaults, reset, date limits and the §6 interactions work as specified.
 - Only month-ends are selectable, and prior-year month-end alignment is correct, including 2013-02-28.
-- Variances are blank only in affected contexts; unaffected channel contexts still show them.
+- Variances are blank only for mathematical reasons (N/A, N/M); warnings appear only in applicable contexts, and unaffected channels receive none.
 - Cumulative distinct counts match SQL distinct counts over the same range.
 - Each variance case and comparability condition is exercised.

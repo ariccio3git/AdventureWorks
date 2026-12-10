@@ -1,0 +1,75 @@
+/// Known source data events (config.SourceDataEvent). Attributions are suspected, not established; recorded transaction dates are never changed.
+table Config_SourceDataEvent
+	isHidden
+	lineageTag: d7696a80-af37-4eea-a1fc-91fb8132b1b7
+
+	/// Stable event code.
+	column 'Event Code'
+		dataType: string
+		isHidden
+		lineageTag: 3b6f7f1d-7771-4090-a5a7-f77b2c2acdea
+		summarizeBy: none
+		sourceColumn: EventCode
+
+	/// DisplacedPosting or CompositionChange.
+	column 'Event Type'
+		dataType: string
+		isHidden
+		lineageTag: eec46a8f-fc38-4b1d-904d-4987da908792
+		summarizeBy: none
+		sourceColumn: EventType
+
+	/// Channel the event applies to.
+	column 'Sales Channel'
+		dataType: string
+		isHidden
+		lineageTag: dddae33e-09ec-4c1f-ac91-c73128253bb2
+		summarizeBy: none
+		sourceColumn: SalesChannel
+
+	/// Displaced posting: date the transactions are recorded.
+	column 'Recorded Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 4eb10736-188f-43af-ba8d-007d52d323f4
+		summarizeBy: none
+		sourceColumn: RecordedDate
+
+	/// Displaced posting: first day of the suspected month. Unverified.
+	column 'Suspected Attributable Month'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: 95357473-d13d-4591-ae45-e4a3d46ac194
+		summarizeBy: none
+		sourceColumn: SuspectedAttributableMonth
+
+	/// Composition change: first date of the changed pattern.
+	column 'Effective Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: c30242ca-7a73-4f2d-b380-0262456ac68b
+		summarizeBy: none
+		sourceColumn: EffectiveDate
+
+	/// Only active events are evaluated.
+	column 'Is Active'
+		dataType: boolean
+		isHidden
+		lineageTag: c97b425c-e1c0-4d2f-8a2c-bfa4a3550d05
+		summarizeBy: none
+		sourceColumn: IsActive
+
+	partition Config_SourceDataEvent = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "config", Item = "SourceDataEvent"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"EventCode", "EventType", "SalesChannel", "RecordedDate", "SuspectedAttributableMonth", "EffectiveDate", "IsActive"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"EventCode", type text}, {"EventType", type text}, {"SalesChannel", type text}, {"RecordedDate", type date}, {"SuspectedAttributableMonth", type date}, {"EffectiveDate", type date}, {"IsActive", type logical}})
+				in
+				    Typed
+

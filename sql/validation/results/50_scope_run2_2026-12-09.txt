@@ -1,0 +1,2 @@
+Changed database context to 'AdventureWorks_Reporting'.
+50_add_metric_channel_scope: column added 0, metrics scoped 0

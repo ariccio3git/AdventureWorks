@@ -1,0 +1,31 @@
+== sql/config/10_create_config_tables.sql
+Changed database context to 'AdventureWorks_Reporting'.
+== sql/config/20_seed_config_data.sql
+Changed database context to 'AdventureWorks_Reporting'.
+
+(1 rows affected)
+
+(0 rows affected)
+
+(3 rows affected)
+
+(0 rows affected)
+
+(2 rows affected)
+
+(0 rows affected)
+
+(5 rows affected)
+
+(0 rows affected)
+
+(6 rows affected)
+
+(0 rows affected)
+
+(9 rows affected)
+
+(0 rows affected)
+== sql/config/30_migrate_comparability_config.sql
+Changed database context to 'AdventureWorks_Reporting'.
+30_migrate_comparability_config: coverage rows added 0, rules updated 0, rules added 0, metric flags set 0

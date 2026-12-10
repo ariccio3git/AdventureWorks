@@ -26,6 +26,9 @@ ref table Config_MetricCatalog
 ref table Param_ReportingPeriod
 ref table Param_CalendarType
 ref table Calc_Comparison
+ref table Config_ComparisonRule
+ref table Config_SourceDataEvent
+ref table Config_CoverageBoundary
 
 ref cultureInfo en-US
 

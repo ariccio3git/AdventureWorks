@@ -1,0 +1,34 @@
+Changed database context to 'tempdb'.
+Changed database context to 'tempdb'.
+
+(1 rows affected)
+
+(1 rows affected)
+
+(3 rows affected)
+
+(3 rows affected)
+
+(2 rows affected)
+
+(2 rows affected)
+
+(5 rows affected)
+
+(5 rows affected)
+
+(6 rows affected)
+
+(6 rows affected)
+
+(9 rows affected)
+
+(9 rows affected)
+Changed database context to 'tempdb'.
+50_add_metric_channel_scope: column added 1, metrics scoped 2
+Changed database context to 'tempdb'.
+Msg 50022, Level 16, State 1, Server Yoga, Line 6
+CONFLICT: a metric has an unexpected channel scope. Nothing was changed.
+ 
+-
+after refused scope change: Active Consumers All, Net Sales Internet

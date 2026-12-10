@@ -2,7 +2,7 @@
 
 Reusable definitions and calculation rules for every report on this project. Report behavior is in `docs/specs/`; evidence is in [data-discovery.md](data-discovery.md).
 
-Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approval) or **Open** (undecided). Definitions remain **subject to source validation**. Implementation status (2026-12-09): the §2 metrics (Milestone 2) and the §4 effective date, §5 periods and prior-year alignment and §7 variance arithmetic (Milestone 3) are implemented and reconciled to the original warehouse tables; §6 trends and the §7–§8 display, favorable-direction and comparability rules are not yet implemented. Implementation details are in [architecture.md](architecture.md) §7.4–§7.5, results in [validation.md](validation.md). No business definition here was changed by the implementation.
+Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approval) or **Open** (undecided). Definitions remain **subject to source validation**. Implementation status (2026-12-09): the §2 metrics (Milestone 2) and the §4 effective date, §5 periods and prior-year alignment and §7 variance arithmetic (Milestone 3) are implemented and reconciled to the original warehouse tables; the §7 display and favorable-direction rules and the §8 warnings (Milestone 4) are implemented and validated; §6 trends are not yet implemented. Implementation details are in [architecture.md](architecture.md) §7.4–§7.5, results in [validation.md](validation.md). No business definition here was changed by the implementation.
 
 ## 1. Sources
 
@@ -127,10 +127,9 @@ Fiscal and calendar quarters share boundaries, so Calendar Type does not change 
 | Valid CY and PY, PY > 0 | CY − PY | (CY − PY) ÷ PY |
 | PY zero or negative | CY − PY | Blank; displayed **N/M** |
 | CY or PY missing (no qualifying transactions) | Blank; displayed **N/A** | Blank; displayed **N/A** |
-| Known non-comparable window (§8) | Blank; displayed **N/A**; CY and PY still shown | Blank; displayed **N/A** |
 | **Gross Margin %** | Difference in **percentage points** | Not applicable |
 
-- Absolute variance requires valid comparable periods.
+- Every mathematically valid variance is shown. Comparability conditions add warnings (§8) and never blank or change a value.
 - Unavailable numeric results remain **blank**. Separate display logic shows N/A and N/M; numbers are never replaced with text or zero.
 - A calculated zero from recorded transactions is a value, not missing data. Return blank when no qualifying transactions exist.
 - **Exactly zero is neutral.** Otherwise, favorable or unfavorable follows each metric's business meaning. For the six primary KPIs, an increase is favorable.
@@ -138,32 +137,54 @@ Fiscal and calendar quarters share boundaries, so Calendar Type does not change 
 
 ## 8. Comparability
 
+**Policy: variance transparency** (stakeholder-approved 2026-12-09). It supersedes the earlier suppression requirements and the proposed query-time test of whether a value would change.
+
 **Principles**
-- Show valid recorded CY and PY actuals for all six periods. Never suppress an actual solely because its comparison may mislead; safeguards act on variances.
-- Safeguards are centralized in the shared semantic model.
+- Show every mathematically valid recorded variance. Comparability conditions add a contextual warning; they never blank or change CY, PY, Var or Var %.
+- The only blanks are the mathematical safeguards in §7.
+- Warnings are centralized in the shared semantic model and driven by configuration.
 - Preserve every recorded transaction date. Do not correct the suspected 2011 reseller postings without verified source evidence.
-- Resolve calendar causes first, using the alignment rules in §5. Only then consider suppression.
-- Evaluate comparability by **channel, metric, reporting period and effective date**. Do not suppress unaffected comparisons.
-- For a known non-comparable window: keep the recorded CY and PY values, blank the absolute and relative variances (including percentage points), and show a contextual warning.
+- Resolve calendar causes first, using the alignment rules in §5.
+- A warning states **potential** impact. It must not claim that a value is distorted when the evidence shows only that it may be.
+- Show a warning only where it is relevant to the channel selection, metric, reporting period and effective date.
 
-Evidence: [data-discovery.md](data-discovery.md) §11.
+Evidence: [data-discovery.md](data-discovery.md) §11 and [validation.md](validation.md) §9.4.
 
-| Condition | Applies when | Warning | Variance |
-|---|---|:-:|---|
-| Reseller Daily and WTD | Period is Daily or WTD and Reseller is included (Reseller only, or Internet and Reseller combined) | ✓ | **Suppressed** |
-| Displaced 2011 reseller postings | Reseller included, and a suspected displaced posting's recorded date and suspected attributable month fall on opposite sides of a CY or PY window boundary. Evidence: fiscal YTD at 2012-12-31 to 2013-06-30; R12M at 2013-02-28, 04-30, 06-30 and 07-31; PY trend points February–August 2011 (discovery §11.6). Applies only to KPIs validated as affected | ✓ | **Suppressed** for affected KPIs |
-| Outside established historical coverage | A CY or PY window extends outside the channel's established coverage boundaries | ✓ | **Suppressed** |
-| Partial-month reseller reporting | Reseller data in a partial month. None of the three reports in §4 allows this; it applies if a later report does | ✓ | Shown |
-| Internet order composition change (from 2012-12-28) | Internet included, CY window after the change and PY window before it. Orders, Units Sold, Active Customers and applicable supporting ratio metrics (such as Average Order Value, Units per Order and Average Selling Price, once approved) | ✓ | Shown |
-| Reseller posting concentration | Reseller included | ✓ | Shown |
+| Warning | Applies when | Metrics |
+|---|---|---|
+| Reseller Daily and WTD | Period is Daily or WTD and Reseller is included (Reseller only, or combined) | All |
+| Suspected displaced reseller postings | Reseller included, and a posting's recorded date and suspected attributable month fall on opposite sides of a CY or PY window boundary | Those that can be affected: the six primary KPIs, Standard Product Cost and Active Resellers |
+| Outside accepted historical coverage | A CY or PY window extends outside an included channel's accepted coverage | All |
+| Partial-month reseller reporting | Reseller data in a partial month. Inactive: none of the three reports in §4 allows this | All |
+| Internet order composition change (from 2012-12-28) | Internet included, CY window reaching the change and PY window ending before it | Orders, Units Sold, Active Customers, and supporting ratio metrics once approved |
+| Reseller posting concentration | Reseller included | All |
 
-- **Channel scope** is the effective channel selection, not the presence of transaction rows. No channel filter includes both channels. An Internet-only selection is unaffected by the reseller conditions and follows normal safeguards.
-- **Displaced postings:** the suspected attributable months are stored as **qualified metadata**, not established source facts. Original transaction dates are preserved. Each of the six primary KPIs is validated separately; do not assume every KPI is materially distorted.
-- **Historical coverage:** boundaries are validated **by channel**. 2011-01-01 is not assumed to begin complete coverage. A known coverage boundary is distinct from source completeness, which cannot be verified. Recorded partial-window actuals are preserved.
-- **Composition change:** warnings do not imply an operational cause, which is not established. Use compact, context-sensitive indicators.
-- **Precedence:** each comparison has one status: Not comparable (N/A), then Not available (N/A), then Not meaningful (N/M), then Comparable. Warning-only conditions add messages and never change the result. Implementation: [architecture.md](architecture.md) §10.
-- Rules, events, coverage boundaries and metric sensitivities are maintained centrally as configuration, never written into individual measures.
+- **Channel scope** is the effective channel selection, not the presence of transaction rows. No channel filter includes both channels. An Internet-only selection receives no reseller warnings.
+- **Metric channel scope:** a channel's warning is shown only if that channel can also contribute to the metric. Active Consumers is Internet only, so it never receives reseller warnings; Active Resellers is Reseller only, so it never receives Internet warnings. Every other metric covers both channels. "Reseller included" in the table above means selected **and** within the metric's scope; likewise for Internet.
+- **Displaced postings:** the suspected months are **qualified metadata**, not established source facts. The warning follows the window boundaries and the metric, not the other filters, so it can appear where a particular filtered value would be unchanged ([validation.md](validation.md) §9.4).
+- **Historical coverage:** accepted analytical boundaries by channel (approved 2026-12-09), below. They are a reporting judgment, **not verified source completeness**.
+- **Composition change:** warnings do not imply an operational cause, which is not established.
+- **Status:** each comparison has one mathematical status: Not available (N/A), then Not meaningful (N/M), then Comparable. Warnings never change it.
+- Rules, events, coverage boundaries and metric sensitivities are maintained centrally as configuration, never written into individual measures. Implementation: [architecture.md](architecture.md) §10.
 
-**Open:**
-- **Established coverage boundaries** per channel: values to be validated and approved.
-- **Criterion for "affected"** by the displaced postings: whether any change in a KPI's window value is enough, or a materiality threshold applies. Recommended: any change, which avoids a subjective threshold.
+### Accepted historical coverage
+
+| Channel | Recorded transactions | Accepted coverage | Rationale |
+|---|---|---|---|
+| Internet | 2010-12-29 to 2014-01-28 | **2011-01-01 to 2013-12-31** | First full month; December 2013 has orders on all 31 days; January 2014 has no bike sales |
+| Reseller | 2010-12-29 to 2013-11-29 | **2011-01-01 to 2013-11-30** | First full month; ends at the month-end of the last recorded posting |
+
+No Executive Overview window at the current cutoff falls outside these boundaries. The coverage end is separate from the reporting cutoff, which they do not change.
+
+### Windows potentially affected by displaced postings
+
+These windows receive the warning. Only prior-year values are involved; no current-year window is. Trend points apply once trends are built (Milestone 5).
+
+| View | Potentially affected (reachable from selectable dates) |
+|---|---|
+| Fiscal YTD | As Of Dates 2012-12-31 to 2013-06-30 |
+| R12M | As Of Dates 2013-02-28, 04-30, 06-30, 07-31 |
+| Monthly trend points (PY) | February to August 2011 |
+| Cumulative calendar YTD trend points (PY) | February, April, June and July 2011 |
+| Cumulative fiscal YTD trend points (PY) | Every month, July 2011 to June 2012 |
+| Daily, WTD, MTD, QTD, calendar YTD | None |

@@ -1,0 +1,112 @@
+/// Comparability warning rules (config.ComparisonRule). Calc_Comparison[Comparison Message] evaluates active, approved rules whose Action is Warn; no rule suppresses a variance. Inactive rows are history. Rules: metrics.md section 8.
+table Config_ComparisonRule
+	isHidden
+	lineageTag: c6897347-4117-437c-967c-85a441d862c4
+
+	/// Stable rule code.
+	column 'Rule Code'
+		dataType: string
+		isHidden
+		lineageTag: 7432cf33-42f6-43ca-886e-2654fbe23d41
+		summarizeBy: none
+		sourceColumn: RuleCode
+
+	/// Which relevance test applies.
+	column 'Test Type'
+		dataType: string
+		isHidden
+		lineageTag: 4e7db82f-eb1f-4e05-9422-3b585f78a8b7
+		summarizeBy: none
+		sourceColumn: TestType
+
+	/// Sales channel that must be in the effective selection.
+	column 'Channel Scope'
+		dataType: string
+		isHidden
+		lineageTag: 5cc67915-78b8-404d-9b49-26b14e38790f
+		summarizeBy: none
+		sourceColumn: ChannelScope
+
+	/// All, or a comma list of reporting periods.
+	column 'Period Scope'
+		dataType: string
+		isHidden
+		lineageTag: 6ce451cf-234e-4308-a867-a0d117bdeee1
+		summarizeBy: none
+		sourceColumn: PeriodScope
+
+	/// All, Fiscal or Calendar.
+	column 'Calendar Type Scope'
+		dataType: string
+		isHidden
+		lineageTag: 4ba70123-9f50-4b60-b598-50898bdbe93d
+		summarizeBy: none
+		sourceColumn: CalendarTypeScope
+
+	/// All metrics, or those carrying Metric Flag.
+	column 'Metric Scope'
+		dataType: string
+		isHidden
+		lineageTag: 7aceab93-8d90-468e-9a75-d0cadcfa1904
+		summarizeBy: none
+		sourceColumn: MetricScope
+
+	/// Metric catalog flag required when Metric Scope is CatalogFlag.
+	column 'Metric Flag'
+		dataType: string
+		isHidden
+		lineageTag: 27dbb95d-a448-414b-be4a-899930f28cdc
+		summarizeBy: none
+		sourceColumn: MetricFlag
+
+	/// Warn for every active rule.
+	column Action
+		dataType: string
+		isHidden
+		lineageTag: 1d0592c6-0b66-435a-a55a-c4447799f367
+		summarizeBy: none
+		sourceColumn: Action
+
+	/// Warning text shown to report users.
+	column Message
+		dataType: string
+		isHidden
+		lineageTag: c9b9f81f-c888-4d9f-ae1b-8a854458827d
+		summarizeBy: none
+		sourceColumn: Message
+
+	/// Display order of warnings.
+	column Precedence
+		dataType: int64
+		isHidden
+		lineageTag: da691c9d-dc77-4560-8948-d7c988790258
+		summarizeBy: none
+		sourceColumn: Precedence
+
+	/// Only Approved rules are evaluated.
+	column 'Approval Status'
+		dataType: string
+		isHidden
+		lineageTag: f0c61535-8f5c-4908-98bc-010e10dd604f
+		summarizeBy: none
+		sourceColumn: ApprovalStatus
+
+	/// Only active rules are evaluated.
+	column 'Is Active'
+		dataType: boolean
+		isHidden
+		lineageTag: aaa3b7cf-e320-455a-8b72-809828818590
+		summarizeBy: none
+		sourceColumn: IsActive
+
+	partition Config_ComparisonRule = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "config", Item = "ComparisonRule"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"RuleCode", "TestType", "ChannelScope", "PeriodScope", "CalendarTypeScope", "MetricScope", "MetricFlag", "Action", "Message", "Precedence", "ApprovalStatus", "IsActive"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"RuleCode", type text}, {"TestType", type text}, {"ChannelScope", type text}, {"PeriodScope", type text}, {"CalendarTypeScope", type text}, {"MetricScope", type text}, {"MetricFlag", type text}, {"Action", type text}, {"Message", type text}, {"Precedence", Int64.Type}, {"ApprovalStatus", type text}, {"IsActive", type logical}})
+				in
+				    Typed
+

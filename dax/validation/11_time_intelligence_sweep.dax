@@ -7,6 +7,7 @@
 // Grain of every block: As Of Date x Calendar Type x Reporting Period x Sales Channel (Internet, Reseller,
 // and the all-channel subtotal) x Calc_Comparison item, for the six primary KPIs, plus the window
 // boundary measures (pass-through, so they must be identical under every calculation item).
+// Calc_Comparison is restricted to the four numeric items; display and warning items are covered by file 13 and run_g4_warning_checks.ps1.
 // Grouping by Param_AsOfDate[As Of Date] puts one As Of Date in filter context, exactly as a single-select
 // slicer does, so each row also exercises the [Effective As Of Date] override path.
 //
@@ -36,6 +37,7 @@ SUMMARIZECOLUMNS (
     'Param_ReportingPeriod'[Reporting Period],
     ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
     'Calc_Comparison'[Comparison],
+    TREATAS ( { "CY", "PY", "Var", "Var %" }, 'Calc_Comparison'[Comparison] ),
     _asOfDates,
     "Effective As Of Date", [Effective As Of Date],
     "CY Window Start", [CY Window Start],
@@ -64,6 +66,7 @@ SUMMARIZECOLUMNS (
     'Param_ReportingPeriod'[Reporting Period],
     ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
     'Calc_Comparison'[Comparison],
+    TREATAS ( { "CY", "PY", "Var", "Var %" }, 'Calc_Comparison'[Comparison] ),
     _asOfDates,
     "Effective As Of Date", [Effective As Of Date],
     "CY Window Start", [CY Window Start],
@@ -89,6 +92,7 @@ SUMMARIZECOLUMNS (
     'Param_ReportingPeriod'[Reporting Period],
     ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
     'Calc_Comparison'[Comparison],
+    TREATAS ( { "CY", "PY", "Var", "Var %" }, 'Calc_Comparison'[Comparison] ),
     _asOfDates,
     _filter,
     "Effective As Of Date", [Effective As Of Date],
@@ -115,6 +119,7 @@ SUMMARIZECOLUMNS (
     'Param_ReportingPeriod'[Reporting Period],
     ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
     'Calc_Comparison'[Comparison],
+    TREATAS ( { "CY", "PY", "Var", "Var %" }, 'Calc_Comparison'[Comparison] ),
     _asOfDates,
     _filter,
     "Effective As Of Date", [Effective As Of Date],
@@ -141,6 +146,7 @@ SUMMARIZECOLUMNS (
     'Param_ReportingPeriod'[Reporting Period],
     ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
     'Calc_Comparison'[Comparison],
+    TREATAS ( { "CY", "PY", "Var", "Var %" }, 'Calc_Comparison'[Comparison] ),
     _asOfDates,
     _filter,
     "Effective As Of Date", [Effective As Of Date],
@@ -167,6 +173,7 @@ SUMMARIZECOLUMNS (
     'Param_ReportingPeriod'[Reporting Period],
     ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
     'Calc_Comparison'[Comparison],
+    TREATAS ( { "CY", "PY", "Var", "Var %" }, 'Calc_Comparison'[Comparison] ),
     _asOfDates,
     _filter,
     "Effective As Of Date", [Effective As Of Date],
@@ -195,6 +202,7 @@ SUMMARIZECOLUMNS (
     'Param_ReportingPeriod'[Reporting Period],
     ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
     'Calc_Comparison'[Comparison],
+    TREATAS ( { "CY", "PY", "Var", "Var %" }, 'Calc_Comparison'[Comparison] ),
     _asOfDates,
     _group,
     _category,
@@ -223,6 +231,7 @@ SUMMARIZECOLUMNS (
     'Param_ReportingPeriod'[Reporting Period],
     ROLLUPADDISSUBTOTAL ( 'Dim_SalesChannel'[Sales Channel], "Is All Channels" ),
     'Calc_Comparison'[Comparison],
+    TREATAS ( { "CY", "PY", "Var", "Var %" }, 'Calc_Comparison'[Comparison] ),
     _asOfDates,
     _filter,
     "Effective As Of Date", [Effective As Of Date],
