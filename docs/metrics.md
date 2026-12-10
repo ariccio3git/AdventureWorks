@@ -26,6 +26,8 @@ Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approv
 | Active Consumers | Supporting | Distinct `FactInternetSales.CustomerKey` | Distinct count |
 | Active Resellers | Supporting | Distinct `FactResellerSales.ResellerKey` | Distinct count |
 | Standard Product Cost | Supporting | `SUM(TotalProductCost)` | Additive |
+| Average Selling Price | Supporting (approved 2026-12-10) | Net Sales ÷ Units Sold | Ratio of aggregated amounts at every level. Blank when no units are recorded |
+| Gross Profit per Unit | Supporting (approved 2026-12-10) | Gross Profit ÷ Units Sold (standard-cost based) | Ratio of aggregated amounts at every level; negative values are valid |
 
 - Gross Profit and Gross Margin % are **standard-cost based**, not actual or accounting profit. Net Sales is not accounting revenue.
 - **Currency:** the source reporting currency is unconfirmed ([data-discovery.md](data-discovery.md) §11.3). Show monetary values **without currency symbols or codes** until it is verified. Perform no conversion.
@@ -38,7 +40,6 @@ Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approv
 |---|---|
 | Average Order Value | Net Sales ÷ Orders |
 | Units per Order | Units Sold ÷ Orders |
-| Average Selling Price | Net Sales ÷ Units Sold |
 | Discount Amount | `SUM(DiscountAmount)` |
 | Discount % | Discount Amount ÷ `SUM(ExtendedAmount)` |
 
@@ -136,12 +137,20 @@ Fiscal and calendar quarters share boundaries, so Calendar Type does not change 
 - **Exactly zero is neutral.** Otherwise, favorable or unfavorable follows each metric's business meaning. For the six primary KPIs, an increase is favorable.
 - No performance thresholds or business targets are applied.
 
+### Product change and share (approved 2026-12-10)
+
+- **Net Sales Change** = current-period Net Sales − prior-period Net Sales, treating a product with no sales in one period as **zero**, so product changes add up to the total change. It is additional to Var and Var %, which are unchanged.
+- Zero is substituted only when the **comparison period is valid**: both windows are defined and inside accepted coverage for every selected channel, no selected channel has recorded sales in only one of the two windows, and at least one has sales in both. Otherwise Change is blank.
+- **Product Status** (product level, valid comparisons only): **Current Period Only**, **Prior Period Only**, **Both Periods**.
+- **Net Sales Share %** = a product's (or group's) current-period Net Sales ÷ current-period Net Sales of all products in the current selection, including slicer and cross-filter selections.
+
 **Display formats** (approved 2026-12-09). Formatting never rounds the underlying value.
 
 | Result | Display | Example |
 |---|---|---|
 | Monetary values and counts | Whole number with thousands separators | 22,199,966 |
 | Percentages, including relative variance | One decimal place | 14.5% |
+| Per-unit amounts (Average Selling Price, Gross Profit per Unit) | Two decimals with thousands separators | 340.65 |
 | Gross Margin % absolute variance | Percentage points, one decimal, `pp` suffix | +3.1 pp |
 | Variances | Explicit + or −; zero has no sign | +8,989,492 |
 

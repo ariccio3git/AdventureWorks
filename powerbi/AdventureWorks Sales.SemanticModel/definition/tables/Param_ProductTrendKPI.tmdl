@@ -1,0 +1,51 @@
+/// Native field parameter: KPI selector for the Product Performance historical trend. Disconnected; filters nothing. The report slicer must be single-select with Net Sales saved as the default.
+table Param_ProductTrendKPI
+	lineageTag: 0cd41b47-0c86-4ce0-95bc-fcfed4215757
+
+	/// Sort order of the Product Trend KPI options.
+	column 'Product Trend KPI Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a202f118-f0b5-485e-a409-f0219ed4be4e
+		summarizeBy: none
+		sourceColumn: [Value3]
+
+	/// Field reference of each Product Trend KPI option (field parameter metadata).
+	column 'Product Trend KPI Fields'
+		dataType: string
+		isHidden
+		lineageTag: be541b5d-8bae-4ad3-a634-c641208105ae
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Product Trend KPI Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	/// KPI shown in the Product Performance historical trend. Single selection in the report; default Net Sales.
+	column 'Product Trend KPI'
+		dataType: string
+		lineageTag: 7034f9aa-6ba1-43f2-a6bb-1e0921cbdaa2
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Product Trend KPI Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Product Trend KPI Fields'
+
+	partition Param_ProductTrendKPI = calculated
+		mode: import
+		source =
+				{
+				    ("Net Sales", NAMEOF('*Measures'[Net Sales]), 0),
+				    ("Gross Profit", NAMEOF('*Measures'[Gross Profit]), 1),
+				    ("Gross Margin %", NAMEOF('*Measures'[Gross Margin %]), 2),
+				    ("Units Sold", NAMEOF('*Measures'[Units Sold]), 3),
+				    ("Average Selling Price", NAMEOF('*Measures'[Average Selling Price]), 4),
+				    ("Gross Profit per Unit", NAMEOF('*Measures'[Gross Profit per Unit]), 5)
+				}
+

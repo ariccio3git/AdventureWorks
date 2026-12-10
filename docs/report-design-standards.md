@@ -1,0 +1,158 @@
+# Report Design Standards
+
+Reusable presentation rules for every page of the AdventureWorks Power BI report. The reference implementation is the **Executive Overview** page. Values below were read from its PBIR definition (2026-12-10).
+
+Business rules are not repeated here: metrics, periods, variance and warnings are in [metrics.md](metrics.md); page behavior is in `docs/specs/`; model design is in [architecture.md](architecture.md).
+
+## 1. Report structure
+
+One multi-page report on the shared `AdventureWorks Sales` semantic model (approved 2026-12-10; replaces the earlier plan for separate thin reports).
+
+| Order | Visible page | Status |
+|---|---|---|
+| 1 | Executive Overview | Built |
+| 2 | Product Performance | Built; visual acceptance pending |
+| 3 | Channel & Territory Performance | Planned |
+| 4 | Internet Sales Performance | Planned |
+| 5 | Reseller Sales Performance | Planned |
+| 6 | Customer Analytics | Planned |
+
+Tooltip pages are hidden. Every visible page has a native **page navigator** across the top (24, 6, 1552 × 32; current page filled primary), which lists new pages automatically.
+
+## 2. Theme
+
+Source: [adventureworks-executive.json](../assets/themes/adventureworks-executive.json), registered in the report. Set styling in the theme where possible; override per visual only where this document says so.
+
+| Use | Color |
+|---|---|
+| Primary: current year, titles, KPI values | `#0B2E59` |
+| Prior year | `#A6ADB7` |
+| Accent: buttons, table accent | `#1F6FD1` |
+| Body text | `#1F2937` |
+| Secondary text, neutral variance | `#5B6573` |
+| Favorable | `#1E7B45` |
+| Unfavorable | `#C0392B` |
+| Warning text | `#92500A` |
+| Page background | `#F4F6F9` |
+| Visual background / border | `#FFFFFF` / `#E1E5EB`, radius 6 |
+
+Defaults: no drop shadow, visual headers hidden, 8 px padding.
+
+## 3. Typography
+
+| Element | Font | Size |
+|---|---|---|
+| Page title | Text box | 20 pt |
+| Reporting context (date and calendar) | Segoe UI Semibold, primary, right-aligned | 15 |
+| Visual title | Segoe UI Semibold, primary | 13 |
+| Section heading (text box) | Text box | 12 pt |
+| KPI value / label | Semibold / Segoe UI | 26 / 11 |
+| Matrix values and row headers (main) | Segoe UI | 11 |
+| Tables, axes, legends, data labels, slicers | Segoe UI | 10 |
+| KPI comparison strip: headers / values | Segoe UI | 8 / 9 |
+| Period comparison line | Segoe UI, secondary | 10 |
+| Tooltip pages | Segoe UI | 8–9 |
+
+## 4. Layout
+
+Canvas 1600 × 940, Fit to Page, 24 px side margins. Positions are x, y, width, height.
+
+| Zone | Position | Content |
+|---|---|---|
+| Navigator | 24, 6, 1552 × 32 | Page navigator |
+| Title | 24, 58, 400 × 40 | Page title |
+| Context | 440, 62, 992 × 32 | `Reporting Context Title` |
+| Reset | 1448, 60, 128 × 36 | Reset Filters button |
+| Slicer row | y 98, height 76 | Global slicers (§5) |
+| Status line | y 178, height 22 | `Period Comparison Title` (left); warning indicator (right, 1136, 440 wide) |
+| KPI row | y 204, height 140 | Six cards |
+| Middle row | y 346–648 | Local selectors and headings (y 346–394), then visuals to y 648 |
+| Bottom row | y 654, height 278 | Driver visuals |
+
+## 5. Slicers
+
+Global slicers, in this order and position on every page:
+
+| Slicer | Field | Style | Selection | Default | x, width |
+|---|---|---|---|---|---|
+| Month Ending | `Param_AsOfDate[As Of Date]` | Dropdown | Single | No selection (approved cutoff) | 24, 200 |
+| Reporting Period | `Param_ReportingPeriod` | Horizontal list | Single, required | YTD | 236, 420 |
+| Calendar | `Param_CalendarType` | Horizontal list | Single, required | Fiscal | 668, 212 |
+| Sales Channel | `Dim_SalesChannel[Sales Channel]` | Dropdown with Select all | Multi | All | 892, 228 |
+| Sales Territory | `Dim_SalesTerritory[Sales Territory Region]` | Dropdown with Select all | Multi | All | 1136, 228 |
+| Product Category | `Dim_Product[Category]` | Dropdown with Select all | Multi | All | 1380, 196 |
+
+- Global slicers are **synchronized** across pages (sync groups `MonthEnding`, `ReportingPeriod`, `CalendarType`, `SalesChannel`, `SalesTerritory`, `ProductCategory`). Local selectors are never synchronized.
+- A locked, hidden filter on `Param_AsOfDate[Executive Overview Selectable] = True` restricts selectable dates. It is currently report-level; a page with a different date profile (Internet Sales, daily) requires moving it to page level.
+- **Local selectors** (KPI, trend type) are headerless single-select dropdowns, 48 high, directly above the visual they control. Field-parameter slicers must be single-select and saved with a value, because they have no model default.
+
+## 6. KPI cards
+
+Six cards, each 242 × 140, at x = 24, 286, 548, 810, 1072, 1334. Each is three layers:
+
+1. White rectangle with a 1 px `#E1E5EB` outline.
+2. New card visual (238 × 76): base measure, filtered to `Calc_Comparison[Comparison] = "CY"`; label above, centered; full value (no display units); report-page tooltip.
+3. Comparison strip (236 × 57 matrix): `Calc_Comparison` on columns filtered to `PY`, `Variance`, `Variance %` (`PY`, `Variance` only for Gross Margin %); totals off; variance text colored by the metric's `… Variance Color` measure.
+
+## 7. Charts and tables
+
+| Element | Standard |
+|---|---|
+| Titles | Name the metric and the breakdown. Use title measures where the content changes with a selector |
+| Current vs prior year bars | Clustered bar, CY primary and PY gray, legend top, sorted by CY descending, data labels outside end with full values, value axis hidden. Category and channel charts |
+| Dimension tables | CY, PY, Var, Var %, right-aligned, variance colored, totals off, rows with no CY and no PY hidden. Territory table |
+| Period matrix | `Param_ReportingPeriod` rows, `Calc_Comparison` columns (`CY`, `PY`, `Variance`, `Variance %`), totals off |
+| Trend line | `Dim_Date[Month Year]` axis; Current Year solid 3 px with markers, Prior Year dashed 2 px gray; legend top right; no axis titles; automatic Y minimum |
+| Comparison values | Use `Calc_Comparison` filters. Where a visual cannot use calculation-group columns, use named helper measures (for example `Net Sales CY`) |
+
+## 8. Formatting
+
+- No currency symbols or codes. Amounts and counts: whole numbers with thousands separators. Percentages: one decimal. Margin variance: `pp`.
+- Variances carry an explicit + or −. Unavailable shows **N/A**; not meaningful shows **N/M**. Values are never replaced with zero.
+- Variance color follows the model's favorable direction, never the sign alone.
+- Profit is labeled standard-cost based.
+- Number formats come from the model, not from per-visual settings.
+
+## 9. Tooltips
+
+| Tooltip | Size | Content |
+|---|---|---|
+| KPI card and matrix report-page tooltips | 340 × 248 | Reporting period (`Period Comparison Title`), then the warnings for that metric |
+| Consolidated notes (warning indicator) | 380 × 248 | Every applicable warning once, with the metrics it affects |
+| Driver visuals (default tooltip) | — | CY, PY, Var, Var % |
+| Trend (default tooltip) | — | Values and `Trend Tooltip Basis`; no variance or warnings, for performance ([validation.md](validation.md) §9.10) |
+
+Tooltip pages use a white background, Actual Size, and are hidden.
+
+## 10. Warnings
+
+- Every page that shows a variance shows one compact indicator in the status line, with the full text in its tooltip. It is blank when nothing applies.
+- Warning text comes only from `Calc_Comparison[Comparison Message]`. Never write warning logic in a report.
+- `Comparability Notes` covers the Executive Overview KPIs and `Product Comparability Notes` the Product Performance KPIs. A page with other metrics needs its own consolidation measure.
+
+## 11. Reset Filters bookmark
+
+- One button per page, top right, accent fill with white semibold text.
+- Its bookmark applies to **selected visuals only**: the page's slicers and its cross-filtering visuals. It stores their selection, single-select setting and sort.
+- Data on; Display and Current page off.
+- Do not apply it to all visuals: this cleared visual filters, sorts and the locked date filter ([validation.md](validation.md) §9.10).
+
+## 12. Visual interactions
+
+| Source | Behavior |
+|---|---|
+| Driver visuals (breakdowns by a business dimension) | **Cross-filter** (not highlight) all other visuals |
+| KPI cards, comparison strips, text cards, period matrix, trend | No effect on other visuals |
+| Reporting Period slicer | Does not filter the period matrix or the trend |
+
+Visuals that evaluate comparison windows must not be sliced by `Dim_Date` attributes; only trend items use a month axis.
+
+## 13. New page checklist
+
+1. Header, global slicers and status line copied from Executive Overview.
+2. Locked date-profile filter in effect.
+3. Interactions set per §12.
+4. Page-specific Reset Filters bookmark; slicer defaults verified.
+5. Warning indicator and tooltips for every metric shown with a variance.
+6. Profit labels and formats per §8.
+7. Page spec in `docs/specs/`.

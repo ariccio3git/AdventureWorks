@@ -1,6 +1,6 @@
 # Phase 1 Technical Architecture
 
-**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. **Milestone 2 is implemented and gate G2 has passed** (2026-12-09, [validation.md](validation.md) §9.2): the `AdventureWorks Sales` semantic model (core tables, relationships, base measures) is saved as a PBIP project under `powerbi/` (§7.4). **Milestone 3 is implemented and gate G3 is complete on the model side** (ASOF-03 passed 2026-12-10); report-side checks remain under RPT-01 (2026-12-09, [validation.md](validation.md) §9.3): reporting configuration, `Param_` tables, Effective As Of Date, reporting windows and `Calc_Comparison` CY, PY, Var, Var % (§7.5). Milestone 5 (trends, KPI selectors, formats; §7.6–§7.8) is implemented and gate G5 is complete on the model side; report-side acceptance tests remain open (2026-12-10, [validation.md](validation.md) §9.9). **Milestone 6 is complete:** the Executive Overview report in `Executive Overview.Report` passed final acceptance testing (2026-12-10, [validation.md](validation.md) §9.11). It is not published. The SQL deployment sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
+**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. **Milestone 2 is implemented and gate G2 has passed** (2026-12-09, [validation.md](validation.md) §9.2): the `AdventureWorks Sales` semantic model (core tables, relationships, base measures) is saved as a PBIP project under `powerbi/` (§7.4). **Milestone 3 is implemented and gate G3 is complete on the model side** (ASOF-03 passed 2026-12-10); report-side checks remain under RPT-01 (2026-12-09, [validation.md](validation.md) §9.3): reporting configuration, `Param_` tables, Effective As Of Date, reporting windows and `Calc_Comparison` CY, PY, Var, Var % (§7.5). Milestone 5 (trends, KPI selectors, formats; §7.6–§7.8) is implemented and gate G5 is complete on the model side; report-side acceptance tests remain open (2026-12-10, [validation.md](validation.md) §9.9). **Milestone 6 is complete:** the Executive Overview report in `Executive Overview.Report` passed final acceptance testing (2026-12-10, [validation.md](validation.md) §9.11). It is not published. **Milestone 7 (2026-12-10):** the report became one multi-page report and the Product Performance page was added ([specs/product-performance.md](specs/product-performance.md), [validation.md](validation.md) §9.12). The SQL deployment sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
 
 **Where things live**
 
@@ -8,7 +8,8 @@
 |---|---|
 | Source structure, data quality, evidence and SQL | [data-discovery.md](data-discovery.md) (§ references marked "discovery" point there) |
 | Metric definitions, calendar, dates, periods, variance and comparability **business rules** | [metrics.md](metrics.md) |
-| Executive Overview report behavior | [specs/executive-overview.md](specs/executive-overview.md) |
+| Page behavior | [specs/executive-overview.md](specs/executive-overview.md), [specs/product-performance.md](specs/product-performance.md) |
+| Shared report presentation standards | [report-design-standards.md](report-design-standards.md) |
 | Validation framework, tests and results | [validation.md](validation.md) |
 | Technical architecture and implementation roadmap | This document |
 
@@ -50,12 +51,14 @@ AdventureWorks_Reporting
 AdventureWorks Sales semantic model (Import, PBIP/TMDL)
         │  live connection
         ▼
-Thin reports: Executive Overview (now); Internet Sales, Reseller Sales, … (later)
+One multi-page report: Executive Overview, Product Performance (built);
+Channel & Territory, Internet Sales, Reseller Sales, Customer Analytics (planned)
 ```
 
 | Principle | Decision |
 |---|---|
-| Semantic model | One shared enterprise model serving multiple purpose-built thin reports |
+| Semantic model | One shared enterprise model |
+| Report | **One multi-page report** on that model, with a page navigator and synchronized global slicers (approved 2026-12-10; replaces the earlier plan for separate thin reports) |
 | Schema | Star schema: one combined fact, five conformed dimensions, single-direction one-to-many relationships |
 | Transformations | Reusable logic in SQL; Power Query minimal; DAX only for query-time selection, time intelligence and comparability |
 | Business rules | Reporting policy and known source anomalies held as data in SQL configuration tables, evaluated by reusable DAX |
@@ -170,6 +173,7 @@ Key validation (details in [validation.md](validation.md)): stability across ref
 | `Param_TrendType` | Trend type | — | Monthly CY vs PY, Trailing 12 Months, Cumulative YTD | Model (static) |
 | `Param_TrendContext` | — | — | Hidden internal switch for trend warnings (§7.6) | Model (static) |
 | `Param_MatrixKPI`, `Param_TrendKPI` | KPI option | — | Two independent field parameters over the six primary KPIs: performance matrix and historical trend (§7.7) | Model (field parameter) |
+| `Param_ProductTrendKPI` | KPI option | — | Field parameter over the six Product Performance KPIs: that page's trend | Model (field parameter) |
 | `Calc_Comparison` | — | — | Calculation group (§9.2) | Model |
 | `Config_ReportingCutoff`, `Config_CoverageBoundary`, `Config_SourceDataEvent`, `Config_ComparisonRule`, `Config_MetricCatalog` | As SQL | — | Hidden; read by DAX | `config.*` |
 
@@ -400,7 +404,7 @@ Derived in `vw_Dim_Date`, never from source `FiscalYear` (defective, discovery �
 | Central cutoff | One active row in `config.ReportingCutoff`; measures never contain the date |
 | Date profiles | `config.DateSelectionProfile`: Executive Overview = month-end only, earliest 2012-12-31. Reseller Sales = month-end only and Internet Sales = daily with partial months; their earliest dates are **[Deferred]** until those reports are designed |
 | Selectable list | `Param_AsOfDate` holds dates up to the active cutoff, with one flag per profile |
-| Report restriction | Each thin report applies a locked, hidden report-level filter on its profile flag |
+| Report restriction | A locked, hidden report-level filter on the profile flag. **[Deferred]:** move it to page level when a page needs a different profile (Internet Sales, daily) |
 | Default | `Effective As Of Date` returns the selected date; with no selection, the active cutoff |
 | Override | Single selection of any earlier date the profile allows; the measure also caps at the cutoff. Several dates, or a date the profile excludes, return blank (implemented §7.5) |
 | Reset to default | A bookmark clears the As Of Date selection, which returns to the cutoff. The effective date is always displayed |
@@ -500,7 +504,7 @@ Business rules are in [metrics.md](metrics.md) §7–§8. **Policy: variance tra
 ```
 powerbi/
   AdventureWorks Sales.SemanticModel/   definition/ (TMDL), definition.pbism
-  Executive Overview.Report/            thin report, byPath to ../AdventureWorks Sales.SemanticModel
+  Executive Overview.Report/            the multi-page report (original project name kept), byPath to ../AdventureWorks Sales.SemanticModel
   Executive Overview.pbip
 ```
 
@@ -508,7 +512,7 @@ Thin-report compatibility (live connection, field parameters, calculation group,
 
 ## 12. Implementation roadmap
 
-Executive Overview is the only report in scope. Each milestone needs its gate to pass before the next starts, and each commit needs approval.
+Milestones 1–6 delivered Executive Overview; milestone 7 onward adds pages to the same report. Each milestone needs its gate to pass before the next starts, and each commit needs approval.
 
 | # | Milestone | Depends on | Approval gate | Validation checkpoint |
 |---|---|---|---|---|
@@ -518,6 +522,10 @@ Executive Overview is the only report in scope. Each milestone needs its gate to
 | 4 | **Comparability:** coverage, events, rules, warning messages, status, display items (warning-only policy) | G3; coverage boundaries approved; displaced-posting KPI validation complete | Approval of coverage boundaries and the warning-only policy | G4: every warning, channel scope, unchanged variances, blank versus zero, N/A and N/M |
 | 5 | **Trends, field parameters, formatting, organization:** trend items, KPI selectors, dynamic formats, folders, descriptions, best-practice analysis, validation-only thin report (not published) | G4 | Scope approval | G5: trends, field parameter and thin-report compatibility, BPA findings resolved or justified, DAX performance (including optimization of the comparability items, [validation.md](validation.md) §9.5) |
 | 6 | **Executive Overview report**, including on-report presentation of comparability warnings | G5 | Wireframe and theme approval | Specification acceptance checks. **Complete (2026-12-10)** |
+
+| 7 | **Product Performance page**, page navigation, two per-unit metrics | 6 | Proposal approval | New functionality only ([validation.md](validation.md) §9.12) |
+
+Milestone 7 added: `config.MetricCatalog` rows for Average Selling Price and Gross Profit per Unit (`sql/config/60_add_product_metrics.sql`); those two measures, Net Sales Change, Net Sales Share % and Product Status; hidden helpers for change validity and product ranking; presentation measures for the page; and `Param_ProductTrendKPI`. Existing measures, calculation items and relationships are unchanged.
 
 Milestone 6 added display-only objects: presentation measures (`Presentation` folder: variance colors, tooltip text, Net Sales comparison values) and the calculation items `Variance`, `Variance %`, `Current Year` and `Prior Year`. No metric definition changed.
 

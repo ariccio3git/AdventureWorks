@@ -3,7 +3,7 @@
   "name": "a28e228069fc40e8b0a8",
   "position": {
     "x": 1136,
-    "y": 58,
+    "y": 98,
     "z": 8000,
     "height": 76,
     "width": 228,
@@ -157,6 +157,11 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "syncGroup": {
+      "groupName": "SalesTerritory",
+      "fieldChanges": true,
+      "filterChanges": true
+    }
   }
 }

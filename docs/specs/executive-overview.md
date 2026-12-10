@@ -28,7 +28,7 @@ Content is **Approved** unless labeled **Proposed** or **Open**.
 | Territory performance | Sales territories |
 | Category performance | Product categories |
 
-A hybrid executive layout on a single 1600 x 900 page. Theme: [adventureworks-executive.json](../../assets/themes/adventureworks-executive.json).
+A hybrid executive layout on one 1600 x 940 page (900 before the page navigator was added, 2026-12-10), the first page of the multi-page report. Theme: [adventureworks-executive.json](../../assets/themes/adventureworks-executive.json).
 
 ## 3. Slicers and the As Of Date
 

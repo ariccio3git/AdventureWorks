@@ -3,7 +3,7 @@
   "name": "9699f7c2ed112ed5cd24",
   "position": {
     "x": 24,
-    "y": 58,
+    "y": 98,
     "z": 4000,
     "height": 76,
     "width": 200,
@@ -167,6 +167,11 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "syncGroup": {
+      "groupName": "MonthEnding",
+      "fieldChanges": true,
+      "filterChanges": true
+    }
   }
 }

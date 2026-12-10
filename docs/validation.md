@@ -606,3 +606,29 @@ PERF-06 was not re-measured after the refinements.
 | Historical trend tooltip is lightweight | No variance or monthly warnings (§9.10) |
 | Trend Y-axis minimum is automatic | The axis does not always start at zero |
 | Live-service connection not tested | Deferred to deployment; the report has not been published |
+
+### 9.12 Milestone 7: Product Performance (2026-12-10)
+
+New and materially changed functionality only; historical reconciliation suites were not rerun. Model checks are DAX queries against Power BI Desktop at the approved cutoff (Fiscal YTD unless stated).
+
+| Check | Result |
+|---|---|
+| `60_add_product_metrics.sql`: deploy, then re-run | Passed: 2 rows inserted, then 0; 11 catalog rows |
+| Model after full refresh | Passed: no measure errors; 11 catalog rows; 6 trend KPI options; 5 relationships |
+| Average Selling Price and Gross Profit per Unit equal the ratio of CY totals | Passed: 340.65 and 49.40 |
+| Calc_Comparison applies to the new metrics | Passed: CY, PY and display variance returned (ASP −100.71, −22.8%) |
+| Composition warning on the new metrics | Passed: listed for Units Sold, ASP and GP per Unit |
+| Product changes add up to total change, 6 periods × 3 channel selections | Passed in all 17 valid contexts; Reseller Daily (no data) correctly blank |
+| Change blank when a channel has sales in only one window | Passed: Daily at 2013-02-28, 04-30, 06-30, 07-31. Var is unchanged there |
+| Product status counts and amounts vs independent SQL on the warehouse (by product name) | Passed: Both Periods 44, Current Period Only 122 (12,211,762), Prior Period Only 55 (5,425,536) |
+| Net Sales Share % under category and channel filters | Passed: the filtered selection totals 100% |
+| Top 5 / Bottom 5 | Passed by DAX query: all ten have current-period sales |
+| PBIR validation | Passed: 0 errors (schema URLs unreachable, so schema checks skipped) |
+| Field references, canvas bounds, interaction targets | Passed: 302 references resolve; none off-canvas or dangling |
+| Executive Overview unchanged apart from navigation | Passed by file comparison: visuals differ only by y + 40 and slicer sync groups, plus the navigator |
+| Rendering by Desktop screenshot: Executive Overview, Product Performance, three tooltip pages | Passed after recovery (below) |
+| **Navigator clicks, slicer sync, Reset Filters, cross-filtering, hover tooltips, matrix expand, bar drill-down** | **Not tested.** Requires manual use of Power BI Desktop |
+
+Performance was not measured or optimized.
+
+**Recovery (2026-12-10).** Saving a Power BI Desktop window that had been open before the new report files were written overwrote all report changes. The model, SQL and documentation changes survived. The report was rebuilt and reloaded, with new page, bookmark and navigator IDs. One defect found in the screenshots, the page navigator rendering vertically and clipped, was fixed. The model and business logic checks above were not repeated because that logic did not change; the PBIR, field-reference, canvas and Executive Overview comparison checks were rerun on the rebuilt report and passed.

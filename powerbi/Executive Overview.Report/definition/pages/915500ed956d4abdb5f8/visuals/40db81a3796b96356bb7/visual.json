@@ -3,7 +3,7 @@
   "name": "40db81a3796b96356bb7",
   "position": {
     "x": 668,
-    "y": 58,
+    "y": 98,
     "z": 6000,
     "height": 76,
     "width": 212,
@@ -229,6 +229,11 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "syncGroup": {
+      "groupName": "CalendarType",
+      "fieldChanges": true,
+      "filterChanges": true
+    }
   }
 }

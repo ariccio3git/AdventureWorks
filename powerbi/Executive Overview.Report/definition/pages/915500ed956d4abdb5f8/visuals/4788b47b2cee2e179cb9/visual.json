@@ -3,7 +3,7 @@
   "name": "4788b47b2cee2e179cb9",
   "position": {
     "x": 236,
-    "y": 58,
+    "y": 98,
     "z": 5000,
     "height": 76,
     "width": 420,
@@ -229,6 +229,11 @@
         }
       ]
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "syncGroup": {
+      "groupName": "ReportingPeriod",
+      "fieldChanges": true,
+      "filterChanges": true
+    }
   }
 }

@@ -599,6 +599,261 @@ table *Measures
 		displayFolder: Presentation
 		lineageTag: e0eb2d45-1ab1-4e97-8199-7d79c4930ec4
 
+	/// Net Sales divided by Units Sold, as a ratio of the aggregated amounts at every level (never an average of unit prices). Blank when no units are recorded. Mix-driven above product level. Rules: metrics.md section 2.
+	measure 'Average Selling Price' = DIVIDE ( [Net Sales], [Units Sold] )
+		formatString: #,0.00
+		displayFolder: Sales
+		lineageTag: 6551d66a-e446-4ebc-8a07-85ea33bb8344
+
+	/// Standard-cost based Gross Profit divided by Units Sold, as a ratio of the aggregated amounts at every level. Negative values are valid. Blank when no units are recorded. Rules: metrics.md section 2.
+	measure 'Gross Profit per Unit' = DIVIDE ( [Gross Profit], [Units Sold] )
+		formatString: #,0.00
+		displayFolder: Profitability
+		lineageTag: 8d7014e1-b6c4-4460-bf17-0888481778bd
+
+	/// True when a product without sales in one period can be treated as zero: both windows are defined and inside accepted coverage for every selected channel, no selected channel has recorded sales in only one of the two windows, and at least one has sales in both. Product filters are ignored. Rules: metrics.md section 7.
+	measure 'Net Sales Change Period Is Valid' =
+			VAR _cyStart = [CY Window Start]
+			VAR _cyEnd = [CY Window End]
+			VAR _pyStart = [PY Window Start]
+			VAR _pyEnd = [PY Window End]
+			VAR _selected = VALUES ( 'Dim_SalesChannel'[Sales Channel] )
+			VAR _activity =
+			    ADDCOLUMNS (
+			        _selected,
+			        "@CY", CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "CY", REMOVEFILTERS ( 'Dim_Product' ) ),
+			        "@PY", CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "PY", REMOVEFILTERS ( 'Dim_Product' ) )
+			    )
+			VAR _outsideCoverage =
+			    FILTER (
+			        CALCULATETABLE (
+			            'Config_CoverageBoundary',
+			            REMOVEFILTERS ( 'Config_CoverageBoundary' ),
+			            'Config_CoverageBoundary'[Is Active] = TRUE (),
+			            'Config_CoverageBoundary'[Validation Status] = "Approved"
+			        ),
+			        'Config_CoverageBoundary'[Sales Channel] IN _selected
+			            && (
+			                _cyStart < 'Config_CoverageBoundary'[Coverage Start Date]
+			                    || _pyStart < 'Config_CoverageBoundary'[Coverage Start Date]
+			                    || _cyEnd > 'Config_CoverageBoundary'[Coverage End Date]
+			                    || _pyEnd > 'Config_CoverageBoundary'[Coverage End Date]
+			            )
+			    )
+			RETURN
+			    NOT ISBLANK ( _cyStart )
+			        && NOT ISBLANK ( _pyStart )
+			        && ISEMPTY ( _outsideCoverage )
+			        && ISEMPTY ( FILTER ( _activity, ISBLANK ( [@CY] ) <> ISBLANK ( [@PY] ) ) )
+			        && NOT ISEMPTY ( FILTER ( _activity, NOT ISBLANK ( [@CY] ) ) )
+		isHidden
+		displayFolder: Internal
+		lineageTag: b5e1cb15-4c7c-456d-8943-470f4ed0dbcb
+
+	/// Current-period minus prior-period Net Sales, treating a product with no sales in one period as zero, so product changes add up to the total change. Blank when the comparison period is not valid, or neither period has sales. Does not replace Var, which stays blank when either period is missing. Rules: metrics.md section 7.
+	measure 'Net Sales Change' =
+			VAR _cy = [Net Sales CY]
+			VAR _py = [Net Sales PY]
+			RETURN
+			    IF (
+			        NOT ( ISBLANK ( _cy ) && ISBLANK ( _py ) ),
+			        IF ( [Net Sales Change Period Is Valid], COALESCE ( _cy, 0 ) - COALESCE ( _py, 0 ) )
+			    )
+		formatString: +#,0;-#,0;0
+		displayFolder: Sales
+		lineageTag: 92ea44c4-1bac-4278-85d4-d977663d9c6b
+
+	/// Share of current-period Net Sales among the products in the current selection. Slicers and cross-filters (including product filters) define the 100% total; rows within the visual do not.
+	measure 'Net Sales Share %' =
+			VAR _cy = [Net Sales CY]
+			RETURN
+			    IF ( NOT ISBLANK ( _cy ), DIVIDE ( _cy, CALCULATE ( [Net Sales CY], ALLSELECTED ( 'Dim_Product' ) ) ) )
+		formatString: 0.0%
+		displayFolder: Sales
+		lineageTag: 3f01f974-3c96-45e7-8447-a164d1c55476
+
+	/// Current Period Only, Prior Period Only or Both Periods, by whether the product has recorded sales in each window. Product level only; blank when the comparison period is not valid.
+	measure 'Product Status' =
+			IF (
+			    ISINSCOPE ( 'Dim_Product'[Product] ),
+			    VAR _cy = [Net Sales CY]
+			    VAR _py = [Net Sales PY]
+			    RETURN
+			        IF (
+			            NOT ( ISBLANK ( _cy ) && ISBLANK ( _py ) ),
+			            IF (
+			                [Net Sales Change Period Is Valid],
+			                SWITCH (
+			                    TRUE (),
+			                    ISBLANK ( _py ), "Current Period Only",
+			                    ISBLANK ( _cy ), "Prior Period Only",
+			                    "Both Periods"
+			                )
+			            )
+			        )
+			)
+		displayFolder: Presentation
+		lineageTag: 07df5f80-90c1-4f97-ba6f-0f1d705c6f47
+
+	/// Standard-cost based Gross Profit for the current-year window, for product tables.
+	measure 'Gross Profit CY' = CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 6f2d3ae9-4ba7-42c9-b6c4-94019f067c39
+
+	/// Standard-cost based Gross Margin % for the current-year window, for product tables.
+	measure 'Gross Margin % CY' = CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: 0.0%
+		displayFolder: Presentation
+		lineageTag: c53d7188-f0d1-4dff-a2e7-c2b0d29e6850
+
+	/// Gross Margin % variance in percentage points as display text, including N/A. Blank when both periods have no sales.
+	measure 'Gross Margin % Change' =
+			IF (
+			    NOT ISBLANK ( [Net Sales CY] ) || NOT ISBLANK ( [Net Sales PY] ),
+			    CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Var Display" )
+			)
+		displayFolder: Presentation
+		lineageTag: 5ce0af56-9daf-43b2-b3c0-962e0e694228
+
+	/// Font and bar color for Net Sales Change. Conditional formatting only.
+	measure 'Net Sales Change Color' =
+			VAR _change = [Net Sales Change]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _change ), BLANK (), _change > 0, "#1E7B45", _change < 0, "#C0392B", "#5B6573" )
+		displayFolder: Presentation
+		lineageTag: c0a13081-254c-4462-8912-b09f08ecbca9
+
+	/// Font color for Average Selling Price variance cells. Conditional formatting only.
+	measure 'Average Selling Price Variance Color' =
+			IF (
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Average Selling Price], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: 80aa1726-1b0b-4ec3-98ee-fc0867cb5bd1
+
+	/// Font color for Gross Profit per Unit variance cells. Conditional formatting only.
+	measure 'Gross Profit per Unit Variance Color' =
+			IF (
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Gross Profit per Unit], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: bdc64683-8837-46f4-b6a6-7473ca0b71de
+
+	/// Tooltip text: comparability warnings for Average Selling Price in the current context.
+	measure 'Average Selling Price Tooltip Notes' =
+			VAR _message = CALCULATE ( [Average Selling Price], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Average Selling Price" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 14a4b0be-1089-4fa2-8cb9-f38a75ee2291
+
+	/// Tooltip text: comparability warnings for Gross Profit per Unit in the current context.
+	measure 'Gross Profit per Unit Tooltip Notes' =
+			VAR _message = CALCULATE ( [Gross Profit per Unit], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Gross Profit per Unit (std. cost)" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 9f1ca24d-6258-472b-9f1c-ae9e9568b921
+
+	/// Consolidated comparability warnings for the six Product Performance KPIs, each listed once with the metrics it affects.
+	measure 'Product Comparability Notes' =
+			VAR _all =
+			    {
+			        ( 1, "Net Sales", CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 2, "Gross Profit", CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 3, "Gross Margin %", CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 4, "Units Sold", CALCULATE ( [Units Sold], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 5, "Avg Selling Price", CALCULATE ( [Average Selling Price], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 6, "GP per Unit", CALCULATE ( [Gross Profit per Unit], 'Calc_Comparison'[Comparison] = "Comparison Message" ) )
+			    }
+			VAR _lines =
+			    GENERATE (
+			        FILTER ( _all, NOT ISBLANK ( [Value3] ) ),
+			        VAR _path = SUBSTITUTE ( [Value3], UNICHAR ( 10 ), "|" )
+			        RETURN
+			            SELECTCOLUMNS ( GENERATESERIES ( 1, PATHLENGTH ( _path ) ), "@Position", [Value], "@Line", PATHITEM ( _path, [Value] ) )
+			    )
+			VAR _distinct =
+			    ADDCOLUMNS (
+			        DISTINCT ( SELECTCOLUMNS ( _lines, "@Message", [@Line] ) ),
+			        "@Order", VAR _m = [@Message] RETURN MINX ( FILTER ( _lines, [@Line] = _m ), [@Position] * 10 + [Value1] ),
+			        "@Metrics",
+			            VAR _m = [@Message]
+			            VAR _same = FILTER ( _lines, [@Line] = _m )
+			            RETURN
+			                IF ( COUNTROWS ( _same ) = 6, "All six KPIs", CONCATENATEX ( _same, [Value2], ", ", [Value1], ASC ) )
+			    )
+			RETURN
+			    CONCATENATEX (
+			        _distinct,
+			        UNICHAR ( 8226 ) & " " & [@Message] & " (" & [@Metrics] & ")",
+			        UNICHAR ( 10 ),
+			        [@Order], ASC
+			    )
+		displayFolder: Presentation
+		lineageTag: c9869b25-ef55-4838-a878-dc3ef0d0e515
+
+	/// One consolidated warning indicator for the Product Performance KPIs; blank when no warning applies.
+	measure 'Product Comparability Indicator' = IF ( NOT ISBLANK ( [Product Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
+		displayFolder: Presentation
+		lineageTag: d64add99-5aee-404f-a6af-f3fc374cafc8
+
+	/// Top 5 ranking key: current-period Gross Profit. Products without current-period sales are pushed to the bottom.
+	measure 'Top Product Ranking Value' = IF ( ISBLANK ( [Net Sales CY] ), -1E15, [Gross Profit CY] )
+		formatString: #,0
+		isHidden
+		displayFolder: Internal
+		lineageTag: 70daefb2-1aba-4a98-8416-d8d985079f29
+
+	/// Bottom 5 ranking key: current-period Gross Profit. Products without current-period sales are pushed to the top, so they are never selected.
+	measure 'Bottom Product Ranking Value' = IF ( ISBLANK ( [Net Sales CY] ), 1E15, [Gross Profit CY] )
+		formatString: #,0
+		isHidden
+		displayFolder: Internal
+		lineageTag: 438d79aa-efe1-49ae-a855-30d6dedd813e
+
+	/// Dynamic title for the Product Performance trend: the KPI selected in Product Trend KPI, the trend type and the years or months shown.
+	measure 'Product Trend Title' =
+			VAR _options =
+			    SUMMARIZE ( 'Param_ProductTrendKPI', 'Param_ProductTrendKPI'[Product Trend KPI], 'Param_ProductTrendKPI'[Product Trend KPI Fields] )
+			VAR _kpi =
+			    IF ( COUNTROWS ( _options ) = 1, MAXX ( _options, 'Param_ProductTrendKPI'[Product Trend KPI] ), "Selected KPIs" )
+			VAR _asOf = [Effective As Of Date]
+			VAR _type = [Selected Trend Type]
+			VAR _calendar = [Selected Calendar Type]
+			VAR _yearStart =
+			    CALCULATE (
+			        [CY Window Start],
+			        REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+			        'Param_ReportingPeriod'[Reporting Period] = "YTD"
+			    )
+			VAR _year = YEAR ( EOMONTH ( _yearStart, 11 ) )
+			VAR _prefix = IF ( _calendar = "Fiscal", "FY", "" )
+			VAR _years = _prefix & _year & " vs " & _prefix & ( _year - 1 )
+			VAR _detail =
+			    IF (
+			        NOT ISBLANK ( _asOf ) && NOT ISBLANK ( _yearStart ),
+			        SWITCH (
+			            _type,
+			            "Monthly CY vs PY", "Monthly, " & _years,
+			            "Cumulative YTD", "Cumulative YTD, " & _years,
+			            "Trailing 12 Months", "Trailing 12 Months vs Prior Year"
+			        )
+			    )
+			RETURN
+			    _kpi & IF ( NOT ISBLANK ( _detail ), ": " & _detail )
+		displayFolder: Display
+		lineageTag: c82bcd83-e006-4621-9e38-4b32b0a76088
+
 	column Placeholder
 		dataType: string
 		isHidden
