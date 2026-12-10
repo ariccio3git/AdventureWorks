@@ -1,0 +1,14 @@
+﻿DAX file run 2026-12-09 20:32:34 | localhost:62050
+=== 16_kpi_selector_tests.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  SEL-I1 | Every matrix selection leaves all six trend options (36 pairs) | 36 | 36 | PASS
+  SEL-I2 | Every trend selection leaves all six matrix options (36 pairs) | 36 | 36 | PASS
+  SEL-I3 | Six KPI cards identical under all 36 matrix x trend selections (differences) | 0 | 0 | PASS
+  SEL-I4 | Selector tables have no relationships | 5|0 | 5|0 | PASS
+  SEL-M1 | Matrix selector: the six primary KPIs, Net Sales first | Net Sales,Gross Profit,Gross Margin %,Orders,Units Sold,Active Customers | Net Sales,Gross Profit,Gross Margin %,Orders,Units Sold,Active Customers | PASS
+  SEL-M2 | Matrix options reference the existing measure of the same name (no wrapper measures) | 6 | 6 | PASS
+  SEL-T1 | Trend selector: the six primary KPIs, Net Sales first | Net Sales,Gross Profit,Gross Margin %,Orders,Units Sold,Active Customers | Net Sales,Gross Profit,Gross Margin %,Orders,Units Sold,Active Customers | PASS
+  SEL-T2 | Trend options reference the existing measure of the same name (no wrapper measures) | 6 | 6 | PASS
+  (918 ms)
+SELF-CHECKS: PASS 8  FAIL 0

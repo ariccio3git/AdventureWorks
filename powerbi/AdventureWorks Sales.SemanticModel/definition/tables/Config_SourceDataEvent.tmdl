@@ -7,6 +7,7 @@ table Config_SourceDataEvent
 	column 'Event Code'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 3b6f7f1d-7771-4090-a5a7-f77b2c2acdea
 		summarizeBy: none
 		sourceColumn: EventCode
@@ -15,6 +16,7 @@ table Config_SourceDataEvent
 	column 'Event Type'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: eec46a8f-fc38-4b1d-904d-4987da908792
 		summarizeBy: none
 		sourceColumn: EventType
@@ -23,6 +25,7 @@ table Config_SourceDataEvent
 	column 'Sales Channel'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: dddae33e-09ec-4c1f-ac91-c73128253bb2
 		summarizeBy: none
 		sourceColumn: SalesChannel
@@ -32,6 +35,7 @@ table Config_SourceDataEvent
 		dataType: dateTime
 		isHidden
 		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
 		lineageTag: 4eb10736-188f-43af-ba8d-007d52d323f4
 		summarizeBy: none
 		sourceColumn: RecordedDate
@@ -41,6 +45,7 @@ table Config_SourceDataEvent
 		dataType: dateTime
 		isHidden
 		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
 		lineageTag: 95357473-d13d-4591-ae45-e4a3d46ac194
 		summarizeBy: none
 		sourceColumn: SuspectedAttributableMonth
@@ -50,6 +55,7 @@ table Config_SourceDataEvent
 		dataType: dateTime
 		isHidden
 		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
 		lineageTag: c30242ca-7a73-4f2d-b380-0262456ac68b
 		summarizeBy: none
 		sourceColumn: EffectiveDate
@@ -58,6 +64,7 @@ table Config_SourceDataEvent
 	column 'Is Active'
 		dataType: boolean
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: c97b425c-e1c0-4d2f-8a2c-bfa4a3550d05
 		summarizeBy: none
 		sourceColumn: IsActive

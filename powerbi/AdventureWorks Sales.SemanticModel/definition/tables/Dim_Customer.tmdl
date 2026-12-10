@@ -7,6 +7,7 @@ table Dim_Customer
 		dataType: int64
 		isHidden
 		formatString: 0
+		isAvailableInMdx: false
 		lineageTag: ae66999d-fd21-4b94-934a-30c463568fd8
 		summarizeBy: none
 		sourceColumn: Customer Key

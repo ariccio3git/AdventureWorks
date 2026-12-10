@@ -1,0 +1,50 @@
+﻿G5C format checks 2026-12-09 21:00:49 | localhost:62050
+DEFAULT      cells checked   2400  failures 0
+CALENDAR     cells checked   2472  failures 0
+RESELLER_NM  cells checked   2424  failures 0
+HISTORY_NA   cells checked   2484  failures 0
+ZERO_FRANCE  cells checked   2484  failures 0
+
+Total checks: 12264 | failures: 0
+Cases covered (rows): positive variance 596, negative variance 122, zero variance 8, N/A 378, N/M 6, pp variance 121, future trend points 156
+
+Samples. Matrix columns: CY | PY | Var | Var % | Var Display | Var % Display | Variance Direction | Comparison Status
+Trend columns: Trend CY | Trend PY | Trend PY Comparable | Trend Var | Trend Var % | Trend Var Display | Trend Var % Display | Trend Variance Direction | Trend Comparison Status
+DEFAULT|Net Sales|MTD|5,197,155 | 2,525,828 | +2,671,327 | +105.8% | +2,671,327 | +105.8% | 1 | Comparable
+DEFAULT|Net Sales|YTD|22,199,966 | 13,210,474 | +8,989,492 | +68.0% | +8,989,492 | +68.0% | 1 | Comparable
+DEFAULT|Net Sales|Nov 2013|5,197,155 | 2,525,828 | 2,525,828 | +2,671,327 | +105.8% | +2,671,327 | +105.8% | 1 | Comparable
+DEFAULT|Net Sales|Dec 2013| | 3,290,153 |  |  |  |  |  |  | 
+DEFAULT|Gross Profit|MTD|724,686 | 328,026 | +396,661 | +120.9% | +396,661 | +120.9% | 1 | Comparable
+DEFAULT|Gross Profit|YTD|3,219,375 | 1,504,989 | +1,714,385 | +113.9% | +1,714,385 | +113.9% | 1 | Comparable
+DEFAULT|Gross Profit|Nov 2013|724,686 | 328,026 | 328,026 | +396,661 | +120.9% | +396,661 | +120.9% | 1 | Comparable
+DEFAULT|Gross Profit|Dec 2013| | 81,360 |  |  |  |  |  |  | 
+DEFAULT|Gross Margin %|MTD|13.9% | 13.0% | +1.0 pp |  | +1.0 pp |  | 1 | Comparable
+DEFAULT|Gross Margin %|YTD|14.5% | 11.4% | +3.1 pp |  | +3.1 pp |  | 1 | Comparable
+DEFAULT|Gross Margin %|Nov 2013|13.9% | 13.0% | 13.0% | +1.0 pp |  | +1.0 pp |  | 1 | Comparable
+DEFAULT|Gross Margin %|Dec 2013| | 2.5% |  |  |  |  |  |  | 
+DEFAULT|Orders|MTD|2,267 | 426 | +1,841 | +432.2% | +1,841 | +432.2% | 1 | Comparable
+DEFAULT|Orders|YTD|10,743 | 1,994 | +8,749 | +438.8% | +8,749 | +438.8% | 1 | Comparable
+DEFAULT|Orders|Nov 2013|2,267 | 426 | 426 | +1,841 | +432.2% | +1,841 | +432.2% | 1 | Comparable
+DEFAULT|Orders|Dec 2013| | 449 |  |  |  |  |  |  | 
+DEFAULT|Units Sold|MTD|15,488 | 6,447 | +9,041 | +140.2% | +9,041 | +140.2% | 1 | Comparable
+DEFAULT|Units Sold|YTD|65,169 | 29,931 | +35,238 | +117.7% | +35,238 | +117.7% | 1 | Comparable
+DEFAULT|Units Sold|Nov 2013|15,488 | 6,447 | 6,447 | +9,041 | +140.2% | +9,041 | +140.2% | 1 | Comparable
+DEFAULT|Units Sold|Dec 2013| | 10,354 |  |  |  |  |  |  | 
+DEFAULT|Active Customers|MTD|2,215 | 426 | +1,789 | +420.0% | +1,789 | +420.0% | 1 | Comparable
+DEFAULT|Active Customers|YTD|9,422 | 1,780 | +7,642 | +429.3% | +7,642 | +429.3% | 1 | Comparable
+DEFAULT|Active Customers|Nov 2013|2,215 | 426 | 426 | +1,789 | +420.0% | +1,789 | +420.0% | 1 | Comparable
+DEFAULT|Active Customers|Dec 2013| | 447 |  |  |  |  |  |  | 
+ZERO_FRANCE|Net Sales|MTD|40,815 | 34,516 | +6,298 | +18.2% | +6,298 | +18.2% | 1 | Comparable
+ZERO_FRANCE|Net Sales|YTD|2,380,102 | 891,639 | +1,488,463 | +166.9% | +1,488,463 | +166.9% | 1 | Comparable
+ZERO_FRANCE|Gross Profit|MTD|2,577 | 3,519 | -943 | -26.8% | -943 | -26.8% | -1 | Comparable
+ZERO_FRANCE|Gross Profit|YTD|-57,020 | 27,238 | -84,258 | -309.3% | -84,258 | -309.3% | -1 | Comparable
+ZERO_FRANCE|Gross Margin %|MTD|6.3% | 10.2% | -3.9 pp |  | -3.9 pp |  | -1 | Comparable
+ZERO_FRANCE|Gross Margin %|YTD|-2.4% | 3.1% | -5.5 pp |  | -5.5 pp |  | -1 | Comparable
+ZERO_FRANCE|Orders|MTD|4 | 4 | 0 | 0.0% | 0 | 0.0% | 0 | Comparable
+ZERO_FRANCE|Orders|YTD|93 | 39 | +54 | +138.5% | +54 | +138.5% | 1 | Comparable
+ZERO_FRANCE|Units Sold|MTD|217 | 154 | +63 | +40.9% | +63 | +40.9% | 1 | Comparable
+ZERO_FRANCE|Units Sold|YTD|7,778 | 2,834 | +4,944 | +174.5% | +4,944 | +174.5% | 1 | Comparable
+ZERO_FRANCE|Active Customers|MTD|4 | 4 | 0 | 0.0% | 0 | 0.0% | 0 | Comparable
+ZERO_FRANCE|Active Customers|YTD|34 | 18 | +16 | +88.9% | +16 | +88.9% | 1 | Comparable
+
+OVERALL: PASS

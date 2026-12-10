@@ -1,0 +1,51 @@
+/// Native field parameter: KPI selector for the historical trend visual, over the six primary KPI measures. Disconnected; filters nothing. The report slicer must be single-select with Net Sales saved as the default.
+table Param_TrendKPI
+	lineageTag: 8b5ec5b1-1d6b-4900-b924-8bfd7c036d30
+
+	/// Sort order of the Trend KPI options.
+	column 'Trend KPI Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 1b29263f-c62d-4569-b114-1de97b223aa3
+		summarizeBy: none
+		sourceColumn: [Value3]
+
+	/// Field reference of each Trend KPI option (field parameter metadata).
+	column 'Trend KPI Fields'
+		dataType: string
+		isHidden
+		lineageTag: e8282241-470d-4f0e-8dd1-92ca27743203
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Trend KPI Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	/// KPI shown in the historical trend. Single selection in the report; default Net Sales. Independent of Matrix KPI and of the KPI cards.
+	column 'Trend KPI'
+		dataType: string
+		lineageTag: 6a00d5db-c9aa-4eae-8453-084fe20b363d
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Trend KPI Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Trend KPI Fields'
+
+	partition Param_TrendKPI = calculated
+		mode: import
+		source =
+				{
+				    ("Net Sales", NAMEOF('*Measures'[Net Sales]), 0),
+				    ("Gross Profit", NAMEOF('*Measures'[Gross Profit]), 1),
+				    ("Gross Margin %", NAMEOF('*Measures'[Gross Margin %]), 2),
+				    ("Orders", NAMEOF('*Measures'[Orders]), 3),
+				    ("Units Sold", NAMEOF('*Measures'[Units Sold]), 4),
+				    ("Active Customers", NAMEOF('*Measures'[Active Customers]), 5)
+				}
+

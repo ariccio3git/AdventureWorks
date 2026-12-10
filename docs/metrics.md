@@ -2,7 +2,7 @@
 
 Reusable definitions and calculation rules for every report on this project. Report behavior is in `docs/specs/`; evidence is in [data-discovery.md](data-discovery.md).
 
-Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approval) or **Open** (undecided). Definitions remain **subject to source validation**. Implementation status (2026-12-09): the §2 metrics (Milestone 2) and the §4 effective date, §5 periods and prior-year alignment and §7 variance arithmetic (Milestone 3) are implemented and reconciled to the original warehouse tables; the §7 display and favorable-direction rules and the §8 warnings (Milestone 4) are implemented and validated; §6 trends are not yet implemented. Implementation details are in [architecture.md](architecture.md) §7.4–§7.5, results in [validation.md](validation.md). No business definition here was changed by the implementation.
+Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approval) or **Open** (undecided). Definitions remain **subject to source validation**. Implementation status (2026-12-09): the §2 metrics (Milestone 2) and the §4 effective date, §5 periods and prior-year alignment and §7 variance arithmetic (Milestone 3) are implemented and reconciled to the original warehouse tables; the §7 display and favorable-direction rules and the §8 warnings (Milestone 4) are implemented and validated; §6 trends (Milestone 5) are implemented and reconciled. Implementation details are in [architecture.md](architecture.md) §7.4–§7.5, results in [validation.md](validation.md). No business definition here was changed by the implementation.
 
 ## 1. Sources
 
@@ -119,6 +119,7 @@ Fiscal and calendar quarters share boundaries, so Calendar Type does not change 
 - **Trailing 12 Months** is a monthly series; **R12M** is one aggregate over 12 months.
 - CY stops at the effective date. Month-end reports therefore show completed months only; reports that allow partial months include the current partial month.
 - Variances compare **equivalent elapsed periods only**. A full PY month or year shown for context is not the variance base.
+- In a partial month (not possible in Executive Overview), **Trailing 12 Months compares the same elapsed days**: the PY point covers the equivalent elapsed PY dates, not the full PY month (stakeholder-approved 2026-12-09).
 
 ## 7. Variance standards
 
@@ -134,6 +135,17 @@ Fiscal and calendar quarters share boundaries, so Calendar Type does not change 
 - A calculated zero from recorded transactions is a value, not missing data. Return blank when no qualifying transactions exist.
 - **Exactly zero is neutral.** Otherwise, favorable or unfavorable follows each metric's business meaning. For the six primary KPIs, an increase is favorable.
 - No performance thresholds or business targets are applied.
+
+**Display formats** (approved 2026-12-09). Formatting never rounds the underlying value.
+
+| Result | Display | Example |
+|---|---|---|
+| Monetary values and counts | Whole number with thousands separators | 22,199,966 |
+| Percentages, including relative variance | One decimal place | 14.5% |
+| Gross Margin % absolute variance | Percentage points, one decimal, `pp` suffix | +3.1 pp |
+| Variances | Explicit + or −; zero has no sign | +8,989,492 |
+
+No currency symbols or codes.
 
 ## 8. Comparability
 
@@ -178,7 +190,7 @@ No Executive Overview window at the current cutoff falls outside these boundarie
 
 ### Windows potentially affected by displaced postings
 
-These windows receive the warning. Only prior-year values are involved; no current-year window is. Trend points apply once trends are built (Milestone 5).
+These windows receive the warning. Only prior-year values are involved; no current-year window is. A trend point after the effective date, which shows prior-year context only, is tested on that displayed prior-year window.
 
 | View | Potentially affected (reachable from selectable dates) |
 |---|---|

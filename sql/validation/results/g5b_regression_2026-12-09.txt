@@ -1,0 +1,301 @@
+G5B regression: project reopened from disk with the field parameters (localhost:62050), full refresh; 20 tables / 21 measures / 15 items / 5 relationships, compatibility level 1606, 0 errors
+
+################ g5b_trend_recon
+﻿G5A trend reconciliation 2026-12-09 20:36:16 | localhost:62050 | SQL localhost
+DAX ALL            rows   9684     80.5 s
+DAX HIST           rows    942     41.6 s
+DAX PART           rows   1900     31.1 s
+DAX TERR_US        rows   1616     25.0 s
+DAX CAT_BIKES      rows   1616     26.6 s
+DAX CUST_RESELLER  rows   1056     26.2 s
+DAX CAT_MULTI      rows   1146     25.4 s
+DAX COMBO          rows   1088     25.7 s
+
+Cells compared: 194400 (non-blank DAX values: 110826)
+  ALL            match  77760  mismatch    0
+  CAT_BIKES      match  12960  mismatch    0
+  CAT_MULTI      match  12960  mismatch    0
+  COMBO          match  12960  mismatch    0
+  CUST_RESELLER  match  12960  mismatch    0
+  HIST           match  32400  mismatch    0
+  PART           match  19440  mismatch    0
+  TERR_US        match  12960  mismatch    0
+Non-blank by item: Trend CY 23994, Trend PY 30390, Trend PY Comparable 19968, Trend Var 19968, Trend Var % 16506
+Mismatches: 0
+
+Representative cells (As Of 2013-11-30, Fiscal, All Channels; Active Customers and Net Sales):
+Trend type|Month|Net Sales CY|Net Sales PY|Net Sales Var %|Active Customers CY|Active Customers PY
+Monthly CY vs PY|201307|4070976.6033|2829404.8189|0.43881023178673007|1970|378
+Monthly CY vs PY|201311|5197154.914|2525828.2235|1.0576042605139573|2215|426
+Monthly CY vs PY|201312||3290152.7061|||447
+Monthly CY vs PY|201406||3305725.1042|||2041
+Cumulative YTD|201307|4070976.6033|2829404.8189|0.43881023178673007|1970|378
+Cumulative YTD|201311|22199965.8036|13210473.5544|0.68048221073845439|9422|1780
+Cumulative YTD|201312||16500626.2605|||2166
+Cumulative YTD|201406||42352684.6641|||9890
+Trailing 12 Months|201212|3290152.7061|3063121.0286|0.074117762693746661|447|294
+Trailing 12 Months|201301|5070661.4199|4096554.8398|0.23778677893826447|810|391
+Trailing 12 Months|201311|5197154.914|2525828.2235|1.0576042605139573|2215|426
+
+OVERALL: PASS
+
+################ g5b_trend_warn
+﻿G5A trend warning checks 2026-12-09 20:43:05 | localhost:62050 | 122 s
+Oracle cells: 22032 | returned by model: 20076 | cells with an expected warning missing: 0
+WARN  match 20076  mismatch 0
+SAFE  match 20076  mismatch 0
+Warnings fired (cells): COMP 2316, CONC 14688, COVI 2976, COVR 2976, DP 3792
+Prior-year-context points (after As Of) carrying a warning: 4884
+Points showing a numeric variance together with a warning: 8922
+OVERALL: PASS
+
+################ g5b_dax
+﻿DAX file run 2026-12-09 20:32:34 | localhost:62050
+=== 01_model_integrity.dax
+--- result set 1
+  [Fact_Sales] | [Dim_Date] | [Dim_Product] | [Dim_Customer] | [Dim_SalesChannel] | [Dim_SalesTerritory]
+  121253 | 3652 | 606 | 19185 | 2 | 10
+--- result set 2
+  [Orphan Order Date] | [Orphan Product] | [Orphan Customer] | [Orphan Channel] | [Orphan Territory]
+  0 | 0 | 0 | 0 | 0
+--- result set 3
+  [First Date] | [Last Date] | [Gaps] | [Duplicates]
+  2005-01-01 | 2014-12-31 | 0 | 0
+--- result set 4
+  [Rows] | [Sum Order Key] | [Sum Customer Key] | [Sum Product Key] | [Sum Territory Key] | [Sum Channel Key] | [Distinct Order Key] | [Distinct Customer Key] | [Dim_Customer Sum Key] | [Dim_Product Sum Key]
+  121253 | 14023312827 | 2317418435 | 51518471 | 655983 | 182108 | 31455 | 19119 | 748780575 | 183921
+  (46 ms)
+=== 02_base_measures.dax
+--- result set 1
+  [ctx] | [values]
+  01 All history | 109809274.2030|97257907.9547|12551366.2483|0.1143015136|31455|274776|19119|18484|635
+  02 Channel = Internet | 29358677.2207|17277793.5757|12080883.6450|0.4114927779|27659|60398|18484|18484|
+  03 Channel = Reseller | 80450596.9823|79980114.3790|470482.6033|0.0058480934|3796|214378|635||635
+  04 Calendar month Nov 2013 | 5197154.9140|4472468.6122|724686.3018|0.1394390419|2267|15488|2215|2036|179
+  05 Sales Territory Country = United States | 62997590.7210|58553452.1286|4444138.5924|0.0705445802|12041|154092|8210|7819|391
+  06 Category = Bikes | 94620526.2077|84105429.5993|10515096.6084|0.1111291284|18358|90220|9719|9132|587
+  07 Reseller + Bikes + Group Europe + FY2013 | 4439514.8274|4734646.5287|-295131.7013|-0.0664783682|205|5462|88||88
+  08 Reseller FY2014 P01-P05 (negative GP) | 14375515.2736|14393389.1784|-17873.9048|-0.0012433575|800|40493|461||461
+  09 Internet + Customer Type = Reseller (empty) | ||||||||
+  10 Calendar month Feb 2014 (no data) | ||||||||
+  11 Reseller + Customer Type = Consumer (empty) | ||||||||
+--- result set 2
+  [Reseller FY2014 P01-P05 Gross Profit] | [Fact lines with Sales Amount <= 0] | [DIVIDE(0,0) is blank]
+  -17873.9048 |  | True
+  (129 ms)
+=== 03_non_additive_counts.dax
+--- result set 1
+  [Orders by month] | [Orders by category] | [Orders total] | [Active Customers by month] | [Active Customers by category] | [Active Customers total]
+  31455 | 50398 | 31455 | 30743 | 33086 | 19119
+  (24 ms)
+=== 10_reporting_date_parameters.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  ASOF-01a | No As Of Date selection: effective date = active approved cutoff | 2013-11-30 | 2013-11-30 | PASS
+  ASOF-01b | Approved Reporting Cutoff read from Config_ReportingCutoff | 2013-11-30 | 2013-11-30 | PASS
+  ASOF-02a | Select 2013-02-28: override | 2013-02-28 | 2013-02-28 | PASS
+  ASOF-02b | Select 2012-12-31 (earliest Executive date) | 2012-12-31 | 2012-12-31 | PASS
+  ASOF-02c | Reset: selection 2013-02-28 cleared -> cutoff | 2013-11-30 | 2013-11-30 | PASS
+  ASOF-02d | Reset under profile filter -> cutoff | 2013-11-30 | 2013-11-30 | PASS
+  ASOF-02e | Daily-profile date 2013-11-15 (future Internet report): override | 2013-11-15 | 2013-11-15 | PASS
+  ASOF-02f | 2013-11-15 MTD: partial month, equivalent elapsed dates | 2013-11-01..2013-11-15 / 2012-11-01..2012-11-15 | 2013-11-01..2013-11-15 / 2012-11-01..2012-11-15 | PASS
+  ASOF-02g | 2013-11-15 R12M: partial-month R12M deferred -> no window | (blank) | (blank) | PASS
+  ASOF-04a | Executive profile: count; first; last; non-month-ends | 12; 2012-12-31; 2013-11-30; 0 | 12; 2012-12-31; 2013-11-30; 0 | PASS
+  ASOF-04b | Profile filter, no selection -> cutoff (profile filter is not a selection) | 2013-11-30 | 2013-11-30 | PASS
+  ASOF-04c | Profile filter + selection 2013-06-30 -> override | 2013-06-30 | 2013-06-30 | PASS
+  ASOF-04d | Profile filter + non-profile date 2013-11-15 -> blank | (blank) | (blank) | PASS
+  ASOF-B1 | Param_AsOfDate: latest date = cutoff; dates after cutoff | 2013-11-30; 0 | 2013-11-30; 0 | PASS
+  ASOF-B2 | Filter to 2013-12-31 (after cutoff, not selectable) -> blank | (blank) | (blank) | PASS
+  ASOF-B3 | Two As Of Dates selected -> blank effective date | (blank) | (blank) | PASS
+  ASOF-B4 | Two As Of Dates selected -> CY Net Sales blank | (blank) | (blank) | PASS
+  ASOF-B5 | Filter matching no As Of Date (2004-12-31) -> blank | (blank) | (blank) | PASS
+  CTX-02h | Query measure wrapping Net Sales is not transformed (passes through: all history) | 109809274.2030 | 109809274.2030 | PASS
+  PARAM-D1 | No period filter: default period | YTD | YTD | PASS
+  PARAM-D2 | No calendar filter: default calendar type | Fiscal | Fiscal | PASS
+  PARAM-D3 | Default CY window (Fiscal YTD) | 2013-07-01..2013-11-30 | 2013-07-01..2013-11-30 | PASS
+  PARAM-D4 | Default PY window (Fiscal YTD) | 2012-07-01..2012-11-30 | 2012-07-01..2012-11-30 | PASS
+  PARAM-D5 | Default CY Net Sales, all channels | 22199965.8036 | 22199965.8036 | PASS
+  PARAM-I1 | Two periods selected -> period and CY window blank | (blank) | (blank) | (blank) | (blank) | PASS
+  PARAM-I2 | Two calendar types selected -> calendar and CY window blank (Daily) | (blank) | (blank) | (blank) | (blank) | PASS
+  PARAM-I3 | Single period Daily, default calendar | 2013-11-30..2013-11-30 | 2013-11-30..2013-11-30 | PASS
+  TI-05w | Daily 2013-11-30 (Sat): PY = 2012-12-01 (Sat) | 2012-12-01..2012-12-01 | 2012-12-01..2012-12-01 | PASS
+  TI-06w | WTD 2013-11-30: CY / PY | 2013-11-25..2013-11-30 / 2012-11-26..2012-12-01 | 2013-11-25..2013-11-30 / 2012-11-26..2012-12-01 | PASS
+  TI-07a | MTD 2013-02-28: CY / PY ends 2012-02-29 | 2013-02-01..2013-02-28 / 2012-02-01..2012-02-29 | 2013-02-01..2013-02-28 / 2012-02-01..2012-02-29 | PASS
+  TI-07b | Reseller MTD 2013-02-28: PY includes the 2012-02-29 posting | 2885359.1992 | 2885359.1992 | PASS
+  TI-07c | Reseller MTD 2013-02-28: CY | 4047574.0379 | 4047574.0379 | PASS
+  TI-07d | MTD 2012-02-29 (leap month-end): PY ends 2011-02-28 | 2011-02-01..2011-02-28 | 2011-02-01..2011-02-28 | PASS
+  TI-08a | R12M 2013-02-28: 12 whole months CY / PY (leap PY end) | 2012-03-01..2013-02-28 / 2011-03-01..2012-02-29 | 2012-03-01..2013-02-28 / 2011-03-01..2012-02-29 | PASS
+  TI-08b | R12M 2013-11-30: CY / PY | 2012-12-01..2013-11-30 / 2011-12-01..2012-11-30 | 2012-12-01..2013-11-30 / 2011-12-01..2012-11-30 | PASS
+  TI-09a | Fiscal YTD 2013-06-30 (last day of FY2013) | 2012-07-01..2013-06-30 / 2011-07-01..2012-06-30 | 2012-07-01..2013-06-30 / 2011-07-01..2012-06-30 | PASS
+  TI-09b | Fiscal YTD 2013-07-31 (first month of FY2014) | 2013-07-01..2013-07-31 / 2012-07-01..2012-07-31 | 2013-07-01..2013-07-31 / 2012-07-01..2012-07-31 | PASS
+  TI-09c | Calendar YTD 2012-12-31 vs Fiscal YTD 2012-12-31 | 2012-01-01..2012-12-31 / 2012-07-01..2012-12-31 | 2012-01-01..2012-12-31 / 2012-07-01..2012-12-31 | PASS
+  TI-09d | Calendar YTD 2013-01-31 (new calendar year) | 2013-01-01..2013-01-31 / 2012-01-01..2012-01-31 | 2013-01-01..2013-01-31 / 2012-01-01..2012-01-31 | PASS
+  TI-09e | QTD 2013-03-31 / 2013-04-30 / 2013-06-30 / 2013-07-31 CY starts | 2013-01-01 / 2013-04-01 / 2013-04-01 / 2013-07-01 | 2013-01-01 / 2013-04-01 / 2013-04-01 / 2013-07-01 | PASS
+  TI-09f | QTD identical for Fiscal and Calendar at 2013-11-30 | 2013-10-01..2013-11-30 = 2013-10-01..2013-11-30 | 2013-10-01..2013-11-30 = 2013-10-01..2013-11-30 | PASS
+  TI-D3 | Daily 2012-02-29 (Wed): PY 364 days earlier (Wed) | 2011-03-02..2011-03-02 | 2011-03-02..2011-03-02 | PASS
+  TI-WTD1 | WTD 2012-12-31 (Monday): one-day week; PY Monday | 2012-12-31..2012-12-31 / 2012-01-02..2012-01-02 | 2012-12-31..2012-12-31 / 2012-01-02..2012-01-02 | PASS
+  TI-WTD2 | WTD 2013-03-03 (Sunday): week starts in February | 2013-02-25..2013-03-03 / 2012-02-27..2012-03-04 | 2013-02-25..2013-03-03 / 2012-02-27..2012-03-04 | PASS
+  (793 ms)
+=== 12_comparison_context.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  CTX-02a | Effective As Of Date under CY, PY, Var, Var % | 2013-11-30|2013-11-30|2013-11-30|2013-11-30 | 2013-11-30|2013-11-30|2013-11-30|2013-11-30 | PASS
+  CTX-02b | CY Window Start under CY, PY, Var, Var % | 2013-07-01|2013-07-01|2013-07-01|2013-07-01 | 2013-07-01|2013-07-01|2013-07-01|2013-07-01 | PASS
+  CTX-02c | Unrelated query measure (COUNTROWS Dim_Date) under each item | 3652|3652|3652|3652 | 3652|3652|3652|3652 | PASS
+  CTX-02d | Text measure Selected Reporting Period under Var and Var % | YTD|YTD | YTD|YTD | PASS
+  CTX-02e | No Calc_Comparison filter: base measure unchanged (all history) | 109809274.2030 | 109809274.2030 | PASS
+  CTX-02f | Two items selected: approved metric blank; helper passes through | (blank)|2013-11-30 | (blank)|2013-11-30 | PASS
+  CTX-02g | Supporting catalog metric transformed: Active Consumers CY = Active Customers CY for Consumers | 8961 | 8961 | PASS
+  CTX-03a | Dim_Date[Calendar Year] = 2010 is replaced by the CY window | 22199965.8036 | 22199965.8036 | PASS
+  CTX-03b | Dim_Date month inside the window (Nov 2013) is also replaced | 22199965.8036 | 22199965.8036 | PASS
+  CTX-03c | Channel filter preserved: Internet CY YTD | 7824450.5300 | 7824450.5300 | PASS
+  EMPTY-01 | Consumer + Reseller channel (no rows): CY, PY, Var, Var % blank | (blank)|(blank)|(blank)|(blank) | (blank)|(blank)|(blank)|(blank) | PASS
+  EMPTY-02 | Reseller Daily 2013-11-30 (no postings): CY, PY, Var, Var % blank | (blank)|(blank)|(blank)|(blank) | (blank)|(blank)|(blank)|(blank) | PASS
+  NA-01 | Active Customers CY = DISTINCTCOUNT over the whole window | 9422 | 9422 | PASS
+  NA-02 | Sum of the five monthly Active Customers exceeds the CY value (not summed) | TRUE | True | PASS
+  NA-03 | Orders CY = DISTINCTCOUNT Order Key over the whole window | 10743 | 10743 | PASS
+  NA-04 | Gross Margin % CY = CY Gross Profit / CY Net Sales (ratio of totals) | 0.145017096602 | 0.145017096602 | PASS
+  NEG-01 | Reseller Fiscal YTD Gross Profit: CY | Var | Var % (negative CY, positive PY) | -17873.9048|-459598.3041|-1.0404639292 | -17873.9048|-459598.3041|-1.0404639292 | PASS
+  NEG-02 | Reseller QTD 2012-12-31 Gross Profit: PY negative -> Var shown, Var % blank | -462236.5490|value|(blank) | -462236.5490|value|(blank) | PASS
+  PP-01 | Internet Daily Gross Margin %: Var = CY - PY (points); Var % blank | -0.0028423294|(blank) | -0.0028423294|(blank) | PASS
+  PP-02 | Gross Margin % Var equals CY minus PY of the ratios (default context) | 0.031093139750 | 0.031093139750 | PASS
+  (8811 ms)
+SELF-CHECKS: PASS 64  FAIL 0
+
+################ g5b_dax13
+﻿DAX file run 2026-12-09 20:32:44 | localhost:62050
+=== 13_comparison_warnings.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  CHN-01a | Active Consumers, 3 dates x 6 periods, no channel filter: no reseller warning; Internet warnings still apply | 0|True | 0|True | PASS
+  CHN-01b | Active Resellers, same grid: no Internet warning; reseller warnings still apply | 0|True | 0|True | PASS
+  CHN-01c | Active Consumers with only Reseller selected, Daily: no warning | (blank) | (blank) | PASS
+  CHN-01d | Active Resellers with only Internet selected, As Of 2011-03-31: no warning | (blank) | (blank) | PASS
+  CMP-04a | Internet only, Net Sales, YTD: no warning | (blank) | (blank) | PASS
+  CMP-04b | Reseller selected with no Daily rows (As Of 2013-11-30): warnings still shown, values N/A | True|N/A | True|N/A | PASS
+  CMP-04c | Customer Type = Consumer is not a channel selection: message unchanged | True | True | PASS
+  CMP-04d | Category and territory filters do not change the message | True | True | PASS
+  CMP-07a | Default Net Sales message | Reseller sales are recorded on a small number of dates each month. | Reseller sales are recorded on a small number of dates each month. | PASS
+  CMP-07b | Orders, default: composition warning listed before concentration, two lines | 2|True | 2|True | PASS
+  CMP-07c | Warning does not change values: Orders Var and Var % at default | 8749|4.3876629890 | 8749|4.3876629890 | PASS
+  CTX-02i | Non-catalog measure passes through the five new items | 3652|3652|3652|3652|3652 | 3652|3652|3652|3652|3652 | PASS
+  CTX-02j | Window helper passes through Comparison Message | 2013-07-01 | 2013-07-01 | PASS
+  FMT-01a | Reseller Gross Profit, negative PY: Var shown, Var % N/M, status | True|N/M|Not meaningful | True|N/M|Not meaningful | PASS
+  NULL-02 | Two As Of Dates selected: all five new items blank | 5 | 5 | PASS
+  (9397 ms)
+SELF-CHECKS: PASS 15  FAIL 0
+
+################ g5b_dax15
+﻿DAX file run 2026-12-09 20:32:54 | localhost:62050
+=== 15_trend_tests.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  TRD-A1 | No month in context (total): all trend items blank | 6 | 6 | PASS
+  TRD-A2 | Two months in context: all trend items blank | 6 | 6 | PASS
+  TRD-A3 | Monthly, Fiscal: axis is the 12 months of FY2014 | 12|201307|201406 | 12|201307|201406 | PASS
+  TRD-A4 | Monthly, Calendar: axis is the 12 months of 2013 | 12|201301|201312 | 12|201301|201312 | PASS
+  TRD-A5 | Trailing 12 Months: 12 completed months ending Nov 2013 | 12|201212|201311 | 12|201212|201311 | PASS
+  TRD-C1 | Measures outside the metric catalog pass through trend items | 6 | 6 | PASS
+  TRD-D1 | No trend type selected: default | Monthly CY vs PY | Monthly CY vs PY | PASS
+  TRD-D2 | Two trend types selected: all trend items blank | 6 | 6 | PASS
+  TRD-F1 | No CY after the effective date; full PY context for the 7 later months | 5|0|7 | 5|0|7 | PASS
+  TRD-M1 | Last cumulative point equals the matrix YTD CY, PY and Var | True|True|True | True|True|True | PASS
+  TRD-M2 | Last monthly point equals the matrix MTD CY and PY | True|True | True|True | PASS
+  TRD-N1 | Cumulative Active Customers = distinct count over Jul-Nov, below the sum of the months | True|True | True|True | PASS
+  TRD-N2 | Cumulative Gross Margin % = cumulative profit / cumulative sales; no relative variance | True|True | True|True | PASS
+  TRD-P1 | Reporting Period selection (all six) changes no trend value or warning, any trend type | 0 | 0 | PASS
+  TRD-S1 | Two As Of Dates selected: trend items blank | 6 | 6 | PASS
+  TRD-W1 | metrics.md 8: Fiscal cumulative, As Of 2012-12-31: all 12 points warn of displaced postings | 12 | 12 | PASS
+  TRD-W2 | metrics.md 8: Calendar cumulative 2012: PY Feb, Apr, Jun, Jul 2011 warn | 201202,201204,201206,201207 | 201202,201204,201206,201207 | PASS
+  TRD-W3 | metrics.md 8: Calendar monthly 2012: PY Feb-Aug 2011 warn | 201202,201203,201204,201205,201206,201207,201208 | 201202,201203,201204,201205,201206,201207,201208 | PASS
+  TRD-W4 | The context-only switch does not leak: default PY window end | 2012-11-30 | 2012-11-30 | PASS
+  (41092 ms)
+SELF-CHECKS: PASS 19  FAIL 0
+
+################ g5b_warn
+﻿G4 warning checks 2026-12-09 20:35:39 | localhost:62050 | 123 s
+Oracle cells: 7776 | returned by model: 7704 | no-window cells omitted: 72 | cells with a window missing: 0
+WARN  match 7704  mismatch 0
+SAFE  match 7704  mismatch 0
+Warnings fired (cells): COMP 1386, CONC 5136, COVI 960, COVR 960, DP 960, DW 1728
+Statuses covered (cells): Comparable 5944, Not available 1754, Not meaningful 6
+OVERALL: PASS
+
+################ g5b_g3
+﻿G3 reconciliation run 2026-12-09 20:35:39 | Power BI Desktop instance localhost:62050 | SQL localhost
+DAX ALL            rows  1728     24.0 s
+DAX OVR            rows   576     18.1 s
+DAX TERR_US        rows   432     16.7 s
+DAX CAT_BIKES      rows   432     18.2 s
+DAX CUST_RESELLER  rows   432     17.3 s
+DAX CAT_MULTI      rows   432     18.6 s
+DAX COMBO          rows   432     18.4 s
+DAX DATEFILTER     rows   432     18.3 s
+SQL 50_time_intelligence_reconciliation.sql  186.0 s
+
+RECON cells compared: 31008 (non-blank DAX values: 25106)
+  ALL            match  10944  mismatch    0
+  CAT_BIKES      match   2736  mismatch    0
+  CAT_MULTI      match   2736  mismatch    0
+  COMBO          match   2736  mismatch    0
+  CUST_RESELLER  match   2736  mismatch    0
+  DATEFILTER     match   2736  mismatch    0
+  OVR            match   3648  mismatch    0
+  TERR_US        match   2736  mismatch    0
+RECON mismatches: 0
+ASOF  rows where Effective As Of Date <> As Of Date: 0
+PASS  rows where window measures differ across items/channels: 0
+WINDOW checks on 408 windows: WEEKDAY failures 0; TI10 failures 0; R12M failures 0
+
+Representative cells (ALL, As Of 2013-11-30, All Channels; DAX value, identical to SQL unless listed above):
+Calendar|Period|Item|Net Sales|Gross Profit|Gross Margin %|Orders|Units Sold|Active Customers
+Fiscal|Daily|CY|35496.03|14571.0873|0.41049906989598556|60|140|60
+Fiscal|Daily|PY|13028.6139|5385.2655|0.41334139927195174|9|9|9
+Fiscal|Daily|Var|22467.4161|9185.8218|-0.0028423293759661794|51|131|51
+Fiscal|Daily|Var %|1.724467105437824|1.7057323914670501||5.666666666666667|14.555555555555555|5.666666666666667
+Fiscal|WTD|CY|3740449.584|118962.9421|0.031804450087730418|572|11215|569
+Fiscal|WTD|PY|2111945.5405|151820.6151|0.071886614587635955|180|6201|180
+Fiscal|WTD|Var|1628504.0435|-32857.673|-0.040082164499905537|392|5014|389
+Fiscal|WTD|Var %|0.77109187347437669|-0.21642431746411755||2.1777777777777776|0.80857926140945013|2.161111111111111
+Fiscal|MTD|CY|5197154.914|724686.3018|0.13943904189729911|2267|15488|2215
+Fiscal|MTD|PY|2525828.2235|328025.6886|0.12986856570375163|426|6447|426
+Fiscal|MTD|Var|2671326.6905|396660.6132|0.009570476193547478|1841|9041|1789
+Fiscal|MTD|Var %|1.0576042605139573|1.2092364317347553||4.321596244131455|1.4023576857453079|4.199530516431925
+Fiscal|QTD|CY|10185049.1085|1388561.0624|0.13633327121036334|4577|30917|4386
+Fiscal|QTD|PY|5941740.3886|668592.6804|0.11252472115455966|873|14703|873
+Fiscal|QTD|Var|4243308.7199|719968.382|0.023808550055803679|3704|16214|3513
+Fiscal|QTD|Var %|0.71415249445117768|1.0768415555630424||4.2428407789232532|1.102768142555941|4.0240549828178693
+Fiscal|YTD|CY|22199965.8036|3219374.5855|0.14501709660192083|10743|65169|9422
+Fiscal|YTD|PY|13210473.5544|1504989.4192|0.11392395685154939|1994|29931|1780
+Fiscal|YTD|Var|8989492.2492|1714385.1663|0.031093139750371437|8749|35238|7642
+Fiscal|YTD|Var %|0.68048221073845439|1.1391343649520855||4.387662988966901|1.1773078079583041|4.2932584269662923
+Fiscal|R12M|CY|51342176.9133|5578661.4069|0.10865650313816103|21254|161293|16431
+Fiscal|R12M|PY|33809085.0498|3588553.0675|0.10614167943953953|4391|82095|3501
+Fiscal|R12M|Var|17533091.8635|1990108.3394|0.0025148236986214934|16863|79198|12930
+Fiscal|R12M|Var %|0.51859113719505157|0.5545712441662255||3.8403552721475744|0.96471161459284971|3.6932305055698373
+Calendar|Daily|CY|35496.03|14571.0873|0.41049906989598556|60|140|60
+Calendar|Daily|PY|13028.6139|5385.2655|0.41334139927195174|9|9|9
+Calendar|Daily|Var|22467.4161|9185.8218|-0.0028423293759661794|51|131|51
+Calendar|Daily|Var %|1.724467105437824|1.7057323914670501||5.666666666666667|14.555555555555555|5.666666666666667
+Calendar|WTD|CY|3740449.584|118962.9421|0.031804450087730418|572|11215|569
+Calendar|WTD|PY|2111945.5405|151820.6151|0.071886614587635955|180|6201|180
+Calendar|WTD|Var|1628504.0435|-32857.673|-0.040082164499905537|392|5014|389
+Calendar|WTD|Var %|0.77109187347437669|-0.21642431746411755||2.1777777777777776|0.80857926140945013|2.161111111111111
+Calendar|MTD|CY|5197154.914|724686.3018|0.13943904189729911|2267|15488|2215
+Calendar|MTD|PY|2525828.2235|328025.6886|0.12986856570375163|426|6447|426
+Calendar|MTD|Var|2671326.6905|396660.6132|0.009570476193547478|1841|9041|1789
+Calendar|MTD|Var %|1.0576042605139573|1.2092364317347553||4.321596244131455|1.4023576857453079|4.199530516431925
+Calendar|QTD|CY|10185049.1085|1388561.0624|0.13633327121036334|4577|30917|4386
+Calendar|QTD|PY|5941740.3886|668592.6804|0.11252472115455966|873|14703|873
+Calendar|QTD|Var|4243308.7199|719968.382|0.023808550055803679|3704|16214|3513
+Calendar|QTD|Var %|0.71415249445117768|1.0768415555630424||4.2428407789232532|1.102768142555941|4.0240549828178693
+Calendar|YTD|CY|48052024.2072|5497301.8472|0.11440312739991289|20805|150939|16323
+Calendar|YTD|PY|30745964.0212|3262546.5026|0.1061130007291495|4097|74371|3278
+Calendar|YTD|Var|17306060.186|2234755.3446|0.0082901266707633842|16708|76568|13045
+Calendar|YTD|Var %|0.56287258301828169|0.68497271772802959||4.0781059311691479|1.029541084562531|3.979560707748627
+Calendar|R12M|CY|51342176.9133|5578661.4069|0.10865650313816103|21254|161293|16431
+Calendar|R12M|PY|33809085.0498|3588553.0675|0.10614167943953953|4391|82095|3501
+Calendar|R12M|Var|17533091.8635|1990108.3394|0.0025148236986214934|16863|79198|12930
+Calendar|R12M|Var %|0.51859113719505157|0.5545712441662255||3.8403552721475744|0.96471161459284971|3.6932305055698373
+
+OVERALL: PASS

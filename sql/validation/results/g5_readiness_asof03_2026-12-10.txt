@@ -1,0 +1,25 @@
+ASOF-03: default follows an approved cutoff change after refresh | 2026-12-10 | localhost
+Scripts: sql/config/90_asof03_apply_temporary_cutoff.sql, 91_asof03_restore_cutoff.sql
+Model values: DAX against the open Executive Overview model after a full refresh. No model or report edit between states.
+Independent SQL: SUM(SalesAmount) over FactInternetSales and FactResellerSales (AdventureWorksDW2025), fiscal YTD windows.
+
+                                  Before          Temporary       Restored
+Approved Reporting Cutoff         2013-11-30      2013-10-31      2013-11-30
+Effective As Of Date (default)    2013-11-30      2013-10-31      2013-11-30
+Latest selectable As Of Date      2013-11-30      2013-10-31      2013-11-30
+Selectable days                   3256            3226            3256
+Executive month-ends              12              11              12
+Default CY Net Sales (model)      22199965.8036   17002810.8896   22199965.8036
+Default CY Net Sales (SQL)        22199965.8036   17002810.8896   22199965.8036
+Default PY Net Sales (model)      13210473.5544   10684645.3309   13210473.5544
+Default PY Net Sales (SQL)        13210473.5544   10684645.3309   13210473.5544
+Cutoff history rows               1               2               2
+
+While temporary, selecting 2013-11-30 returned a blank Effective As Of Date.
+
+config.ReportingCutoff after restore:
+Id  CutoffDate  ApprovalStatus  ApprovedDate  IsActive  SupersededDate
+1   2013-11-30  Approved        2026-12-08    1         NULL
+2   2013-10-31  Superseded      2026-12-10    0         2026-12-10
+
+After restore and PBIP reopen: 10_reporting_validation.sql CFG-01..CFG-06 all PASS.

@@ -1,0 +1,4 @@
+﻿G5C numeric-invariance comparison against the G5B baseline (timing and header lines excluded)
+Matrix reconciliation (G3): 0 differing lines
+Trend reconciliation (G5A): 0 differing lines
+DAX regression files 01,02,03,10,12: 0 differing lines

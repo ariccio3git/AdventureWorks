@@ -1,6 +1,6 @@
 # Phase 1 Technical Architecture
 
-**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. **Milestone 2 is implemented and gate G2 has passed** (2026-12-09, [validation.md](validation.md) §9.2): the `AdventureWorks Sales` semantic model (core tables, relationships, base measures) is saved as a PBIP project under `powerbi/` (§7.4). **Milestone 3 is implemented and gate G3 is conditionally passed**: model-side tests passed, ASOF-03 pending, report-side checks carried to RPT-01 (2026-12-09, [validation.md](validation.md) §9.3): reporting configuration, `Param_` tables, Effective As Of Date, reporting windows and `Calc_Comparison` CY, PY, Var, Var % (§7.5). No report design exists; the `Executive Overview.Report` folder is an empty shell. The SQL deployment sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
+**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. **Milestone 2 is implemented and gate G2 has passed** (2026-12-09, [validation.md](validation.md) §9.2): the `AdventureWorks Sales` semantic model (core tables, relationships, base measures) is saved as a PBIP project under `powerbi/` (§7.4). **Milestone 3 is implemented and gate G3 is complete on the model side** (ASOF-03 passed 2026-12-10); report-side checks remain under RPT-01 (2026-12-09, [validation.md](validation.md) §9.3): reporting configuration, `Param_` tables, Effective As Of Date, reporting windows and `Calc_Comparison` CY, PY, Var, Var % (§7.5). Milestone 5 (trends, KPI selectors, formats; §7.6–§7.8) is implemented and gate G5 is complete on the model side; report-side acceptance tests remain open (2026-12-10, [validation.md](validation.md) §9.9). No report design exists; the `Executive Overview.Report` folder is an empty shell. The SQL deployment sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
 
 **Where things live**
 
@@ -71,7 +71,7 @@ Approved; these take precedence over conflicting generic authoring-skill convent
 | Fact table | `Fact_` + PascalCase | `Fact_Sales` |
 | Dimension table | `Dim_` + PascalCase | `Dim_Customer`, `Dim_Date`, `Dim_Product`, `Dim_SalesChannel`, `Dim_SalesTerritory` |
 | Measure table | `*Measures` | `*Measures` |
-| Disconnected parameter table | `Param_` | `Param_AsOfDate`, `Param_ReportingPeriod`, `Param_CalendarType`, `Param_TrendType`, `Param_KPI` |
+| Disconnected parameter table | `Param_` | `Param_AsOfDate`, `Param_ReportingPeriod`, `Param_CalendarType`, `Param_TrendType`, `Param_MatrixKPI`, `Param_TrendKPI` |
 | Configuration and metadata table | `Config_` | `Config_ReportingCutoff`, `Config_MetricCatalog` |
 | Calculation group | `Calc_` | `Calc_Comparison` |
 | Column | Title case with spaces; `Key` suffix for relationship identifiers | `Fiscal Year`, `Product Key` |
@@ -168,7 +168,8 @@ Key validation (details in [validation.md](validation.md)): stability across ref
 | `Param_ReportingPeriod` | Period | — | Daily, WTD, MTD, QTD, YTD, R12M with sort | Model (static) |
 | `Param_CalendarType` | Calendar | — | Fiscal, Calendar | Model (static) |
 | `Param_TrendType` | Trend type | — | Monthly CY vs PY, Trailing 12 Months, Cumulative YTD | Model (static) |
-| `Param_KPI` | KPI | — | Field parameter over the six primary KPIs | Model (field parameter) |
+| `Param_TrendContext` | — | — | Hidden internal switch for trend warnings (§7.6) | Model (static) |
+| `Param_MatrixKPI`, `Param_TrendKPI` | KPI option | — | Two independent field parameters over the six primary KPIs: performance matrix and historical trend (§7.7) | Model (field parameter) |
 | `Calc_Comparison` | — | — | Calculation group (§9.2) | Model |
 | `Config_ReportingCutoff`, `Config_CoverageBoundary`, `Config_SourceDataEvent`, `Config_ComparisonRule`, `Config_MetricCatalog` | As SQL | — | Hidden; read by DAX | `config.*` |
 
@@ -197,7 +198,7 @@ All relationships are many-to-one from `Fact_Sales`, single-direction (dimension
                   │ Dim_Customer │  │ Dim_SalesChannel │
                   └──────────────┘  └──────────────────┘
 
-Disconnected: Param_AsOfDate · Param_ReportingPeriod · Param_CalendarType · Param_TrendType · Param_KPI
+Disconnected: Param_AsOfDate · Param_ReportingPeriod · Param_CalendarType · Param_TrendType · Param_TrendContext · Param_MatrixKPI · Param_TrendKPI
 Calculation group: Calc_Comparison      Measures: *Measures
 Hidden metadata: Config_ReportingCutoff · Config_CoverageBoundary · Config_SourceDataEvent · Config_ComparisonRule · Config_MetricCatalog
 ```
@@ -229,7 +230,7 @@ Built with `powerbi-modeling-mcp` against Power BI Desktop 2.160.1233.0 and seri
 | Date table | `Dim_Date` marked on `Date` (data category Time); `Fact_Sales[Order Date]` is the active relationship |
 | Measures (9, in `*Measures`) | Net Sales, Standard Product Cost, Gross Profit, Gross Margin %, Orders, Units Sold, Active Customers, Active Consumers, Active Resellers; display folders Sales, Profitability, Volume, Customers; each has a description citing [metrics.md](metrics.md) §2 |
 | Active Consumers / Resellers | `CALCULATE([Active Customers], KEEPFILTERS('Dim_Customer'[Customer Type] = "Consumer"))`, and the same with `"Reseller"`. Customer Type describes the purchasing entity; Sales Channel describes the transaction. They correspond one-to-one in the current data but are kept distinct |
-| Not yet built (at Milestone 2) | `Param_` and `Config_` tables, time intelligence, `Calc_Comparison`: built in Milestone 3 (§7.5). Comparability logic: Milestone 4 (§10). Still open: trend items, `Param_TrendType`, `Param_KPI`, formats from `config.MetricCatalog` |
+| Not yet built (at Milestone 2) | `Param_` and `Config_` tables, time intelligence, `Calc_Comparison`: built in Milestone 3 (§7.5). Comparability logic: Milestone 4 (§10). Trend items and `Param_TrendType`: Milestone 5 batch G5A (§7.6). KPI selectors: batch G5B (§7.7). Formats and titles: batch G5C (§7.8) |
 | Tooling-imposed objects | One hidden system `RowNumber` column per table, and a hidden `Placeholder` column in `*Measures` (a table needs a column). Neither counts toward the 58 |
 | Report shell | `powerbi/Executive Overview.pbip` and `Executive Overview.Report/` were scaffolded with `powerbi-report-author scaffold` (one empty page, base theme, `byPath` binding to the model). No design, visuals or theme work |
 
@@ -248,7 +249,7 @@ Built with `powerbi-modeling-mcp` against the open `Executive Overview` project 
 | `Config_MetricCatalog` (hidden) | `config.MetricCatalog`, all rows | *Metric Code*, *Measure Name*, *Metric Role*, *Variance Unit*, *Supports Relative Variance*, *Sort Order*, *Approval Status*. Sensitivity flags, favorable direction and format strings are loaded with the milestone that uses them |
 | `Calc_Comparison` | Calculation group | Comparison: CY, PY, Var, Var % (ordinals 0–3) |
 
-Milestone 4 added `Config_ComparisonRule`, `Config_SourceDataEvent` and `Config_CoverageBoundary` (§10) and loaded favorable direction and the sensitivity flags into `Config_MetricCatalog`. `Param_TrendType` and `Param_KPI` are not built yet (Milestone 5). Future daily-selection reports reuse `Param_AsOfDate` with a new profile flag added to `vw_Param_AsOfDate`.
+Milestone 4 added `Config_ComparisonRule`, `Config_SourceDataEvent` and `Config_CoverageBoundary` (§10) and loaded favorable direction and the sensitivity flags into `Config_MetricCatalog`. `Param_TrendType` was added in Milestone 5 (§7.6); the KPI selectors in batch G5B (§7.7). Future daily-selection reports reuse `Param_AsOfDate` with a new profile flag added to `vw_Param_AsOfDate`.
 
 **Measures added to `*Measures` (8)**
 
@@ -280,8 +281,8 @@ Week and fiscal-year boundaries come from the SQL-derived `Dim_Date` attributes;
 |---|---|---|
 | CY | `CALCULATE(SELECTEDMEASURE(), REMOVEFILTERS(Dim_Date), DATESBETWEEN(Dim_Date[Date], CY start, CY end))`; blank when the window is blank | Base measure's |
 | PY | Same over the PY window | Base measure's |
-| Var | CY − PY, each obtained by switching the item (`CALCULATE(SELECTEDMEASURE(), Comparison = "CY")`); blank if either is blank. For Gross Margin % (Variance Unit = PercentagePoints) this is the percentage-point difference | Base measure's (interim; Gross Margin % Var shows as `0.00%`, labelled "pp" in Milestone 5 display items) |
-| Var % | (CY − PY) ÷ PY when both are non-blank and PY > 0; blank otherwise; blank when Supports Relative Variance = False (Gross Margin %) | `0.0%` for approved metrics |
+| Var | CY − PY, each obtained by switching the item (`CALCULATE(SELECTEDMEASURE(), Comparison = "CY")`); blank if either is blank. For Gross Margin % (Variance Unit = PercentagePoints) this is the percentage-point difference | Dynamic, signed (§7.8) |
+| Var % | (CY − PY) ÷ PY when both are non-blank and PY > 0; blank otherwise; blank when Supports Relative Variance = False (Gross Margin %) | `+0.0%;-0.0%;0.0%` for approved metrics (§7.8) |
 | Multiple or empty item selection | Approved metrics blank (never an all-history total); other measures pass through | Base measure's |
 
 - **Eligibility:** each item transforms a measure only if `SELECTEDMEASURENAME()` is in `Config_MetricCatalog[Measure Name]` with Approval Status = Approved (the nine base measures). Everything else (reporting-date helpers, window measures, future titles, metadata, warnings) returns `SELECTEDMEASURE()` unchanged.
@@ -295,6 +296,83 @@ Week and fiscal-year boundaries come from the SQL-derived `Dim_Date` attributes;
 **DAX user-defined functions (evaluated, not adopted).** The engine in Power BI Desktop 2.160.1233.0 executes query-scoped `DEFINE FUNCTION`, but model-persisted functions require compatibility level 1702 or higher (TOM requirement; not tested with a model write, to avoid any level change), and the model is at 1606 (no functions exist). Raising the level is out of scope without separate approval, and the benefit is small: the window logic is four short helper measures and the eligibility test is one repeated, catalog-driven expression. Decision: hidden helper measures. Revisit only with an approved compatibility-level change.
 
 **Performance baseline** (cold cache, same machine; recorded, not optimized): six-period matrix for one KPI × four items 337 ms; six KPI cards × four items 1,868 ms (96 % formula engine, peak about 218 MB). Window measures are re-evaluated for every cell and nested measure; optimization candidates are recorded for PERF-05 (G5).
+
+### 7.6 Implemented historical trends (Milestone 5, batch G5A, 2026-12-09)
+
+Built with `powerbi-modeling-mcp` and serialized to TMDL by the same tool; compatibility level 1606; relationships (5), base measures and the existing calculation items are unchanged. Validation: [validation.md](validation.md) §9.6.
+
+**Design:** a trend point is an existing comparison re-anchored to one month. Each trend item re-evaluates an existing item (CY, PY, Var, Var %, Comparison Message) with the As Of Date set to the point and the period set to MTD (monthly values) or YTD (cumulative), so window alignment, variance safeguards, distinct-count and ratio recalculation and warning rules have a single implementation.
+
+**Axis:** any `Dim_Date` month column (for example `Month Year`). Items return a value only when exactly one month is in context and it belongs to the trend range: the 12 months of the fiscal or calendar year containing the effective date (Monthly CY vs PY, Cumulative YTD), or the 12 months ending with its month (Trailing 12 Months). Totals and other months are blank.
+
+| Added object | Content |
+|---|---|
+| `Param_TrendType` | Static: Monthly CY vs PY (default), Trailing 12 Months, Cumulative YTD |
+| `Param_TrendContext` (hidden) | One-row internal switch. When filtered, `PY Window Start` and `PY Window End` equal the CY window, so a prior-year-only point is tested for warnings on the displayed window alone |
+| Measure `Selected Trend Type` (Reporting Date) | As the other `Selected …` measures |
+| Measures `Trend Axis Month End`, `Trend CY As Of`, `Trend Window Period` (hidden) | Month on the axis if in range; the point's As Of Date (blank after the effective date); MTD or YTD |
+| Changed: `PY Window Start`, `PY Window End` | Only the `Param_TrendContext` branch added |
+
+| `Calc_Comparison` item (ordinal) | Returns |
+|---|---|
+| Trend CY (9) | Month value, or year to the month. Blank after the effective date |
+| Trend PY (10) | Displayed prior year: full context for Monthly and Cumulative YTD (all 12 months); for Trailing 12 Months, the comparable prior year |
+| Trend PY Comparable (11) | The variance base (equivalent elapsed dates). Equals Trend PY for completed months |
+| Trend Var (12), Trend Var % (13) | Variance against the comparable prior year |
+| Trend Comparison Message (14) | Warnings for the point; on prior-year-only points, for the displayed prior-year window |
+
+All trend items ignore the Reporting Period selection and any report profile filter on the As Of Date (trend months before the earliest selectable date have values), and keep business dimension filters. KPI selection uses any of the approved measures (selector: §7.7). Trend display, direction and status items were added in G5C (§7.8).
+
+### 7.7 Implemented KPI selectors (Milestone 5, batch G5B, 2026-12-09)
+
+Two **native field parameters**, created with `powerbi-modeling-mcp` (`CreateFieldParameter`). No measure, calculation item or relationship was added or changed. Validation: [validation.md](validation.md) §9.7.
+
+| Table | Visible column (slicer) | Used by |
+|---|---|---|
+| `Param_MatrixKPI` | `Matrix KPI` | Performance matrix |
+| `Param_TrendKPI` | `Trend KPI` | Historical trend |
+
+- Options, in order: Net Sales, Gross Profit, Gross Margin %, Orders, Units Sold, Active Customers. Each is a `NAMEOF` reference to the existing measure; hidden `… Fields` and `… Order` columns, `ParameterMetadata` kind 2, and group-by of the label on the fields column.
+- Because a visual queries the referenced measure itself, `Calc_Comparison` (comparison and trend items), its format strings and the warnings apply unchanged. A `SWITCH` measure would not have been transformed by the calculation items (§7.5) and would have duplicated measures.
+- The tables are disconnected and independent; the KPI cards bind their measures directly and are unaffected.
+
+**Report-side rules (apply when the report is built):**
+- A field parameter has **no model-side default**: with nothing selected a visual shows all six measures. Each slicer must be single-select (selection required) and saved with Net Sales selected; Reset Filters restores it.
+- Put the field parameter in the visual's values, and the slicer for it on the visible column.
+- Titles that name the selected KPI come from `Matrix Title` and `Trend Title` (§7.8). They read the label together with the fields column, because the two form a composite key and plain `SELECTEDVALUE` on the label is not enough.
+- If a rename of the option columns is ever needed, recheck the group-by property: renaming through the modeling tool dropped it and it had to be restored.
+
+### 7.8 Implemented formatting and presentation (Milestone 5, batch G5C, 2026-12-09)
+
+Built with `powerbi-modeling-mcp` and serialized to TMDL by the same tool. Compatibility level 1606; no relationship, database or configuration-data change. Numeric results are unchanged. Validation: [validation.md](validation.md) §9.8.
+
+**Single source of format metadata:** `config.MetricCatalog.FormatString`, now loaded as the hidden column `Config_MetricCatalog[Format String]`. Its deployed values (`#,0` for amounts and counts, `0.0%` for Gross Margin %) already matched the approved standard, so no script changed. Base measure format strings are static copies of it (a measure's format cannot reference a table without a dynamic expression); test FMT-M1 keeps the two equal.
+
+| Result | Format | How |
+|---|---|---|
+| Base measures; CY, PY, Trend CY, Trend PY, Trend PY Comparable | Catalog format | Base measure format string |
+| Var, Trend Var | `+f;-f;f`, where `f` is the catalog format | Dynamic format string |
+| Var, Trend Var for Gross Margin % (Variance Unit = PercentagePoints) | `+3.1 pp` | Dynamic format string that returns the finished text as a literal, because a numeric format cannot multiply by 100 without printing `%`. The value stays numeric (for example 0.0311) |
+| Var %, Trend Var % | `+0.0%;-0.0%;0.0%` | Dynamic format string |
+| Var Display, Var % Display | Same text, or **N/A** / **N/M** | Calculation items |
+
+A value that rounds to zero at the displayed precision shows without a sign. Variance Direction is based on the unrounded value, so such a cell can carry −1 or +1. No format contains a currency symbol.
+
+| `Calc_Comparison` item (ordinal) | Returns |
+|---|---|
+| Trend Var Display (15), Trend Var % Display (16) | The display items re-anchored to the trend point, including N/A and N/M |
+| Trend Variance Direction (17), Trend Comparison Status (18) | As the matrix items, per trend point |
+
+All four are blank after the effective date. Display text and warning messages stay separate items: no display item contains a warning.
+
+| Title measure (display folder Display) | Example at the defaults |
+|---|---|
+| `Matrix Title` | Net Sales by Reporting Period vs Prior Year |
+| `Trend Title` | Net Sales: Monthly, FY2014 vs FY2013 |
+| `Reporting Context Title` | As of November 30, 2013 \| Fiscal calendar |
+| `Period Comparison Title` | Fiscal Year to Date: Jul 1, 2013 to Nov 30, 2013 vs Jul 1, 2012 to Nov 30, 2012 |
+
+With no single KPI selected, the KPI titles read "Selected KPIs". Invalid date or calendar selections produce an instruction or the KPI name only.
 
 ## 8. Date and reporting configuration
 
@@ -326,7 +404,7 @@ Derived in `vw_Dim_Date`, never from source `FiscalYear` (defective, discovery �
 | Default | `Effective As Of Date` returns the selected date; with no selection, the active cutoff |
 | Override | Single selection of any earlier date the profile allows; the measure also caps at the cutoff. Several dates, or a date the profile excludes, return blank (implemented §7.5) |
 | Reset to default | A bookmark clears the As Of Date selection, which returns to the cutoff. The effective date is always displayed |
-| Cutoff change | Inserted and approved in `config`, then model refresh; reports follow without republishing **[Pending]** validation |
+| Cutoff change | Inserted and approved in `config`, then model refresh; reports follow without republishing (validated, ASOF-03, [validation.md](validation.md) §9.9) |
 
 ## 9. DAX architecture
 
@@ -353,19 +431,20 @@ One reusable calculation group. Its items apply only to measures listed in `Conf
 | Variance Direction | −1, 0, +1 using the metric's favorable direction, for conditional formatting |
 | Comparison Status | Not available, Not meaningful or Comparable |
 | Comparison Message | Applicable warnings (§10); blank when none |
-| Trend CY, Trend PY | Values for the selected trend type (full prior-year context for PY). **Milestone 5** |
+| Trend CY, Trend PY, Trend PY Comparable, Trend Var, Trend Var %, Trend Comparison Message | The selected trend type by month: full prior-year context, variance on the comparable prior year (§7.6) |
+| Trend Var Display, Trend Var % Display, Trend Variance Direction, Trend Comparison Status | Presentation items per trend point (§7.8) |
 
-Numeric items stay numeric and blank when unavailable. Format strings cannot display text for blank values, so N/A and N/M come only from the display items. Catalog-driven format strings are Milestone 5.
+Numeric items stay numeric and blank when unavailable. Format strings cannot display text for blank values, so N/A and N/M come only from the display items. Variance format strings are driven by the metric catalog (§7.8).
 
-**Implemented:** CY, PY, Var, Var % and the multiple-or-empty selection behavior (Milestone 3, §7.5); the display, direction, status and message items (Milestone 4, ordinals 4–8). Interim formats: CY, PY and Var keep the base measure's format; Var % uses `0.0%`.
+**Implemented:** CY, PY, Var, Var % and the multiple-or-empty selection behavior (Milestone 3, §7.5); the display, direction, status and message items (Milestone 4, ordinals 4–8); the trend items (Milestone 5, ordinals 9–14) and trend presentation items (ordinals 15–18). Formats: §7.8.
 
 With one calculation group, precedence does not arise now; it must be set explicitly if another calculation group is added.
 
 ### 9.3 Parameters and layouts
 
-- `Param_ReportingPeriod` (default YTD), `Param_CalendarType` (default Fiscal), `Param_TrendType` (default Monthly CY vs PY), `Param_KPI` (default Net Sales).
-- **Preferred executive matrix** (subject to wireframe approval): `Param_ReportingPeriod` on rows, `Calc_Comparison` CY, PY, Var, Var % on columns, KPI chosen with `Param_KPI`. Alternative orientations remain possible because periods are a column, comparisons are calculation items and KPIs are a field parameter.
-- Whether the matrix KPI and the trend metric share one selection is a wireframe decision; the model supports either (one field parameter with visual interactions, or a second field parameter).
+- `Param_ReportingPeriod` (default YTD), `Param_CalendarType` (default Fiscal), `Param_TrendType` (default Monthly CY vs PY), `Param_MatrixKPI` and `Param_TrendKPI` (default Net Sales, set by the report slicer).
+- **Preferred executive matrix** (subject to wireframe approval): `Param_ReportingPeriod` on rows, `Calc_Comparison` CY, PY, Var, Var % on columns, KPI chosen with `Param_MatrixKPI`. Alternative orientations remain possible because periods are a column, comparisons are calculation items and KPIs are a field parameter.
+- The matrix KPI and the trend KPI are **selected independently** (approved 2026-12-09; §7.7).
 - The Reporting Period slicer must not filter the performance matrix or trends; this is set through report interactions.
 
 ### 9.4 Time windows
@@ -437,7 +516,7 @@ Executive Overview is the only report in scope. Each milestone needs its gate to
 | 2 | **Core model:** PBIP, Power Query parameters, tables, relationships, base measures, model settings | G1 | Scope approval | G2: model counts, integrity, base-KPI reconciliation to original warehouse tables, folding, refresh and VertiPaq baselines |
 | 3 | **Reporting date and time intelligence:** `Param_` tables, effective date, window logic, `Calc_Comparison` CY, PY, Var, Var %; UDF evaluation | G2 | Scope approval | G3: all KPIs × periods × CY/PY × calendar types; boundaries, leap year, weekday alignment, default and override |
 | 4 | **Comparability:** coverage, events, rules, warning messages, status, display items (warning-only policy) | G3; coverage boundaries approved; displaced-posting KPI validation complete | Approval of coverage boundaries and the warning-only policy | G4: every warning, channel scope, unchanged variances, blank versus zero, N/A and N/M |
-| 5 | **Trends, field parameters, formatting, organization:** trend items, `Param_KPI`, dynamic formats, folders, descriptions, best-practice analysis, validation-only thin report (not published) | G4 | Scope approval | G5: trends, field parameter and thin-report compatibility, BPA findings resolved or justified, DAX performance (including optimization of the comparability items, [validation.md](validation.md) §9.5) |
+| 5 | **Trends, field parameters, formatting, organization:** trend items, KPI selectors, dynamic formats, folders, descriptions, best-practice analysis, validation-only thin report (not published) | G4 | Scope approval | G5: trends, field parameter and thin-report compatibility, BPA findings resolved or justified, DAX performance (including optimization of the comparability items, [validation.md](validation.md) §9.5) |
 | 6 | **Executive Overview report**, including on-report presentation of comparability warnings | G5 | Wireframe and theme approval | Specification acceptance checks |
 
 ## 13. Open technical decisions and pending validation
@@ -447,12 +526,12 @@ Executive Overview is the only report in scope. Each milestone needs its gate to
 | Order Key encoding | **Resolved:** parity encoding approved; source-side checks passed. View-level KEY-02 pending deployment | G1 |
 | Customer Key parity encoding | **Resolved:** identity and collision checks passed. View-level KEY-03 pending deployment | G1 |
 | `NA` territory member treatment | **Resolved:** excluded; KEY-04c re-verifies after deployment | G1 |
-| **Provisional configuration (approved 2026-12-09, review during DAX development, milestones 3–5)** | `config.MetricCatalog`: all `FormatString` values (no currency symbol); Standard Product Cost favorable direction = Neutral; `IsCompositionSensitive` NULL (undetermined) for Active Consumers, Active Resellers and the metrics outside the approved list; `config.ReportingCutoff`: approved date 2026-12-08 (date the policy was committed). Inactive: `PARTIAL_MONTH_RESELLER` rule (not applicable to the planned reports). All active rules warn and none suppresses: the §10 coverage and displaced-posting rules, `RESELLER_DAILY_WTD`, `INTERNET_COMPOSITION`, `RESELLER_POSTING_CONCENTRATION` (warns only when Reseller is in the effective channel selection) | Milestones 3–5 |
+| **Provisional configuration (approved 2026-12-09, review during DAX development, milestones 3–5)** | `config.MetricCatalog`: Standard Product Cost favorable direction = Neutral; `IsCompositionSensitive` NULL (undetermined) for Active Consumers, Active Resellers and the metrics outside the approved list; `config.ReportingCutoff`: approved date 2026-12-08 (date the policy was committed). Inactive: `PARTIAL_MONTH_RESELLER` rule (not applicable to the planned reports). All active rules warn and none suppresses: the §10 coverage and displaced-posting rules, `RESELLER_DAILY_WTD`, `INTERNET_COMPOSITION`, `RESELLER_POSTING_CONCENTRATION` (warns only when Reseller is in the effective channel selection). `FormatString` values are no longer provisional (approved with G5C, §7.8) | Milestones 3–5 |
 | Accepted coverage boundaries per channel | **Resolved (2026-12-09):** approved and configured ([metrics.md](metrics.md) §8) | Done |
 | Metrics affected by displaced postings | **Resolved (2026-12-09):** criterion is any genuine change; flags validated and configured ([validation.md](validation.md) §9.4) | Done |
 | DAX user-defined functions | **Resolved (2026-12-09):** not adopted; requires compatibility level 1702+, model stays at 1606; hidden helper measures used (§7.5) | G3 |
 | `*Measures` table name | **Resolved (2026-12-09):** accepted by the modeling tools, DAX (`'*Measures'`), TMDL export (file `%2AMeasures.tmdl`), PBIP reload and Desktop | G2 |
-| Matrix KPI and trend metric: shared or independent selection | **[Open]** wireframe decision | Wireframe approval |
+| Matrix KPI and trend metric: shared or independent selection | **Resolved (2026-12-09):** independent, two field parameters (§7.7) | G5B |
 | Earliest selectable dates for Reseller and Internet Sales | **[Deferred]** | Those report designs |
 | Partial-month R12M boundaries | **[Deferred]** | Internet Sales design |
 

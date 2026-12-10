@@ -7,6 +7,7 @@ table Dim_Date
 	column Date
 		dataType: dateTime
 		isUnique
+		isKey
 		formatString: yyyy-mm-dd
 		lineageTag: 86671eb4-2560-4bf6-a187-eaf71dcb2444
 		summarizeBy: none

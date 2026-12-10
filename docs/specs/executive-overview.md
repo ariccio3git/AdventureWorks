@@ -54,7 +54,7 @@ A hybrid executive layout. Placement, theme and wireframe will be approved later
 - Provides CY, PY, absolute variance and, where applicable, relative variance, with metric-specific formatting.
 - **Preferred layout:** the six reporting periods on rows; CY, PY, Var and Var % on columns; one selectable KPI (default Net Sales). The final layout is subject to wireframe approval; the model also supports other orientations.
 
-**Open (design):** whether the matrix KPI and the trend metric share one selection or are selected independently.
+The matrix KPI and the trend metric are **selected independently** (approved 2026-12-09). Neither selection changes the six KPI cards.
 
 ## 5. Historical trends
 
@@ -89,6 +89,7 @@ Chart selections **cross-filter** by default. Channel, territory and category se
 - Negative Gross Profit is shown as calculated.
 - Profit measures are labeled standard-cost based.
 - Monetary values carry no currency symbol or code.
+- Number formats follow [metrics.md](../metrics.md) §7. Visual titles bind to `Matrix Title`, `Trend Title`, `Reporting Context Title` and `Period Comparison Title` ([architecture.md](../architecture.md) §7.8). Colors come with the theme and are not defined in the model.
 
 ## 8. Out of scope
 
@@ -99,7 +100,7 @@ Quotas and targets, finance and budgets, inventory, and employee analytics ([arc
 Approved and not yet built; see [architecture.md](../architecture.md) §8–§10.
 
 - `Param_AsOfDate` with the Executive Overview date profile (month-ends from 2012-12-31 to the cutoff); no selection means the approved cutoff.
-- `Param_ReportingPeriod`, `Param_CalendarType`, `Param_TrendType` and the `Param_KPI` field parameter, with `Calc_Comparison` for CY, PY, Var and Var %.
+- `Param_ReportingPeriod`, `Param_CalendarType`, `Param_TrendType` and the `Param_MatrixKPI` and `Param_TrendKPI` field parameters, with `Calc_Comparison` for CY, PY, Var and Var %.
 - A bookmark-based Reset Filters button that clears selections back to the defaults.
 - Numeric measures that return blank, with N/A and N/M shown by separate display logic (format strings cannot display text for blank values).
 

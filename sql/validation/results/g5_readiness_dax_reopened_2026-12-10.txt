@@ -1,0 +1,144 @@
+﻿DAX file run 2026-12-10 07:11:56 | localhost:56439
+=== 01_model_integrity.dax
+--- result set 1
+  [Fact_Sales] | [Dim_Date] | [Dim_Product] | [Dim_Customer] | [Dim_SalesChannel] | [Dim_SalesTerritory]
+  121253 | 3652 | 606 | 19185 | 2 | 10
+--- result set 2
+  [Orphan Order Date] | [Orphan Product] | [Orphan Customer] | [Orphan Channel] | [Orphan Territory]
+  0 | 0 | 0 | 0 | 0
+--- result set 3
+  [First Date] | [Last Date] | [Gaps] | [Duplicates]
+  2005-01-01 | 2014-12-31 | 0 | 0
+--- result set 4
+  [Rows] | [Sum Order Key] | [Sum Customer Key] | [Sum Product Key] | [Sum Territory Key] | [Sum Channel Key] | [Distinct Order Key] | [Distinct Customer Key] | [Dim_Customer Sum Key] | [Dim_Product Sum Key]
+  121253 | 14023312827 | 2317418435 | 51518471 | 655983 | 182108 | 31455 | 19119 | 748780575 | 183921
+  (79 ms)
+=== 10_reporting_date_parameters.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  ASOF-01a | No As Of Date selection: effective date = active approved cutoff | 2013-11-30 | 2013-11-30 | PASS
+  ASOF-01b | Approved Reporting Cutoff read from Config_ReportingCutoff | 2013-11-30 | 2013-11-30 | PASS
+  ASOF-02a | Select 2013-02-28: override | 2013-02-28 | 2013-02-28 | PASS
+  ASOF-02b | Select 2012-12-31 (earliest Executive date) | 2012-12-31 | 2012-12-31 | PASS
+  ASOF-02c | Reset: selection 2013-02-28 cleared -> cutoff | 2013-11-30 | 2013-11-30 | PASS
+  ASOF-02d | Reset under profile filter -> cutoff | 2013-11-30 | 2013-11-30 | PASS
+  ASOF-02e | Daily-profile date 2013-11-15 (future Internet report): override | 2013-11-15 | 2013-11-15 | PASS
+  ASOF-02f | 2013-11-15 MTD: partial month, equivalent elapsed dates | 2013-11-01..2013-11-15 / 2012-11-01..2012-11-15 | 2013-11-01..2013-11-15 / 2012-11-01..2012-11-15 | PASS
+  ASOF-02g | 2013-11-15 R12M: partial-month R12M deferred -> no window | (blank) | (blank) | PASS
+  ASOF-04a | Executive profile: count; first; last; non-month-ends | 12; 2012-12-31; 2013-11-30; 0 | 12; 2012-12-31; 2013-11-30; 0 | PASS
+  ASOF-04b | Profile filter, no selection -> cutoff (profile filter is not a selection) | 2013-11-30 | 2013-11-30 | PASS
+  ASOF-04c | Profile filter + selection 2013-06-30 -> override | 2013-06-30 | 2013-06-30 | PASS
+  ASOF-04d | Profile filter + non-profile date 2013-11-15 -> blank | (blank) | (blank) | PASS
+  ASOF-B1 | Param_AsOfDate: latest date = cutoff; dates after cutoff | 2013-11-30; 0 | 2013-11-30; 0 | PASS
+  ASOF-B2 | Filter to 2013-12-31 (after cutoff, not selectable) -> blank | (blank) | (blank) | PASS
+  ASOF-B3 | Two As Of Dates selected -> blank effective date | (blank) | (blank) | PASS
+  ASOF-B4 | Two As Of Dates selected -> CY Net Sales blank | (blank) | (blank) | PASS
+  ASOF-B5 | Filter matching no As Of Date (2004-12-31) -> blank | (blank) | (blank) | PASS
+  CTX-02h | Query measure wrapping Net Sales is not transformed (passes through: all history) | 109809274.2030 | 109809274.2030 | PASS
+  PARAM-D1 | No period filter: default period | YTD | YTD | PASS
+  PARAM-D2 | No calendar filter: default calendar type | Fiscal | Fiscal | PASS
+  PARAM-D3 | Default CY window (Fiscal YTD) | 2013-07-01..2013-11-30 | 2013-07-01..2013-11-30 | PASS
+  PARAM-D4 | Default PY window (Fiscal YTD) | 2012-07-01..2012-11-30 | 2012-07-01..2012-11-30 | PASS
+  PARAM-D5 | Default CY Net Sales, all channels | 22199965.8036 | 22199965.8036 | PASS
+  PARAM-I1 | Two periods selected -> period and CY window blank | (blank) | (blank) | (blank) | (blank) | PASS
+  PARAM-I2 | Two calendar types selected -> calendar and CY window blank (Daily) | (blank) | (blank) | (blank) | (blank) | PASS
+  PARAM-I3 | Single period Daily, default calendar | 2013-11-30..2013-11-30 | 2013-11-30..2013-11-30 | PASS
+  TI-05w | Daily 2013-11-30 (Sat): PY = 2012-12-01 (Sat) | 2012-12-01..2012-12-01 | 2012-12-01..2012-12-01 | PASS
+  TI-06w | WTD 2013-11-30: CY / PY | 2013-11-25..2013-11-30 / 2012-11-26..2012-12-01 | 2013-11-25..2013-11-30 / 2012-11-26..2012-12-01 | PASS
+  TI-07a | MTD 2013-02-28: CY / PY ends 2012-02-29 | 2013-02-01..2013-02-28 / 2012-02-01..2012-02-29 | 2013-02-01..2013-02-28 / 2012-02-01..2012-02-29 | PASS
+  TI-07b | Reseller MTD 2013-02-28: PY includes the 2012-02-29 posting | 2885359.1992 | 2885359.1992 | PASS
+  TI-07c | Reseller MTD 2013-02-28: CY | 4047574.0379 | 4047574.0379 | PASS
+  TI-07d | MTD 2012-02-29 (leap month-end): PY ends 2011-02-28 | 2011-02-01..2011-02-28 | 2011-02-01..2011-02-28 | PASS
+  TI-08a | R12M 2013-02-28: 12 whole months CY / PY (leap PY end) | 2012-03-01..2013-02-28 / 2011-03-01..2012-02-29 | 2012-03-01..2013-02-28 / 2011-03-01..2012-02-29 | PASS
+  TI-08b | R12M 2013-11-30: CY / PY | 2012-12-01..2013-11-30 / 2011-12-01..2012-11-30 | 2012-12-01..2013-11-30 / 2011-12-01..2012-11-30 | PASS
+  TI-09a | Fiscal YTD 2013-06-30 (last day of FY2013) | 2012-07-01..2013-06-30 / 2011-07-01..2012-06-30 | 2012-07-01..2013-06-30 / 2011-07-01..2012-06-30 | PASS
+  TI-09b | Fiscal YTD 2013-07-31 (first month of FY2014) | 2013-07-01..2013-07-31 / 2012-07-01..2012-07-31 | 2013-07-01..2013-07-31 / 2012-07-01..2012-07-31 | PASS
+  TI-09c | Calendar YTD 2012-12-31 vs Fiscal YTD 2012-12-31 | 2012-01-01..2012-12-31 / 2012-07-01..2012-12-31 | 2012-01-01..2012-12-31 / 2012-07-01..2012-12-31 | PASS
+  TI-09d | Calendar YTD 2013-01-31 (new calendar year) | 2013-01-01..2013-01-31 / 2012-01-01..2012-01-31 | 2013-01-01..2013-01-31 / 2012-01-01..2012-01-31 | PASS
+  TI-09e | QTD 2013-03-31 / 2013-04-30 / 2013-06-30 / 2013-07-31 CY starts | 2013-01-01 / 2013-04-01 / 2013-04-01 / 2013-07-01 | 2013-01-01 / 2013-04-01 / 2013-04-01 / 2013-07-01 | PASS
+  TI-09f | QTD identical for Fiscal and Calendar at 2013-11-30 | 2013-10-01..2013-11-30 = 2013-10-01..2013-11-30 | 2013-10-01..2013-11-30 = 2013-10-01..2013-11-30 | PASS
+  TI-D3 | Daily 2012-02-29 (Wed): PY 364 days earlier (Wed) | 2011-03-02..2011-03-02 | 2011-03-02..2011-03-02 | PASS
+  TI-WTD1 | WTD 2012-12-31 (Monday): one-day week; PY Monday | 2012-12-31..2012-12-31 / 2012-01-02..2012-01-02 | 2012-12-31..2012-12-31 / 2012-01-02..2012-01-02 | PASS
+  TI-WTD2 | WTD 2013-03-03 (Sunday): week starts in February | 2013-02-25..2013-03-03 / 2012-02-27..2012-03-04 | 2013-02-25..2013-03-03 / 2012-02-27..2012-03-04 | PASS
+  (868 ms)
+=== 12_comparison_context.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  CTX-02a | Effective As Of Date under CY, PY, Var, Var % | 2013-11-30|2013-11-30|2013-11-30|2013-11-30 | 2013-11-30|2013-11-30|2013-11-30|2013-11-30 | PASS
+  CTX-02b | CY Window Start under CY, PY, Var, Var % | 2013-07-01|2013-07-01|2013-07-01|2013-07-01 | 2013-07-01|2013-07-01|2013-07-01|2013-07-01 | PASS
+  CTX-02c | Unrelated query measure (COUNTROWS Dim_Date) under each item | 3652|3652|3652|3652 | 3652|3652|3652|3652 | PASS
+  CTX-02d | Text measure Selected Reporting Period under Var and Var % | YTD|YTD | YTD|YTD | PASS
+  CTX-02e | No Calc_Comparison filter: base measure unchanged (all history) | 109809274.2030 | 109809274.2030 | PASS
+  CTX-02f | Two items selected: approved metric blank; helper passes through | (blank)|2013-11-30 | (blank)|2013-11-30 | PASS
+  CTX-02g | Supporting catalog metric transformed: Active Consumers CY = Active Customers CY for Consumers | 8961 | 8961 | PASS
+  CTX-03a | Dim_Date[Calendar Year] = 2010 is replaced by the CY window | 22199965.8036 | 22199965.8036 | PASS
+  CTX-03b | Dim_Date month inside the window (Nov 2013) is also replaced | 22199965.8036 | 22199965.8036 | PASS
+  CTX-03c | Channel filter preserved: Internet CY YTD | 7824450.5300 | 7824450.5300 | PASS
+  EMPTY-01 | Consumer + Reseller channel (no rows): CY, PY, Var, Var % blank | (blank)|(blank)|(blank)|(blank) | (blank)|(blank)|(blank)|(blank) | PASS
+  EMPTY-02 | Reseller Daily 2013-11-30 (no postings): CY, PY, Var, Var % blank | (blank)|(blank)|(blank)|(blank) | (blank)|(blank)|(blank)|(blank) | PASS
+  NA-01 | Active Customers CY = DISTINCTCOUNT over the whole window | 9422 | 9422 | PASS
+  NA-02 | Sum of the five monthly Active Customers exceeds the CY value (not summed) | TRUE | True | PASS
+  NA-03 | Orders CY = DISTINCTCOUNT Order Key over the whole window | 10743 | 10743 | PASS
+  NA-04 | Gross Margin % CY = CY Gross Profit / CY Net Sales (ratio of totals) | 0.145017096602 | 0.145017096602 | PASS
+  NEG-01 | Reseller Fiscal YTD Gross Profit: CY | Var | Var % (negative CY, positive PY) | -17873.9048|-459598.3041|-1.0404639292 | -17873.9048|-459598.3041|-1.0404639292 | PASS
+  NEG-02 | Reseller QTD 2012-12-31 Gross Profit: PY negative -> Var shown, Var % blank | -462236.5490|value|(blank) | -462236.5490|value|(blank) | PASS
+  PP-01 | Internet Daily Gross Margin %: Var = CY - PY (points); Var % blank | -0.0028423294|(blank) | -0.0028423294|(blank) | PASS
+  PP-02 | Gross Margin % Var equals CY minus PY of the ratios (default context) | 0.031093139750 | 0.031093139750 | PASS
+  (10639 ms)
+=== 15_trend_tests.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  TRD-A1 | No month in context (total): all trend items blank | 6 | 6 | PASS
+  TRD-A2 | Two months in context: all trend items blank | 6 | 6 | PASS
+  TRD-A3 | Monthly, Fiscal: axis is the 12 months of FY2014 | 12|201307|201406 | 12|201307|201406 | PASS
+  TRD-A4 | Monthly, Calendar: axis is the 12 months of 2013 | 12|201301|201312 | 12|201301|201312 | PASS
+  TRD-A5 | Trailing 12 Months: 12 completed months ending Nov 2013 | 12|201212|201311 | 12|201212|201311 | PASS
+  TRD-C1 | Measures outside the metric catalog pass through trend items | 6 | 6 | PASS
+  TRD-D1 | No trend type selected: default | Monthly CY vs PY | Monthly CY vs PY | PASS
+  TRD-D2 | Two trend types selected: all trend items blank | 6 | 6 | PASS
+  TRD-F1 | No CY after the effective date; full PY context for the 7 later months | 5|0|7 | 5|0|7 | PASS
+  TRD-M1 | Last cumulative point equals the matrix YTD CY, PY and Var | True|True|True | True|True|True | PASS
+  TRD-M2 | Last monthly point equals the matrix MTD CY and PY | True|True | True|True | PASS
+  TRD-N1 | Cumulative Active Customers = distinct count over Jul-Nov, below the sum of the months | True|True | True|True | PASS
+  TRD-N2 | Cumulative Gross Margin % = cumulative profit / cumulative sales; no relative variance | True|True | True|True | PASS
+  TRD-P1 | Reporting Period selection (all six) changes no trend value or warning, any trend type | 0 | 0 | PASS
+  TRD-S1 | Two As Of Dates selected: trend items blank | 6 | 6 | PASS
+  TRD-W1 | metrics.md 8: Fiscal cumulative, As Of 2012-12-31: all 12 points warn of displaced postings | 12 | 12 | PASS
+  TRD-W2 | metrics.md 8: Calendar cumulative 2012: PY Feb, Apr, Jun, Jul 2011 warn | 201202,201204,201206,201207 | 201202,201204,201206,201207 | PASS
+  TRD-W3 | metrics.md 8: Calendar monthly 2012: PY Feb-Aug 2011 warn | 201202,201203,201204,201205,201206,201207,201208 | 201202,201203,201204,201205,201206,201207,201208 | PASS
+  TRD-W4 | The context-only switch does not leak: default PY window end | 2012-11-30 | 2012-11-30 | PASS
+  (22441 ms)
+=== 16_kpi_selector_tests.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  SEL-I1 | Every matrix selection leaves all six trend options (36 pairs) | 36 | 36 | PASS
+  SEL-I2 | Every trend selection leaves all six matrix options (36 pairs) | 36 | 36 | PASS
+  SEL-I3 | Six KPI cards identical under all 36 matrix x trend selections (differences) | 0 | 0 | PASS
+  SEL-I4 | Selector tables have no relationships | 5|0 | 5|0 | PASS
+  SEL-M1 | Matrix selector: the six primary KPIs, Net Sales first | Net Sales,Gross Profit,Gross Margin %,Orders,Units Sold,Active Customers | Net Sales,Gross Profit,Gross Margin %,Orders,Units Sold,Active Customers | PASS
+  SEL-M2 | Matrix options reference the existing measure of the same name (no wrapper measures) | 6 | 6 | PASS
+  SEL-T1 | Trend selector: the six primary KPIs, Net Sales first | Net Sales,Gross Profit,Gross Margin %,Orders,Units Sold,Active Customers | Net Sales,Gross Profit,Gross Margin %,Orders,Units Sold,Active Customers | PASS
+  SEL-T2 | Trend options reference the existing measure of the same name (no wrapper measures) | 6 | 6 | PASS
+  (1079 ms)
+=== 17_presentation_tests.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  FMT-M1 | Approved measures whose format equals the catalog format (matching|approved) | 9|9 | 9|9 | PASS
+  FMT-M2 | Catalog formats outside the approved standard | 0 | 0 | PASS
+  TTL-C1 | Reporting context, default | As of November 30, 2013 | Fiscal calendar | As of November 30, 2013 | Fiscal calendar | PASS
+  TTL-C2 | Reporting context, earlier date and Calendar | As of June 30, 2013 | Calendar calendar | As of June 30, 2013 | Calendar calendar | PASS
+  TTL-C3 | Reporting context, two As Of Dates | Select one As Of Date and one calendar type | Select one As Of Date and one calendar type | PASS
+  TTL-I1 | Each title ignores the other selector (differences over 36 pairs) | 0 | 0 | PASS
+  TTL-M1 | Matrix title correct for each of the six selections | 6 | 6 | PASS
+  TTL-M2 | Matrix title with no single selection | Selected KPIs by Reporting Period vs Prior Year | Selected KPIs by Reporting Period vs Prior Year | PASS
+  TTL-P1 | Period comparison, default (Fiscal YTD) | Fiscal Year to Date: Jul 1, 2013 to Nov 30, 2013 vs Jul 1, 2012 to Nov 30, 2012 | Fiscal Year to Date: Jul 1, 2013 to Nov 30, 2013 vs Jul 1, 2012 to Nov 30, 2012 | PASS
+  TTL-P2 | Period comparison, Daily: single dates, same weekday 364 days earlier | Day: Nov 30, 2013 vs Dec 1, 2012 | Day: Nov 30, 2013 vs Dec 1, 2012 | PASS
+  TTL-P3 | Period comparison, MTD | Month to Date: Nov 1, 2013 to Nov 30, 2013 vs Nov 1, 2012 to Nov 30, 2012 | Month to Date: Nov 1, 2013 to Nov 30, 2013 vs Nov 1, 2012 to Nov 30, 2012 | PASS
+  TTL-P4 | Period comparison, QTD | Quarter to Date: Oct 1, 2013 to Nov 30, 2013 vs Oct 1, 2012 to Nov 30, 2012 | Quarter to Date: Oct 1, 2013 to Nov 30, 2013 vs Oct 1, 2012 to Nov 30, 2012 | PASS
+  TTL-P5 | Period comparison, R12M | Rolling 12 Months: Dec 1, 2012 to Nov 30, 2013 vs Dec 1, 2011 to Nov 30, 2012 | Rolling 12 Months: Dec 1, 2012 to Nov 30, 2013 vs Dec 1, 2011 to Nov 30, 2012 | PASS
+  TTL-P6 | Period comparison, two As Of Dates | Comparison period not available | Comparison period not available | PASS
+  TTL-T1 | Trend title: 6 KPIs x 3 trend types x 2 calendars | 36 | 36 | PASS
+  TTL-T2 | Trend title with two As Of Dates shows the KPI only | Net Sales | Net Sales | PASS
+  TTL-X1 | Titles unchanged under every calculation item (items with a difference) | 0 | 0 | PASS
+  (179487 ms)
+SELF-CHECKS: PASS 108  FAIL 0

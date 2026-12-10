@@ -2,7 +2,7 @@
 
 How the Phase 1 solution is validated, layer by layer, and where results are recorded. Architecture is in [architecture.md](architecture.md); business rules in [metrics.md](metrics.md); source evidence in [data-discovery.md](data-discovery.md).
 
-**Status:** framework approved. **Gate G1 executed 2026-12-09** (§9, §9.1). **Gate G2 executed 2026-12-09** (§9.2): all required tests passed, including reopening the saved PBIP. **Gate G3 executed 2026-12-09** (§9.3): **conditionally passed** (approved 2026-12-09); model-side tests passed; ASOF-03 pending an approved cutoff change; the report-side parts of ASOF-02 and ASOF-04 move to RPT-01. **Gate G4 executed 2026-12-09** (§9.5) under the warning-only policy: **passed**, including the reopened PBIP. G5 tests remain **Planned** until a result is recorded in §9 with evidence.
+**Status:** framework approved. **Gate G1 executed 2026-12-09** (§9, §9.1). **Gate G2 executed 2026-12-09** (§9.2): all required tests passed, including reopening the saved PBIP. **Gate G3 executed 2026-12-09** (§9.3): **model side complete**, including ASOF-03 (passed 2026-12-10, §9.9); the report-side parts of ASOF-02 and ASOF-04 remain open under RPT-01. **Gate G4 executed 2026-12-09** (§9.5) under the warning-only policy: **passed**, including the reopened PBIP. **Gate G5: model side complete** and approved 2026-12-10 (§9.6–§9.9). Report-side acceptance tests remain open for Milestone 6 (§9.9); they are not recorded as passed.
 
 ## 1. Principles
 
@@ -91,6 +91,8 @@ Saved, read-only queries. Run each `EVALUATE` block separately against the open 
 | `dax/validation/13_comparison_warnings.dax` | G4, self-checking: selected and metric channel scope, warning order, pass-through, invalid selection, N/M | Literals from metrics.md §7–§8 |
 | `dax/validation/run_g4_warning_checks.ps1` | G4 grid: warnings against the oracle, and mathematical safeguards, for 18 dates × 2 calendar types × 6 periods × 4 channel selections × 9 metrics | `sql/validation/80_expected_warnings.sql` |
 | `dax/validation/run_dax_files.ps1` | Runs whole DAX files and records every value (regression of 01–03, 10, 12) | — |
+| `dax/validation/run_g5c_format_checks.ps1` | G5C grid: displayed text of every comparison and trend item against text re-derived from the raw values | — |
+| `dax/validation/17_presentation_tests.dax` | G5C, self-checking: titles, title independence and pass-through, measure formats against the catalog | Literals from metrics.md §5 and §7 |
 
 The self-checking files read KPI values with `CALCULATE(FORMAT([Measure], …), <filters>)` so the calculation item applies to the KPI itself; a query measure that wraps a KPI is outside `Config_MetricCatalog` and is deliberately not transformed (CTX-02h).
 
@@ -143,7 +145,7 @@ Revised 2026-12-09 for the warning-only policy ([metrics.md](metrics.md) §8). T
 | TRD-01 | Three trend types, completed months only, full PY context versus comparable PY | Pass |
 | TRD-02 | Cumulative YTD distinct counts recalculated over the elapsed range | Match SQL |
 | PARAM-01 | Defaults: YTD, Fiscal, Net Sales, Monthly CY vs PY | Pass |
-| PARAM-02 | `Param_KPI` field parameter works with `Calc_Comparison` in the preferred matrix layout and alternative orientations | Pass |
+| PARAM-02 | `Param_MatrixKPI` and `Param_TrendKPI` field parameters work with `Calc_Comparison` (matrix layout and trend items), independently of each other and of the KPI cards | Pass |
 | RPT-01 | Thin report on a live connection: field parameters, calculation group, report-level filters, bookmarks | Pass (validation-only report, not published) |
 
 ## 8. Performance and best practice
@@ -291,7 +293,7 @@ Implementation: [architecture.md](architecture.md) §7.5. Evidence in `sql/valid
 | 2026-12-09 | G3 | TI-10 | Passed | CY Window End = As Of Date in all 408 windows |
 | 2026-12-09 | G3 | ASOF-01 | Passed | No selection → 2013-11-30 = Approved Reporting Cutoff; defaults YTD and Fiscal; default CY Net Sales 22,199,965.8036 |
 | 2026-12-09 | G3 | ASOF-02 | Passed (model side) | Selections 2013-02-28, 2012-12-31, 2013-11-15 override; clearing the selection (the reset bookmark's effect) returns 2013-11-30, with or without the profile filter. Every sweep row's Effective As Of Date equals its As Of Date. **The bookmark itself is built and tested with the report (RPT-01)** |
-| 2026-12-09 | G3 | ASOF-03 | **Pending** | Needs an approved cutoff change in `config.ReportingCutoff` and a refresh, which this milestone may not make. Partial evidence: the cutoff comes only from `Config_ReportingCutoff`; no measure or calculation item contains a year literal, a literal `DATE()`, `TODAY` or `NOW` (metadata scan) |
+| 2026-12-10 | G3 | ASOF-03 | Passed | Completed after the G3 run: temporary cutoff change, refresh and restore (§9.9) |
 | 2026-12-09 | G3 | ASOF-04 | Passed (model side) | Executive profile flag selects exactly 12 month-ends, 2012-12-31 to 2013-11-30, 0 non-month-ends; profile filter alone → cutoff; profile + 2013-06-30 → 2013-06-30; profile + non-profile date → blank. **The locked report-level filter is report work (RPT-01)** |
 | 2026-12-09 | G3 | Selection boundaries and invalid selections | Passed | No date after the cutoff exists; filters to 2013-12-31 or 2004-12-31 → blank; two dates → blank effective date and blank CY; two periods or two calendar types → blank windows; two Calc_Comparison items or a non-matching item → approved metrics blank, helpers pass through |
 | 2026-12-09 | G3 | CTX-01 | Passed | All six dimension-filter contexts reconcile (0 mismatches); Internet CY YTD under the channel filter 7,824,450.53 |
@@ -304,7 +306,7 @@ Implementation: [architecture.md](architecture.md) §7.5. Evidence in `sql/valid
 | 2026-12-09 | G3 | PBIP serialization and reopen | Passed | TMDL exported by the modeling MCP (6 new table files; existing table definitions unchanged). The folder reloads offline (13 tables, 17 measures, 5 relationships). `Executive Overview.pbip` opened from disk in a new Desktop instance and fully refreshed: 4 calculation items, 0 measure or item errors, and the full sweep (0 mismatches) and all 64 DAX tests reproduced identically |
 | 2026-12-09 | G3 | PERF-05 (baseline) | Recorded | Cold cache: matrix (6 periods × 4 items, one KPI) 337 ms; KPI cards (6 KPIs × 4 items) 1,868 ms, 96 % formula engine, peak about 218 MB. Sweep blocks 11–20 s each (432–1,728 rows). Independent SQL about 3–4 minutes |
 
-**Totals:** 16 required G3 test IDs (TI-01..10, ASOF-01..04, CTX-01..02): **15 passed** (ASOF-02 and ASOF-04 model side only), **1 pending** (ASOF-03), **0 failed**. Supplementary checks: 64/64 self-checking DAX tests passed (44 in file 10, 20 in file 12). G2 regression passed.
+**Totals:** 16 required G3 test IDs (TI-01..10, ASOF-01..04, CTX-01..02): **16 passed** (ASOF-02 and ASOF-04 model side only; ASOF-03 on 2026-12-10), **0 failed**. Supplementary checks: 64/64 self-checking DAX tests passed (44 in file 10, 20 in file 12). G2 regression passed.
 
 **Run history (complete):** the first run of file 10 had 4 failures (ASOF-B4, PARAM-D5, TI-07b, TI-07c). They were test-design errors: those tests read the KPI through a query-scoped wrapper measure, which correctly passes through untransformed. The tests were rewritten to reference the KPI directly, and the wrapper behavior became test CTX-02h. No model change was needed. The first SQL script version was correct but slow (392 s); it was restructured (window days, context membership, one hash-join hint) and produced identical output.
 
@@ -314,11 +316,11 @@ Implementation: [architecture.md](architecture.md) §7.5. Evidence in `sql/valid
 - **Partial-month R12M** is deferred: non-month-end As Of Dates have no R12M window (blank).
 - **Interim formats:** Gross Margin % Var displays with `%` (value is percentage points); catalog-driven formats and N/A, N/M display items come in Milestones 4–5.
 - **Matrix totals:** a period total shows the default YTD window and an item total shows the all-history base value; report visuals must disable those totals.
-- **Report-side checks** (reset bookmark, locked profile filter) are carried to RPT-01; ASOF-03 needs an approved configuration change.
+- **Report-side checks** (reset bookmark, locked profile filter) are carried to RPT-01;
 - **`database.tmdl`:** the MCP export also wrote the Desktop session database ID, `compatibilityMode: powerBI` (Desktop default) and `language: 1033` (the model culture, en-US). None is a required setting, so the file was restored to its committed version before commit (approved); compatibility level 1606 unchanged.
 - **Performance** is a baseline, not optimized. The KPI-card shape (1.9 s cold) is the main candidate for PERF-05.
 
-**G3 status: CONDITIONALLY PASSED** (approved for commit 2026-12-09) for the model-side required tests, with ASOF-03 **pending** an approved cutoff change and the report-side parts of ASOF-02 and ASOF-04 carried to RPT-01. No exceptions requested. G4 (comparability) may start once its own prerequisites (coverage boundaries, displaced-posting KPI validation) are approved.
+**G3 status: MODEL SIDE COMPLETE** (conditionally approved 2026-12-09; ASOF-03 passed 2026-12-10). The report-side parts of ASOF-02 (reset bookmark) and ASOF-04 (locked profile filter) remain open under RPT-01. No exceptions requested. G4 (comparability) may start once its own prerequisites (coverage boundaries, displaced-posting KPI validation) are approved.
 
 ### 9.4 Comparability prerequisites and configuration (Milestone 4, 2026-12-09)
 
@@ -434,3 +436,116 @@ All nine items for six KPIs take 7,774 ms, because the display, direction and st
 - **G5:** performance optimization, starting with the repeated CY and PY evaluation in the display, direction and status items.
 
 **G4 status: PASSED** (2026-12-09). All required model-side acceptance tests pass on the reopened and refreshed project; The channel-warning correction required by the conditional approval is complete. No exceptions requested.
+
+### 9.6 Milestone 5, batch G5A: historical trends (2026-12-09)
+
+Environment: localhost; Power BI Desktop with `Executive Overview.pbip` open; compatibility level 1606; original warehouse tables read-only (session temp tables only). No configuration or source change. Implementation: [architecture.md](architecture.md) §7.6.
+
+**Scripts** (`dax/validation/` unless noted): `14_trend_sweep.dax` with `run_g5a_trend_reconciliation.ps1` and `sql/validation/90_trend_reconciliation.sql`; `run_g5a_trend_warning_checks.ps1` with `sql/validation/91_expected_trend_warnings.sql`; `15_trend_tests.dax` (run with `run_dax_files.ps1 -Files 15_trend_tests.dax`); `run_g5a_benchmark.ps1`.
+
+| Test | Result | Evidence (`sql/validation/results/g5a_…`) |
+|---|---|---|
+| TRD-01, TRD-02: three trend types × both calendar types × 12 months × 3 channel scopes × 5 numeric items × 6 KPIs, against independent SQL | Passed: 194,400 cells, 0 mismatches (110,826 non-blank) | `trend_reconciliation` |
+| As Of coverage in the same sweep | All 12 Executive month-ends with the profile filter applied; historical and leap-year boundaries (2011-01-31, 06-30, 07-31, 12-31, 2012-02-29); partial months (2012-02-15, 2013-01-20, 2013-11-15); five business-dimension filter contexts at 2013-02-28 and 2013-11-30 | same |
+| Trend warnings against the independent oracle (17 As Of Dates, 3 channel selections, 6 KPIs) | Passed: 20,076 of 20,076 returned cells; no expected warning missing; 4,884 prior-year-only points carry a warning | `trend_warning_checks` |
+| Warnings never suppress: Trend Var = CY − comparable PY whenever both exist; no CY or Var after the As Of Date | Passed: 20,076 of 20,076 (8,922 points show a variance and a warning) | same |
+| Behavior: defaults, invalid selections, totals, axis range, Reporting Period ignored, pass-through, non-additive recalculation, agreement with matrix MTD and YTD, the displaced-posting trend points of [metrics.md](metrics.md) §8 | Passed: 19 of 19 | `trend_dax_tests` |
+| Regression: G3 reconciliation | Passed: 31,008 of 31,008; window checks 0 failures | `regression_g3_reconciliation` |
+| Regression: G4 warnings and safeguards | Passed: 7,704 of 7,704 each | `regression_g4_warnings` |
+| Regression: DAX files 01–03, 10, 12, 13 | Passed: 64 of 64 (output identical to the G4 evidence) and 15 of 15 | `regression_dax` |
+| TMDL export loads offline; live model has no measure or item errors | Passed: 18 tables, 21 measures, 15 calculation items, 5 relationships | — |
+
+**Preliminary performance** (PERF-05; cold cache, median of 5; one 12-month trend visual; recorded, not optimized; `benchmark`):
+
+| Query | Monthly CY vs PY | Trailing 12 Months | Cumulative YTD |
+|---|---:|---:|---:|
+| Net Sales: Trend CY and PY | 222 ms | 336 ms | 284 ms |
+| Active Customers: Trend CY and PY | 316 ms | 482 ms | 383 ms |
+| Net Sales: with tooltip items (5 items) | 675 ms | 818 ms | 924 ms |
+| Net Sales: Trend Comparison Message | 367 ms | 363 ms | 504 ms |
+
+Existing shapes re-measured after the PY window change: matrix 455 ms and six KPI cards 2,268 ms (G4: 412 and 2,269 ms).
+
+**Run note:** the first run of the new SQL truncated the all-channel label and was corrected before any comparison; no model change resulted.
+
+**Limitations:**
+- Not yet tested: trend items in a report visual (RPT-01).
+- On a partial month, the warning follows the comparable windows, not the longer full prior-year context. Executive Overview has no partial months.
+- Prior-year-only points cannot receive the composition warning, which requires a comparison.
+- Trend display text (N/A, N/M), direction and status items are not built.
+
+**Reopen and refresh (completed 2026-12-09):** the saved project was opened from disk in a new Desktop instance and fully refreshed (18 tables, 21 measures, 15 calculation items, 5 relationships, 0 errors). All scripts above except the benchmark passed again with the same counts (`g5a_reopened`).
+
+**G5A status:** conditionally approved 2026-12-09, including the same-elapsed-days rule for Trailing 12 Months in partial months ([metrics.md](metrics.md) §6); the outstanding reopen-and-refresh check has since passed.
+
+### 9.7 Milestone 5, batch G5B: KPI selectors (2026-12-09)
+
+Added `Param_MatrixKPI` and `Param_TrendKPI` (native field parameters; [architecture.md](architecture.md) §7.7). No measure, calculation item, relationship, database or compatibility-level change. All results below are from the project reopened from disk and fully refreshed (20 tables, 21 measures, 15 calculation items, 5 relationships, compatibility level 1606, 0 errors).
+
+**Scripts** (`dax/validation/`): `16_kpi_selector_tests.dax` (run with `run_dax_files.ps1 -Files 16_kpi_selector_tests.dax`); `run_g5b_selector_checks.ps1`, which resolves each option's measure reference from the model, runs the visual-shaped query with that selection and compares it with SQL scripts 50, 80, 90 and 91 (default As Of Date, all channels).
+
+| Test | Result | Evidence (`sql/validation/results/g5b_…`) |
+|---|---|---|
+| PARAM-01, PARAM-02: both selectors list the six primary KPIs, Net Sales first, each referencing the existing measure | Passed | `selector_dax_tests` (8 of 8) |
+| Independence: 36 matrix × trend combinations leave the other selector's options and the six KPI cards unchanged; no relationships | Passed | same |
+| Matrix selector, all six options: CY, PY, Var, Var % (2 calendars × 6 periods) against independent SQL; warnings against the oracle | Passed: 48 of 48 values and 12 of 12 warnings per option | `selector_checks` |
+| Trend selector, all six options: five trend items (2 calendars × 3 types × 12 months) and warnings | Passed: 360 of 360 values and 72 of 72 warnings per option | same |
+| Format strings returned with comparison and trend results | Passed: 52 of 52 (amounts `#,##0.00`, counts `#,##0`, margin `0.00%`, Var % `0.0%`) | same |
+| Regression: trend reconciliation 194,400 cells; trend warnings 20,076; G3 31,008; G4 warnings and safeguards 7,704 each; DAX files 01–03, 10, 12 (64), 13 (15), 15 (19) | All passed, 0 mismatches | `regression` |
+
+**Limitations:**
+- Model-side only. A report visual switching fields from a slicer, the saved Net Sales default, single-select behavior and live-connection use are untested until thin-report testing (RPT-01).
+- Field parameters have no model-side default; the report slicer must supply it ([architecture.md](architecture.md) §7.7).
+- Performance was not re-measured; the selectors add no calculation to a visual query.
+- Gross Margin % variance still formats with `%` rather than `pp` (final formatting, deferred).
+
+**G5 status after G5B:** open.
+
+### 9.8 Milestone 5, batch G5C: dynamic formatting and presentation (2026-12-09)
+
+Added dynamic format strings, four trend presentation items, four title measures and the catalog format column ([architecture.md](architecture.md) §7.8); changed base measure formats and the two matrix display items. Model: 20 tables, 25 measures, 19 calculation items, 5 relationships, compatibility level 1606. No database change.
+
+| Test | Result | Evidence (`sql/validation/results/g5c_…`) |
+|---|---|---|
+| FMT-01..FMT-03: displayed text for six KPIs, 8 matrix items × 6 periods and 9 trend items × 3 trend types × months, in 5 scenarios (default, calendar year, reseller N/M, early history N/A, France zero variance) | Passed: 12,264 checks, 0 failures. Rows covered: 596 positive, 122 negative, 8 zero variances, 121 percentage-point, 378 N/A, 6 N/M, 156 future trend points | `format_checks` |
+| Titles: 6 matrix and 36 trend selections, invalid selections, independence, unchanged under every calculation item; measure formats equal the catalog (9 of 9) | Passed: 17 of 17 | `presentation_tests` |
+| Numeric invariance: matrix reconciliation, trend reconciliation and DAX files 01–03, 10, 12 compared line by line with the G5B run | 0 differing lines (timing excluded) | `numeric_invariance` |
+| Regression: matrix and trend reconciliation to SQL (the trend run reuses the SQL 90 result from G5A); matrix and trend warnings and safeguards; DAX files 01–03, 10, 12 (64), 13 (15), 15 (19), 16 (8); selector checks with the new format strings (52 of 52) | All passed, 0 mismatches | `regression_…` |
+| Saved TMDL loads offline (20 tables, 25 measures, 5 relationships, level 1606) | Passed | — |
+
+During test development the expected text was corrected three times (no thousands separator in percentages; no sign on values that round to zero; Daily compares with the same weekday 364 days earlier) and one metadata comparison was fixed. No model change resulted.
+
+**Limitations:**
+- Reopen-and-refresh of the saved project is deferred to G5E; the results above come from the live model that was then serialized.
+- No report visual was tested. The percentage-point format is literal text per value, so a chart axis or data label built on margin variance needs checking in the report.
+- Percentages of 1,000 % or more show without a thousands separator.
+- Performance was not re-measured.
+
+**G5 status after G5C:** open; closed on the model side in §9.9.
+
+### 9.9 Milestone 5: final model readiness review (2026-12-10)
+
+Environment: localhost; Power BI Desktop 2.160.1233.0, one instance at a time; compatibility level 1606. G5A, G5B and G5C approved before this review. The full G3–G5 sweeps were not repeated.
+
+**BPA-01 (manual).** No best-practice tool is installed, so model metadata was reviewed against the authoring guidelines and [architecture.md](architecture.md) §4, §7 and §11. No findings in naming, data types, relationships (5, many-to-one, single direction), summarization, visibility, measure descriptions and folders, or DAX anti-patterns. Fixed:
+
+| Finding | Correction |
+|---|---|
+| `Dim_Date[Date]` not flagged as key, although the table is categorized as Time | `isKey` set |
+| `isAvailableInMdx = false` (architecture §7.3) applied to one column only | Applied to hidden columns not used for sorting (61 in total) |
+| Visible table `Calc_Comparison` had no table description | Added |
+
+Kept deliberately: columns not yet used by any measure or report (reserved for later reports).
+
+| Test | Result | Evidence (`sql/validation/results/g5_readiness_…`) |
+|---|---|---|
+| ASOF-03: temporary cutoff 2013-10-31, refresh, restore 2013-11-30, refresh | Passed: default, selectable dates and CY/PY followed both changes and match independent SQL; history kept as a superseded row | `asof03` |
+| RPT-01 (minimal): temporary thin report, `byPath` to a copy of the model: two field-parameter slicers, matrix and trend line using `Calc_Comparison`, title measures, report-level profile filter | Passed: each selector drove only its own visual at two different selection pairs; matrix and trend items, titles and `pp` format rendered; YTD Net Sales equals the validated value. Report deleted afterwards | Screenshot review (not retained) |
+| PBIP reopen and full refresh | Passed: 20 tables, 25 measures, 19 calculation items, 5 relationships, 121,253 fact rows, 0 measure errors, cutoff 2013-11-30 | — |
+| Targeted self-checks on the reopened model (files 10, 12, 15, 16, 17; 01 integrity) | Passed: 108 of 108 | `dax_reopened` |
+
+**Not covered, carried to report development (Milestone 6):** a thin report on a live or service connection (needs a second instance or publishing); the reset bookmark; locking and hiding the profile filter; selecting in a slicer by hand (selections were set in the report definition); PERF-05 optimization and PERF-06, deferred until report visuals show a problem.
+
+**Report-design note:** with Gross Margin % selected, the matrix omits the `Var %` column because every value is blank by design. `Var % Display` shows N/A instead if a fixed column set is wanted.
+
+**G5 status: MODEL SIDE COMPLETE**, approved for commit 2026-12-10. The report-side acceptance tests and deferred performance work above remain open.

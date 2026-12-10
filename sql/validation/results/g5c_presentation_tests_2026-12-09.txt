@@ -1,0 +1,23 @@
+﻿DAX file run 2026-12-09 21:06:03 | localhost:62050
+=== 17_presentation_tests.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  FMT-M1 | Approved measures whose format equals the catalog format (matching|approved) | 9|9 | 9|9 | PASS
+  FMT-M2 | Catalog formats outside the approved standard | 0 | 0 | PASS
+  TTL-C1 | Reporting context, default | As of November 30, 2013 | Fiscal calendar | As of November 30, 2013 | Fiscal calendar | PASS
+  TTL-C2 | Reporting context, earlier date and Calendar | As of June 30, 2013 | Calendar calendar | As of June 30, 2013 | Calendar calendar | PASS
+  TTL-C3 | Reporting context, two As Of Dates | Select one As Of Date and one calendar type | Select one As Of Date and one calendar type | PASS
+  TTL-I1 | Each title ignores the other selector (differences over 36 pairs) | 0 | 0 | PASS
+  TTL-M1 | Matrix title correct for each of the six selections | 6 | 6 | PASS
+  TTL-M2 | Matrix title with no single selection | Selected KPIs by Reporting Period vs Prior Year | Selected KPIs by Reporting Period vs Prior Year | PASS
+  TTL-P1 | Period comparison, default (Fiscal YTD) | Fiscal Year to Date: Jul 1, 2013 to Nov 30, 2013 vs Jul 1, 2012 to Nov 30, 2012 | Fiscal Year to Date: Jul 1, 2013 to Nov 30, 2013 vs Jul 1, 2012 to Nov 30, 2012 | PASS
+  TTL-P2 | Period comparison, Daily: single dates, same weekday 364 days earlier | Day: Nov 30, 2013 vs Dec 1, 2012 | Day: Nov 30, 2013 vs Dec 1, 2012 | PASS
+  TTL-P3 | Period comparison, MTD | Month to Date: Nov 1, 2013 to Nov 30, 2013 vs Nov 1, 2012 to Nov 30, 2012 | Month to Date: Nov 1, 2013 to Nov 30, 2013 vs Nov 1, 2012 to Nov 30, 2012 | PASS
+  TTL-P4 | Period comparison, QTD | Quarter to Date: Oct 1, 2013 to Nov 30, 2013 vs Oct 1, 2012 to Nov 30, 2012 | Quarter to Date: Oct 1, 2013 to Nov 30, 2013 vs Oct 1, 2012 to Nov 30, 2012 | PASS
+  TTL-P5 | Period comparison, R12M | Rolling 12 Months: Dec 1, 2012 to Nov 30, 2013 vs Dec 1, 2011 to Nov 30, 2012 | Rolling 12 Months: Dec 1, 2012 to Nov 30, 2013 vs Dec 1, 2011 to Nov 30, 2012 | PASS
+  TTL-P6 | Period comparison, two As Of Dates | Comparison period not available | Comparison period not available | PASS
+  TTL-T1 | Trend title: 6 KPIs x 3 trend types x 2 calendars | 36 | 36 | PASS
+  TTL-T2 | Trend title with two As Of Dates shows the KPI only | Net Sales | Net Sales | PASS
+  TTL-X1 | Titles unchanged under every calculation item (items with a difference) | 0 | 0 | PASS
+  (254456 ms)
+SELF-CHECKS: PASS 17  FAIL 0

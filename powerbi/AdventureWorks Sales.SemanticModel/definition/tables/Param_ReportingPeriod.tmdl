@@ -21,6 +21,7 @@ table Param_ReportingPeriod
 	/// True for the default period (YTD), used when no period is in filter context.
 	column 'Is Default'
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: c386b01f-3825-4685-96b6-16baab36d711
 		summarizeBy: none
 		isNameInferred

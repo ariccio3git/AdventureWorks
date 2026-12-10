@@ -14,6 +14,7 @@ table Param_AsOfDate
 	column 'Is Month End'
 		dataType: boolean
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: abce0af7-d7cd-403a-a8b7-35f7bd3ff5ce
 		summarizeBy: none
 		sourceColumn: Is Month End
@@ -22,6 +23,7 @@ table Param_AsOfDate
 	column 'Is Reporting Cutoff'
 		dataType: boolean
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 743063ef-5e57-4f3b-a965-49720f747b18
 		summarizeBy: none
 		sourceColumn: Is Reporting Cutoff
@@ -30,6 +32,7 @@ table Param_AsOfDate
 	column 'Executive Overview Selectable'
 		dataType: boolean
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: dd7b728e-ca0f-46fd-afee-f25dbc23d227
 		summarizeBy: none
 		sourceColumn: Executive Overview Selectable

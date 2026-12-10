@@ -1,0 +1,18 @@
+/// Internal switch, not for report use. Filtered only by Calc_Comparison[Trend Comparison Message] for trend points that show prior-year context with no current-year value, so that Comparison Message tests only the displayed prior-year window.
+table Param_TrendContext
+	isHidden
+	lineageTag: 5b8f88b7-041c-4f65-ae04-cbafe088d68e
+
+	/// Single TRUE row; filtering this column makes Comparison Message treat the PY window as equal to the CY window.
+	column 'Context Only'
+		isHidden
+		isAvailableInMdx: false
+		lineageTag: a2f6c94b-7e13-4d08-9b5a-c3e1d7f42860
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Context Only]
+
+	partition Param_TrendContext = calculated
+		mode: import
+		source = DATATABLE ( "Context Only", BOOLEAN, { { TRUE } } )
+

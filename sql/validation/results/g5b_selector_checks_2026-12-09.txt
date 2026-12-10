@@ -1,0 +1,72 @@
+﻿G5B selector checks 2026-12-09 20:35:48 | localhost:62050
+Selector|Selection|Resolved reference|Values match/total|Warnings match/total
+Matrix|Net Sales|'*Measures'[Net Sales]|48/48|12/12
+Matrix|Gross Profit|'*Measures'[Gross Profit]|48/48|12/12
+Matrix|Gross Margin %|'*Measures'[Gross Margin %]|48/48|12/12
+Matrix|Orders|'*Measures'[Orders]|48/48|12/12
+Matrix|Units Sold|'*Measures'[Units Sold]|48/48|12/12
+Matrix|Active Customers|'*Measures'[Active Customers]|48/48|12/12
+Trend|Net Sales|'*Measures'[Net Sales]|360/360|72/72
+Trend|Gross Profit|'*Measures'[Gross Profit]|360/360|72/72
+Trend|Gross Margin %|'*Measures'[Gross Margin %]|360/360|72/72
+Trend|Orders|'*Measures'[Orders]|360/360|72/72
+Trend|Units Sold|'*Measures'[Units Sold]|360/360|72/72
+Trend|Active Customers|'*Measures'[Active Customers]|360/360|72/72
+
+KPI|Item|Format string|Formatted value
+Net Sales|CY|#,##0.00|22,199,965.80
+Net Sales|PY|#,##0.00|13,210,473.55
+Net Sales|Var|#,##0.00|8,989,492.25
+Net Sales|Var %|0.0%|68.0%
+Net Sales|Trend CY|#,##0.00|5,197,154.91
+Net Sales|Trend PY|#,##0.00|2,525,828.22
+Net Sales|Trend PY Comparable|#,##0.00|2,525,828.22
+Net Sales|Trend Var|#,##0.00|2,671,326.69
+Net Sales|Trend Var %|0.0%|105.8%
+Gross Profit|CY|#,##0.00|3,219,374.59
+Gross Profit|PY|#,##0.00|1,504,989.42
+Gross Profit|Var|#,##0.00|1,714,385.17
+Gross Profit|Var %|0.0%|113.9%
+Gross Profit|Trend CY|#,##0.00|724,686.30
+Gross Profit|Trend PY|#,##0.00|328,025.69
+Gross Profit|Trend PY Comparable|#,##0.00|328,025.69
+Gross Profit|Trend Var|#,##0.00|396,660.61
+Gross Profit|Trend Var %|0.0%|120.9%
+Gross Margin %|CY|0.00%|14.50%
+Gross Margin %|PY|0.00%|11.39%
+Gross Margin %|Var|0.00%|3.11%
+Gross Margin %|Trend CY|0.00%|13.94%
+Gross Margin %|Trend PY|0.00%|12.99%
+Gross Margin %|Trend PY Comparable|0.00%|12.99%
+Gross Margin %|Trend Var|0.00%|0.96%
+Orders|CY|#,##0|10,743
+Orders|PY|#,##0|1,994
+Orders|Var|#,##0|8,749
+Orders|Var %|0.0%|438.8%
+Orders|Trend CY|#,##0|2,267
+Orders|Trend PY|#,##0|426
+Orders|Trend PY Comparable|#,##0|426
+Orders|Trend Var|#,##0|1,841
+Orders|Trend Var %|0.0%|432.2%
+Units Sold|CY|#,##0|65,169
+Units Sold|PY|#,##0|29,931
+Units Sold|Var|#,##0|35,238
+Units Sold|Var %|0.0%|117.7%
+Units Sold|Trend CY|#,##0|15,488
+Units Sold|Trend PY|#,##0|6,447
+Units Sold|Trend PY Comparable|#,##0|6,447
+Units Sold|Trend Var|#,##0|9,041
+Units Sold|Trend Var %|0.0%|140.2%
+Active Customers|CY|#,##0|9,422
+Active Customers|PY|#,##0|1,780
+Active Customers|Var|#,##0|7,642
+Active Customers|Var %|0.0%|429.3%
+Active Customers|Trend CY|#,##0|2,215
+Active Customers|Trend PY|#,##0|426
+Active Customers|Trend PY Comparable|#,##0|426
+Active Customers|Trend Var|#,##0|1,789
+Active Customers|Trend Var %|0.0%|420.0%
+
+FORMAT match 52 of 52
+Failures: 0
+OVERALL: PASS

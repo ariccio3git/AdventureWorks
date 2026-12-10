@@ -1,0 +1,37 @@
+﻿G5A trend reconciliation 2026-12-09 21:17:56 | localhost:62050 | SQL localhost
+DAX ALL            rows   9684    120.4 s
+DAX HIST           rows    942     27.2 s
+DAX PART           rows   1900     25.6 s
+DAX TERR_US        rows   1616     27.2 s
+DAX CAT_BIKES      rows   1616     28.5 s
+DAX CUST_RESELLER  rows   1056     28.7 s
+DAX CAT_MULTI      rows   1146     27.7 s
+DAX COMBO          rows   1088     28.5 s
+
+Cells compared: 194400 (non-blank DAX values: 110826)
+  ALL            match  77760  mismatch    0
+  CAT_BIKES      match  12960  mismatch    0
+  CAT_MULTI      match  12960  mismatch    0
+  COMBO          match  12960  mismatch    0
+  CUST_RESELLER  match  12960  mismatch    0
+  HIST           match  32400  mismatch    0
+  PART           match  19440  mismatch    0
+  TERR_US        match  12960  mismatch    0
+Non-blank by item: Trend CY 23994, Trend PY 30390, Trend PY Comparable 19968, Trend Var 19968, Trend Var % 16506
+Mismatches: 0
+
+Representative cells (As Of 2013-11-30, Fiscal, All Channels; Active Customers and Net Sales):
+Trend type|Month|Net Sales CY|Net Sales PY|Net Sales Var %|Active Customers CY|Active Customers PY
+Monthly CY vs PY|201307|4070976.6033|2829404.8189|0.43881023178673007|1970|378
+Monthly CY vs PY|201311|5197154.914|2525828.2235|1.0576042605139573|2215|426
+Monthly CY vs PY|201312||3290152.7061|||447
+Monthly CY vs PY|201406||3305725.1042|||2041
+Cumulative YTD|201307|4070976.6033|2829404.8189|0.43881023178673007|1970|378
+Cumulative YTD|201311|22199965.8036|13210473.5544|0.68048221073845439|9422|1780
+Cumulative YTD|201312||16500626.2605|||2166
+Cumulative YTD|201406||42352684.6641|||9890
+Trailing 12 Months|201212|3290152.7061|3063121.0286|0.074117762693746661|447|294
+Trailing 12 Months|201301|5070661.4199|4096554.8398|0.23778677893826447|810|391
+Trailing 12 Months|201311|5197154.914|2525828.2235|1.0576042605139573|2215|426
+
+OVERALL: PASS

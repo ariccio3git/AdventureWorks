@@ -4,43 +4,43 @@ table *Measures
 
 	/// Sales after discounts, excluding tax and freight (SUM of line Sales Amount). Not accounting revenue. Monetary value with no currency symbol: source currency is unconfirmed. Blank when there are no sales in the filter context. Definition: metrics.md section 2.
 	measure 'Net Sales' = SUM ( 'Fact_Sales'[Sales Amount] )
-		formatString: #,##0.00
+		formatString: #,0
 		displayFolder: Sales
 		lineageTag: 8067228e-87a4-4c69-a188-f7024737b6ff
 
 	/// Standard (not actual) product cost of the units sold: SUM of line Total Product Cost. No currency symbol: source currency is unconfirmed. Blank when there are no sales in the filter context. Definition: metrics.md section 2.
 	measure 'Standard Product Cost' = SUM ( 'Fact_Sales'[Total Product Cost] )
-		formatString: #,##0.00
+		formatString: #,0
 		displayFolder: Profitability
 		lineageTag: 3f04ad35-0a40-42db-812f-a80052e98140
 
 	/// Net Sales minus Standard Product Cost. Standard-cost based, not actual or accounting profit. Negative values are valid and preserved (for example Reseller in some periods). No currency symbol. Definition: metrics.md section 2.
 	measure 'Gross Profit' = [Net Sales] - [Standard Product Cost]
-		formatString: #,##0.00
+		formatString: #,0
 		displayFolder: Profitability
 		lineageTag: daac0fc0-e3e0-4bfa-9643-648005751561
 
 	/// Gross Profit divided by Net Sales, recalculated from totals at every level (never averaged). Standard-cost based. Blank when Net Sales is zero or blank. Definition: metrics.md section 2.
 	measure 'Gross Margin %' = DIVIDE ( [Gross Profit], [Net Sales] )
-		formatString: 0.00%
+		formatString: 0.0%
 		displayFolder: Profitability
 		lineageTag: 50e86772-9be5-4770-878c-616efadd28f3
 
 	/// Distinct sales orders (one Order Key per channel-qualified SalesOrderNumber). A distinct count: not additive across products, categories or periods. Blank when there are no orders. Definition: metrics.md section 2.
 	measure Orders = DISTINCTCOUNT ( 'Fact_Sales'[Order Key] )
-		formatString: #,##0
+		formatString: #,0
 		displayFolder: Volume
 		lineageTag: aaf8a343-961b-44f3-a43c-eaab18403c35
 
 	/// Total units on order lines (SUM of Order Quantity). Blank when there are no sales in the filter context. Definition: metrics.md section 2.
 	measure 'Units Sold' = SUM ( 'Fact_Sales'[Order Quantity] )
-		formatString: #,##0
+		formatString: #,0
 		displayFolder: Volume
 		lineageTag: 940e2ecc-cdfa-4a1c-b782-a21c253f43d4
 
 	/// Distinct purchasing entities (consumers plus resellers, type-qualified keys) with at least one recorded order line in the filter context. Counts entities with sales, not rows of Dim_Customer. Never sum across periods or categories. Definition: metrics.md section 2.
 	measure 'Active Customers' = DISTINCTCOUNT ( 'Fact_Sales'[Customer Key] )
-		formatString: #,##0
+		formatString: #,0
 		displayFolder: Customers
 		lineageTag: b8cf886e-fc40-4774-a4a4-9d30f93e1885
 
@@ -50,7 +50,7 @@ table *Measures
 			    [Active Customers],
 			    KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Consumer" )
 			)
-		formatString: #,##0
+		formatString: #,0
 		displayFolder: Customers
 		lineageTag: 42bbfb4a-e924-4085-95e8-8fd073a3ca80
 
@@ -60,7 +60,7 @@ table *Measures
 			    [Active Customers],
 			    KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Reseller" )
 			)
-		formatString: #,##0
+		formatString: #,0
 		displayFolder: Customers
 		lineageTag: 3ae940d2-b994-492b-a856-2246b287a392
 
@@ -186,21 +186,26 @@ table *Measures
 		displayFolder: Internal
 		lineageTag: 62fc3bdd-ff0c-43cc-a359-038da2509f84
 
-	/// First date of the prior-year window (approved hybrid alignment). Daily and WTD: CY start minus 364 days (same weekday). MTD, QTD, YTD, R12M: CY start one year earlier (always a month start). Rules: metrics.md section 5.
+	/// First date of the prior-year window (approved hybrid alignment). Daily and WTD: CY start minus 364 days (same weekday). MTD, QTD, YTD, R12M: CY start one year earlier (always a month start). Equals the CY start only under the internal Param_TrendContext switch (warnings for prior-year-only trend points). Rules: metrics.md section 5.
 	measure 'PY Window Start' =
 			VAR _period = [Selected Reporting Period]
 			VAR _cyStart = [CY Window Start]
 			RETURN
 			    IF (
 			        NOT ISBLANK ( _cyStart ),
-			        IF ( _period IN { "Daily", "WTD" }, _cyStart - 364, EDATE ( _cyStart, -12 ) )
+			        SWITCH (
+			            TRUE (),
+			            ISFILTERED ( 'Param_TrendContext'[Context Only] ), _cyStart,
+			            _period IN { "Daily", "WTD" }, _cyStart - 364,
+			            EDATE ( _cyStart, -12 )
+			        )
 			    )
 		formatString: yyyy-mm-dd
 		isHidden
 		displayFolder: Internal
 		lineageTag: 0d468166-a811-4594-ae13-0324c19ce910
 
-	/// Last date of the prior-year window (approved hybrid alignment). Daily and WTD: CY end minus 364 days. MTD, QTD, YTD, R12M: a month-end CY end maps to the equivalent prior-year month-end (2013-02-28 to 2012-02-29); a partial-month CY end maps to the same elapsed date one year earlier. Rules: metrics.md section 5.
+	/// Last date of the prior-year window (approved hybrid alignment). Daily and WTD: CY end minus 364 days. MTD, QTD, YTD, R12M: a month-end CY end maps to the equivalent prior-year month-end (2013-02-28 to 2012-02-29); a partial-month CY end maps to the same elapsed date one year earlier. Equals the CY end only under the internal Param_TrendContext switch (warnings for prior-year-only trend points). Rules: metrics.md section 5.
 	measure 'PY Window End' =
 			VAR _period = [Selected Reporting Period]
 			VAR _cyEnd = [CY Window End]
@@ -209,6 +214,7 @@ table *Measures
 			        NOT ISBLANK ( _cyEnd ),
 			        SWITCH (
 			            TRUE (),
+			            ISFILTERED ( 'Param_TrendContext'[Context Only] ), _cyEnd,
 			            _period IN { "Daily", "WTD" }, _cyEnd - 364,
 			            _cyEnd = EOMONTH ( _cyEnd, 0 ), EOMONTH ( _cyEnd, -12 ),
 			            EDATE ( _cyEnd, -12 )
@@ -219,9 +225,163 @@ table *Measures
 		displayFolder: Internal
 		lineageTag: 48caf780-bdff-4caf-8d98-ab8d4e391103
 
+	/// Trend type in effect: the single Param_TrendType value in context; the default (Monthly CY vs PY) when the table is not filtered; blank when a filter leaves more or fewer than one value.
+	measure 'Selected Trend Type' =
+			VAR _default =
+			    CALCULATE (
+			        MAX ( 'Param_TrendType'[Trend Type] ),
+			        REMOVEFILTERS ( 'Param_TrendType' ),
+			        'Param_TrendType'[Is Default] = TRUE ()
+			    )
+			RETURN
+			    IF (
+			        ISFILTERED ( 'Param_TrendType' ),
+			        SELECTEDVALUE ( 'Param_TrendType'[Trend Type] ),
+			        _default
+			    )
+		displayFolder: Reporting Date
+		lineageTag: 96b3dd7c-22a3-4832-9beb-9f0be6ea32a5
+
+	/// Month-end of the single Dim_Date month in filter context (the trend axis), only when that month belongs to the trend range of the effective As Of Date: the fiscal or calendar year containing it (Monthly CY vs PY, Cumulative YTD) or the 12 months ending with its month (Trailing 12 Months). Blank for totals, several months, other months or invalid parameters. Rules: metrics.md section 6.
+	measure 'Trend Axis Month End' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _type = [Selected Trend Type]
+			VAR _yearStart =
+			    CALCULATE (
+			        [CY Window Start],
+			        REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+			        'Param_ReportingPeriod'[Reporting Period] = "YTD"
+			    )
+			VAR _first = MIN ( 'Dim_Date'[Month End Date] )
+			VAR _last = MAX ( 'Dim_Date'[Month End Date] )
+			VAR _rangeStart =
+			    IF ( _type = "Trailing 12 Months", EOMONTH ( _asOf, -12 ) + 1, _yearStart )
+			VAR _rangeEnd =
+			    IF ( _type = "Trailing 12 Months", EOMONTH ( _asOf, 0 ), EOMONTH ( _yearStart, 11 ) )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _asOf ) && NOT ISBLANK ( _type ) && NOT ISBLANK ( _yearStart )
+			            && _first = _last && _last >= _rangeStart && _last <= _rangeEnd,
+			        _last
+			    )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Internal
+		lineageTag: 95102a4e-c55a-4459-9987-69beb4efdc9d
+
+	/// As Of Date of the current-year trend point: the axis month-end, capped at the effective As Of Date (partial month). Blank for months starting after the effective date, so future current-year actuals are never shown.
+	measure 'Trend CY As Of' =
+			VAR _month = [Trend Axis Month End]
+			VAR _asOf = [Effective As Of Date]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _month ) && EOMONTH ( _month, -1 ) + 1 <= _asOf,
+			        MIN ( _month, _asOf )
+			    )
+		formatString: yyyy-mm-dd
+		isHidden
+		displayFolder: Internal
+		lineageTag: e138756d-2522-4304-955a-14f4ccb852bb
+
+	/// Reporting period whose window defines one trend point: YTD for Cumulative YTD (year start through the month), otherwise MTD (the month alone). Independent of the Reporting Period selection.
+	measure 'Trend Window Period' = IF ( [Selected Trend Type] = "Cumulative YTD", "YTD", "MTD" )
+		isHidden
+		displayFolder: Internal
+		lineageTag: 74dd089d-0b91-4491-9c0a-7bae48b796fb
+
+	/// Dynamic title for the performance matrix, naming the KPI selected in Matrix KPI. 'Selected KPIs' unless exactly one KPI is selected.
+	measure 'Matrix Title' =
+			VAR _options =
+			    SUMMARIZE ( 'Param_MatrixKPI', 'Param_MatrixKPI'[Matrix KPI], 'Param_MatrixKPI'[Matrix KPI Fields] )
+			VAR _kpi =
+			    IF ( COUNTROWS ( _options ) = 1, MAXX ( _options, 'Param_MatrixKPI'[Matrix KPI] ), "Selected KPIs" )
+			RETURN
+			    _kpi & " by Reporting Period vs Prior Year"
+		displayFolder: Display
+		lineageTag: 22aa1db2-14a2-4038-9740-560a4002721b
+
+	/// Dynamic title for the historical trend: the KPI selected in Trend KPI ('Selected KPIs' unless exactly one), the trend type and the years or months shown. Only the KPI name when the date, calendar type or trend type is invalid.
+	measure 'Trend Title' =
+			VAR _options =
+			    SUMMARIZE ( 'Param_TrendKPI', 'Param_TrendKPI'[Trend KPI], 'Param_TrendKPI'[Trend KPI Fields] )
+			VAR _kpi =
+			    IF ( COUNTROWS ( _options ) = 1, MAXX ( _options, 'Param_TrendKPI'[Trend KPI] ), "Selected KPIs" )
+			VAR _asOf = [Effective As Of Date]
+			VAR _type = [Selected Trend Type]
+			VAR _calendar = [Selected Calendar Type]
+			VAR _yearStart =
+			    CALCULATE (
+			        [CY Window Start],
+			        REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+			        'Param_ReportingPeriod'[Reporting Period] = "YTD"
+			    )
+			VAR _year = YEAR ( EOMONTH ( _yearStart, 11 ) )
+			VAR _prefix = IF ( _calendar = "Fiscal", "FY", "" )
+			VAR _years = _prefix & _year & " vs " & _prefix & ( _year - 1 )
+			VAR _detail =
+			    IF (
+			        NOT ISBLANK ( _asOf ) && NOT ISBLANK ( _yearStart ),
+			        SWITCH (
+			            _type,
+			            "Monthly CY vs PY", "Monthly, " & _years,
+			            "Cumulative YTD", "Cumulative " & _calendar & " Year to Date, " & _years,
+			            "Trailing 12 Months",
+			                "Trailing 12 Months, " & FORMAT ( EOMONTH ( _asOf, -12 ) + 1, "MMM yyyy" ) & " to " & FORMAT ( _asOf, "MMM yyyy" ) & " vs Prior Year"
+			        )
+			    )
+			RETURN
+			    _kpi & IF ( NOT ISBLANK ( _detail ), ": " & _detail )
+		displayFolder: Display
+		lineageTag: e23660cf-3dec-439f-9628-efd23971da2f
+
+	/// Effective As Of Date and calendar type in effect, for the report header.
+	measure 'Reporting Context Title' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _calendar = [Selected Calendar Type]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _asOf ) && NOT ISBLANK ( _calendar ),
+			        "As of " & FORMAT ( _asOf, "MMMM d, yyyy" ) & " | " & _calendar & " calendar",
+			        "Select one As Of Date and one calendar type"
+			    )
+		displayFolder: Display
+		lineageTag: 38b75320-0687-4cdc-8910-77bc8c74814f
+
+	/// Selected reporting period with its current-year and prior-year date ranges, for visuals that follow the Reporting Period selection (KPI cards, channel, territory and category performance).
+	measure 'Period Comparison Title' =
+			VAR _period = [Selected Reporting Period]
+			VAR _calendar = [Selected Calendar Type]
+			VAR _cyStart = [CY Window Start]
+			VAR _cyEnd = [CY Window End]
+			VAR _pyStart = [PY Window Start]
+			VAR _pyEnd = [PY Window End]
+			VAR _name =
+			    SWITCH (
+			        _period,
+			        "Daily", "Day",
+			        "WTD", "Week to Date",
+			        "MTD", "Month to Date",
+			        "QTD", "Quarter to Date",
+			        "YTD", _calendar & " Year to Date",
+			        "R12M", "Rolling 12 Months"
+			    )
+			VAR _current =
+			    IF ( _cyStart <> _cyEnd, FORMAT ( _cyStart, "MMM d, yyyy" ) & " to " ) & FORMAT ( _cyEnd, "MMM d, yyyy" )
+			VAR _prior =
+			    IF ( _pyStart <> _pyEnd, FORMAT ( _pyStart, "MMM d, yyyy" ) & " to " ) & FORMAT ( _pyEnd, "MMM d, yyyy" )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _cyStart ),
+			        _name & ": " & _current & " vs " & _prior,
+			        "Comparison period not available"
+			    )
+		displayFolder: Display
+		lineageTag: af92bffb-1d31-4139-a2fc-48574271ee8e
+
 	column Placeholder
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 0c4b64fc-cfce-4e5c-aae5-17c57693840d
 		summarizeBy: none
 		sourceColumn: Placeholder

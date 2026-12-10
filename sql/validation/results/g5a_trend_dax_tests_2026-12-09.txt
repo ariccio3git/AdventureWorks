@@ -1,0 +1,25 @@
+﻿DAX file run 2026-12-09 19:54:24 | localhost:56044
+=== 15_trend_tests.dax
+--- result set 1
+  [Test] | [Check] | [Expected] | [Actual] | [Result]
+  TRD-A1 | No month in context (total): all trend items blank | 6 | 6 | PASS
+  TRD-A2 | Two months in context: all trend items blank | 6 | 6 | PASS
+  TRD-A3 | Monthly, Fiscal: axis is the 12 months of FY2014 | 12|201307|201406 | 12|201307|201406 | PASS
+  TRD-A4 | Monthly, Calendar: axis is the 12 months of 2013 | 12|201301|201312 | 12|201301|201312 | PASS
+  TRD-A5 | Trailing 12 Months: 12 completed months ending Nov 2013 | 12|201212|201311 | 12|201212|201311 | PASS
+  TRD-C1 | Measures outside the metric catalog pass through trend items | 6 | 6 | PASS
+  TRD-D1 | No trend type selected: default | Monthly CY vs PY | Monthly CY vs PY | PASS
+  TRD-D2 | Two trend types selected: all trend items blank | 6 | 6 | PASS
+  TRD-F1 | No CY after the effective date; full PY context for the 7 later months | 5|0|7 | 5|0|7 | PASS
+  TRD-M1 | Last cumulative point equals the matrix YTD CY, PY and Var | True|True|True | True|True|True | PASS
+  TRD-M2 | Last monthly point equals the matrix MTD CY and PY | True|True | True|True | PASS
+  TRD-N1 | Cumulative Active Customers = distinct count over Jul-Nov, below the sum of the months | True|True | True|True | PASS
+  TRD-N2 | Cumulative Gross Margin % = cumulative profit / cumulative sales; no relative variance | True|True | True|True | PASS
+  TRD-P1 | Reporting Period selection (all six) changes no trend value or warning, any trend type | 0 | 0 | PASS
+  TRD-S1 | Two As Of Dates selected: trend items blank | 6 | 6 | PASS
+  TRD-W1 | metrics.md 8: Fiscal cumulative, As Of 2012-12-31: all 12 points warn of displaced postings | 12 | 12 | PASS
+  TRD-W2 | metrics.md 8: Calendar cumulative 2012: PY Feb, Apr, Jun, Jul 2011 warn | 201202,201204,201206,201207 | 201202,201204,201206,201207 | PASS
+  TRD-W3 | metrics.md 8: Calendar monthly 2012: PY Feb-Aug 2011 warn | 201202,201203,201204,201205,201206,201207,201208 | 201202,201203,201204,201205,201206,201207,201208 | PASS
+  TRD-W4 | The context-only switch does not leak: default PY window end | 2012-11-30 | 2012-11-30 | PASS
+  (44476 ms)
+SELF-CHECKS: PASS 19  FAIL 0

@@ -1,0 +1,133 @@
+// 17_presentation_tests.dax   (G5C: dynamic titles and formatting metadata)
+// Read-only, self-checking. Cell values and displayed text per KPI/item: run_g5c_format_checks.ps1.
+// Run with dax/validation/run_dax_files.ps1 -Files 17_presentation_tests.dax
+// Expected strings assume the approved cutoff (2013-11-30), Fiscal calendar and YTD defaults.
+DEFINE
+    VAR _kpis =
+        DATATABLE ( "@o", INTEGER, "@k", STRING,
+            { { 0, "Net Sales" }, { 1, "Gross Profit" }, { 2, "Gross Margin %" }, { 3, "Orders" }, { 4, "Units Sold" }, { 5, "Active Customers" } } )
+    VAR _orders =
+        SELECTCOLUMNS ( ALL ( 'Param_MatrixKPI' ), "@o", 'Param_MatrixKPI'[Matrix KPI Order] )
+    VAR _minOrder = MINX ( _orders, [@o] )
+    // Number of the six selections whose title is exactly as expected
+    VAR _matrixOk =
+        COUNTROWS (
+            FILTER (
+                _kpis,
+                VAR o = [@o] + _minOrder
+                VAR k = [@k]
+                RETURN
+                    EXACT ( CALCULATE ( [Matrix Title], 'Param_MatrixKPI'[Matrix KPI Order] = o ), k & " by Reporting Period vs Prior Year" )
+            )
+        ) + 0
+    VAR _trendCases =
+        DATATABLE ( "@type", STRING, "@cal", STRING, "@detail", STRING,
+            {
+                { "Monthly CY vs PY", "Fiscal", "Monthly, FY2014 vs FY2013" },
+                { "Cumulative YTD", "Fiscal", "Cumulative Fiscal Year to Date, FY2014 vs FY2013" },
+                { "Trailing 12 Months", "Fiscal", "Trailing 12 Months, Dec 2012 to Nov 2013 vs Prior Year" },
+                { "Monthly CY vs PY", "Calendar", "Monthly, 2013 vs 2012" },
+                { "Cumulative YTD", "Calendar", "Cumulative Calendar Year to Date, 2013 vs 2012" },
+                { "Trailing 12 Months", "Calendar", "Trailing 12 Months, Dec 2012 to Nov 2013 vs Prior Year" }
+            } )
+    VAR _trendOk =
+        COUNTROWS (
+            FILTER (
+                CROSSJOIN ( _kpis, _trendCases ),
+                VAR o = [@o] + _minOrder
+                VAR k = [@k]
+                VAR t = [@type]
+                VAR c = [@cal]
+                VAR d = [@detail]
+                RETURN
+                    EXACT (
+                        CALCULATE ( [Trend Title], 'Param_TrendKPI'[Trend KPI Order] = o, 'Param_TrendType'[Trend Type] = t, 'Param_CalendarType'[Calendar Type] = c ),
+                        k & ": " & d
+                    )
+            )
+        ) + 0
+    // Each title ignores the other selector
+    VAR _crossDiffs =
+        COUNTROWS (
+            FILTER (
+                CROSSJOIN ( _orders, SELECTCOLUMNS ( _orders, "@p", [@o] ) ),
+                VAR a = [@o]
+                VAR b = [@p]
+                RETURN
+                    CALCULATE ( [Matrix Title], 'Param_MatrixKPI'[Matrix KPI Order] = a, 'Param_TrendKPI'[Trend KPI Order] = b )
+                        <> CALCULATE ( [Matrix Title], 'Param_MatrixKPI'[Matrix KPI Order] = a )
+                        || CALCULATE ( [Trend Title], 'Param_TrendKPI'[Trend KPI Order] = a, 'Param_MatrixKPI'[Matrix KPI Order] = b )
+                        <> CALCULATE ( [Trend Title], 'Param_TrendKPI'[Trend KPI Order] = a )
+            )
+        ) + 0
+    // Text titles pass through every calculation item unchanged
+    VAR _items = ALL ( 'Calc_Comparison'[Comparison] )
+    VAR _m = [Matrix Title]
+    VAR _t = [Trend Title]
+    VAR _r = [Reporting Context Title]
+    VAR _p = [Period Comparison Title]
+    VAR _passThroughDiffs =
+        COUNTROWS (
+            FILTER (
+                _items,
+                VAR i = 'Calc_Comparison'[Comparison]
+                RETURN
+                    CALCULATE ( [Matrix Title], 'Calc_Comparison'[Comparison] = i ) <> _m
+                        || CALCULATE ( [Trend Title], 'Calc_Comparison'[Comparison] = i ) <> _t
+                        || CALCULATE ( [Reporting Context Title], 'Calc_Comparison'[Comparison] = i ) <> _r
+                        || CALCULATE ( [Period Comparison Title], 'Calc_Comparison'[Comparison] = i ) <> _p
+            )
+        ) + 0
+    VAR _measures = INFO.VIEW.MEASURES ()
+    VAR _approved = FILTER ( 'Config_MetricCatalog', 'Config_MetricCatalog'[Approval Status] = "Approved" )
+    VAR _formatMatches =
+        COUNTROWS (
+            FILTER (
+                _approved,
+                VAR n = 'Config_MetricCatalog'[Measure Name]
+                VAR f = 'Config_MetricCatalog'[Format String]
+                RETURN
+                    EXACT ( MAXX ( FILTER ( _measures, [Name] = n ), [FormatStringDefinition] ), """" & f & """" )
+            )
+        ) + 0
+    VAR _nonStandard =
+        COUNTROWS (
+            FILTER (
+                _approved,
+                'Config_MetricCatalog'[Format String]
+                    <> IF ( 'Config_MetricCatalog'[Variance Unit] = "PercentagePoints", "0.0%", "#,0" )
+            )
+        ) + 0
+    VAR _twoDates = TREATAS ( { DATE ( 2013, 11, 30 ), DATE ( 2013, 10, 31 ) }, 'Param_AsOfDate'[As Of Date] )
+    VAR _tests =
+        UNION (
+            ROW ( "Test", "TTL-M1", "Check", "Matrix title correct for each of the six selections", "Expected", "6", "Actual", FORMAT ( _matrixOk, "0" ) ),
+            ROW ( "Test", "TTL-M2", "Check", "Matrix title with no single selection", "Expected", "Selected KPIs by Reporting Period vs Prior Year", "Actual", [Matrix Title] ),
+            ROW ( "Test", "TTL-T1", "Check", "Trend title: 6 KPIs x 3 trend types x 2 calendars", "Expected", "36", "Actual", FORMAT ( _trendOk, "0" ) ),
+            ROW ( "Test", "TTL-T2", "Check", "Trend title with two As Of Dates shows the KPI only", "Expected", "Net Sales", "Actual",
+                CALCULATE ( [Trend Title], 'Param_TrendKPI'[Trend KPI Order] = _minOrder, _twoDates ) ),
+            ROW ( "Test", "TTL-I1", "Check", "Each title ignores the other selector (differences over 36 pairs)", "Expected", "0", "Actual", FORMAT ( _crossDiffs, "0" ) ),
+            ROW ( "Test", "TTL-C1", "Check", "Reporting context, default", "Expected", "As of November 30, 2013 | Fiscal calendar", "Actual", [Reporting Context Title] ),
+            ROW ( "Test", "TTL-C2", "Check", "Reporting context, earlier date and Calendar", "Expected", "As of June 30, 2013 | Calendar calendar", "Actual",
+                CALCULATE ( [Reporting Context Title], 'Param_AsOfDate'[As Of Date] = DATE ( 2013, 6, 30 ), 'Param_CalendarType'[Calendar Type] = "Calendar" ) ),
+            ROW ( "Test", "TTL-C3", "Check", "Reporting context, two As Of Dates", "Expected", "Select one As Of Date and one calendar type", "Actual",
+                CALCULATE ( [Reporting Context Title], _twoDates ) ),
+            ROW ( "Test", "TTL-P1", "Check", "Period comparison, default (Fiscal YTD)", "Expected", "Fiscal Year to Date: Jul 1, 2013 to Nov 30, 2013 vs Jul 1, 2012 to Nov 30, 2012", "Actual", [Period Comparison Title] ),
+            ROW ( "Test", "TTL-P2", "Check", "Period comparison, Daily: single dates, same weekday 364 days earlier", "Expected", "Day: Nov 30, 2013 vs Dec 1, 2012", "Actual",
+                CALCULATE ( [Period Comparison Title], 'Param_ReportingPeriod'[Reporting Period] = "Daily" ) ),
+            ROW ( "Test", "TTL-P3", "Check", "Period comparison, MTD", "Expected", "Month to Date: Nov 1, 2013 to Nov 30, 2013 vs Nov 1, 2012 to Nov 30, 2012", "Actual",
+                CALCULATE ( [Period Comparison Title], 'Param_ReportingPeriod'[Reporting Period] = "MTD" ) ),
+            ROW ( "Test", "TTL-P4", "Check", "Period comparison, QTD", "Expected", "Quarter to Date: Oct 1, 2013 to Nov 30, 2013 vs Oct 1, 2012 to Nov 30, 2012", "Actual",
+                CALCULATE ( [Period Comparison Title], 'Param_ReportingPeriod'[Reporting Period] = "QTD" ) ),
+            ROW ( "Test", "TTL-P5", "Check", "Period comparison, R12M", "Expected", "Rolling 12 Months: Dec 1, 2012 to Nov 30, 2013 vs Dec 1, 2011 to Nov 30, 2012", "Actual",
+                CALCULATE ( [Period Comparison Title], 'Param_ReportingPeriod'[Reporting Period] = "R12M" ) ),
+            ROW ( "Test", "TTL-P6", "Check", "Period comparison, two As Of Dates", "Expected", "Comparison period not available", "Actual",
+                CALCULATE ( [Period Comparison Title], _twoDates ) ),
+            ROW ( "Test", "TTL-X1", "Check", "Titles unchanged under every calculation item (items with a difference)", "Expected", "0", "Actual", FORMAT ( _passThroughDiffs, "0" ) ),
+            ROW ( "Test", "FMT-M1", "Check", "Approved measures whose format equals the catalog format (matching|approved)", "Expected", "9|9", "Actual",
+                _formatMatches & "|" & COUNTROWS ( _approved ) ),
+            ROW ( "Test", "FMT-M2", "Check", "Catalog formats outside the approved standard", "Expected", "0", "Actual", FORMAT ( _nonStandard, "0" ) )
+        )
+EVALUATE
+ADDCOLUMNS ( _tests, "Result", IF ( EXACT ( [Expected], [Actual] ), "PASS", "FAIL" ) )
+ORDER BY [Test]

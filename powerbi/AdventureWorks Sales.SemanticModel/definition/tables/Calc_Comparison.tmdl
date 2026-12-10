@@ -1,3 +1,4 @@
+/// Calculation group for current-year versus prior-year comparison and historical trends. Put Comparison on a visual or filter with an approved metric. Rules: metrics.md sections 5 to 8.
 table Calc_Comparison
 	lineageTag: 225ab756-a802-4efa-aa7b-75dec541aeb6
 
@@ -89,7 +90,27 @@ table Calc_Comparison
 				        SELECTEDMEASURE ()
 				    )
 
-			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
+			formatStringDefinition =
+					VAR _measureName = SELECTEDMEASURENAME ()
+					VAR _metric =
+					    CALCULATETABLE (
+					        'Config_MetricCatalog',
+					        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+					        'Config_MetricCatalog'[Measure Name] = _measureName,
+					        'Config_MetricCatalog'[Approval Status] = "Approved"
+					    )
+					VAR _format = MAXX ( _metric, 'Config_MetricCatalog'[Format String] )
+					RETURN
+					    SWITCH (
+					        TRUE (),
+					        ISEMPTY ( _metric ), SELECTEDMEASUREFORMATSTRING (),
+					        // Percentage points: a format string cannot scale by 100 without showing %, so it carries the text
+					        MAXX ( _metric, 'Config_MetricCatalog'[Variance Unit] ) = "PercentagePoints",
+					            VAR _points = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "Var" ) * 100
+					            VAR _literal = """" & FORMAT ( _points, "+#,0.0;-#,0.0;0.0" ) & " pp"""
+					            RETURN _literal & ";" & _literal & ";" & _literal,
+					        "+" & _format & ";-" & _format & ";" & _format
+					    )
 
 		/// Relative variance (CY minus PY) divided by PY, only when CY and PY are not blank and PY is greater than zero; blank otherwise (zero or negative PY is not meaningful). Blank for metrics whose Supports Relative Variance is False (Gross Margin %). Always shown when mathematically valid: comparability conditions appear in Comparison Message.
 		calculationItem 'Var %' =
@@ -129,9 +150,9 @@ table Calc_Comparison
 					        'Config_MetricCatalog'[Approval Status] = "Approved"
 					    )
 					RETURN
-					    IF ( SELECTEDMEASURENAME () IN _eligibleMeasures, "0.0%", SELECTEDMEASUREFORMATSTRING () )
+					    IF ( SELECTEDMEASURENAME () IN _eligibleMeasures, "+0.0%;-0.0%;0.0%", SELECTEDMEASUREFORMATSTRING () )
 
-		/// Text for display only: the Var value (percentage points suffixed pp), or N/A when Var is blank because CY or PY has no qualifying transactions. Never replaces the numeric Var. Blank when the window is undefined. Rules: metrics.md section 7.
+		/// Text for display only: the signed Var (whole numbers; percentage points with one decimal and pp), or N/A when Var is blank because CY or PY has no qualifying transactions. Never replaces the numeric Var. Blank when the window is undefined. Rules: metrics.md section 7.
 		calculationItem 'Var Display' =
 				VAR _measureName = SELECTEDMEASURENAME ()
 				VAR _metric =
@@ -147,14 +168,14 @@ table Calc_Comparison
 				        SELECTEDMEASURE (),
 				        IF (
 				            NOT ISBLANK ( [CY Window Start] ),
-				            VAR _format = SELECTEDMEASUREFORMATSTRING ()
+				            VAR _format = MAXX ( _metric, 'Config_MetricCatalog'[Format String] )
 				            VAR _var = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "Var" )
 				            RETURN
 				                SWITCH (
 				                    TRUE (),
 				                    ISBLANK ( _var ), "N/A",
-				                    MAXX ( _metric, 'Config_MetricCatalog'[Variance Unit] ) = "PercentagePoints", FORMAT ( _var * 100, "#,##0.00" ) & " pp",
-				                    FORMAT ( _var, _format )
+				                    MAXX ( _metric, 'Config_MetricCatalog'[Variance Unit] ) = "PercentagePoints", FORMAT ( _var * 100, "+#,0.0;-#,0.0;0.0" ) & " pp",
+				                    FORMAT ( _var, "+" & _format & ";-" & _format & ";" & _format )
 				                )
 				        )
 				    )
@@ -183,7 +204,7 @@ table Calc_Comparison
 				                    TRUE (),
 				                    ISBLANK ( _cy ) || ISBLANK ( _py ), "N/A",
 				                    _py <= 0, "N/M",
-				                    FORMAT ( DIVIDE ( _cy - _py, _py ), "0.0%" )
+				                    FORMAT ( DIVIDE ( _cy - _py, _py ), "+0.0%;-0.0%;0.0%" )
 				                )
 				        )
 				    )
@@ -375,6 +396,352 @@ table Calc_Comparison
 				                    [@Order], ASC
 				                )
 				            )
+				    )
+
+		/// Trend value for the axis month (Dim_Date month) of the selected trend type: the month's own value (Monthly CY vs PY, Trailing 12 Months) or year start through the month (Cumulative YTD), recalculated over that range. Evaluated as the CY item with the As Of Date set to the point; ignores Reporting Period. Blank for months after the effective As Of Date. Rules: metrics.md section 6.
+		calculationItem 'Trend CY' =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _pointAsOf = [Trend CY As Of]
+				        VAR _pointPeriod = [Trend Window Period]
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _pointAsOf ),
+				                CALCULATE (
+				                    SELECTEDMEASURE (),
+				                    'Calc_Comparison'[Comparison] = "CY",
+				                    REMOVEFILTERS ( 'Param_AsOfDate' ),
+				                    'Param_AsOfDate'[As Of Date] = _pointAsOf,
+				                    REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+				                    'Param_ReportingPeriod'[Reporting Period] = _pointPeriod
+				                )
+				            ),
+				        SELECTEDMEASURE ()
+				    )
+
+			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
+
+		/// Prior-year series shown on the trend. Monthly CY vs PY and Cumulative YTD: full prior-year context (the whole prior-year month, or prior year start through that month-end), including months after the effective date. Trailing 12 Months: the equivalent month a year earlier. Not necessarily the variance base: see Trend PY Comparable. Rules: metrics.md section 6.
+		calculationItem 'Trend PY' =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _month = [Trend Axis Month End]
+				        VAR _pointPeriod = [Trend Window Period]
+				        VAR _priorMonthEnd = EOMONTH ( _month, -12 )
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _month ),
+				                IF (
+				                    [Selected Trend Type] = "Trailing 12 Months",
+				                    CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "Trend PY Comparable" ),
+				                    CALCULATE (
+				                        SELECTEDMEASURE (),
+				                        'Calc_Comparison'[Comparison] = "CY",
+				                        REMOVEFILTERS ( 'Param_AsOfDate' ),
+				                        'Param_AsOfDate'[As Of Date] = _priorMonthEnd,
+				                        REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+				                        'Param_ReportingPeriod'[Reporting Period] = _pointPeriod
+				                    )
+				                )
+				            ),
+				        SELECTEDMEASURE ()
+				    )
+
+			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
+
+		/// Prior-year value over the period equivalent to Trend CY (the PY item at the trend point): the variance base, for tooltips. Equals Trend PY for completed months. Blank for months after the effective date. Rules: metrics.md sections 5 and 6.
+		calculationItem 'Trend PY Comparable' =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _pointAsOf = [Trend CY As Of]
+				        VAR _pointPeriod = [Trend Window Period]
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _pointAsOf ),
+				                CALCULATE (
+				                    SELECTEDMEASURE (),
+				                    'Calc_Comparison'[Comparison] = "PY",
+				                    REMOVEFILTERS ( 'Param_AsOfDate' ),
+				                    'Param_AsOfDate'[As Of Date] = _pointAsOf,
+				                    REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+				                    'Param_ReportingPeriod'[Reporting Period] = _pointPeriod
+				                )
+				            ),
+				        SELECTEDMEASURE ()
+				    )
+
+			formatStringDefinition = SELECTEDMEASUREFORMATSTRING ()
+
+		/// Trend CY minus Trend PY Comparable (the Var item at the trend point; percentage points for Gross Margin %). Blank when either is blank. Never suppressed by warnings. Rules: metrics.md section 7.
+		calculationItem 'Trend Var' =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _pointAsOf = [Trend CY As Of]
+				        VAR _pointPeriod = [Trend Window Period]
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _pointAsOf ),
+				                CALCULATE (
+				                    SELECTEDMEASURE (),
+				                    'Calc_Comparison'[Comparison] = "Var",
+				                    REMOVEFILTERS ( 'Param_AsOfDate' ),
+				                    'Param_AsOfDate'[As Of Date] = _pointAsOf,
+				                    REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+				                    'Param_ReportingPeriod'[Reporting Period] = _pointPeriod
+				                )
+				            ),
+				        SELECTEDMEASURE ()
+				    )
+
+			formatStringDefinition =
+					VAR _measureName = SELECTEDMEASURENAME ()
+					VAR _metric =
+					    CALCULATETABLE (
+					        'Config_MetricCatalog',
+					        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+					        'Config_MetricCatalog'[Measure Name] = _measureName,
+					        'Config_MetricCatalog'[Approval Status] = "Approved"
+					    )
+					VAR _format = MAXX ( _metric, 'Config_MetricCatalog'[Format String] )
+					RETURN
+					    SWITCH (
+					        TRUE (),
+					        ISEMPTY ( _metric ), SELECTEDMEASUREFORMATSTRING (),
+					        MAXX ( _metric, 'Config_MetricCatalog'[Variance Unit] ) = "PercentagePoints",
+					            VAR _points = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "Trend Var" ) * 100
+					            VAR _literal = """" & FORMAT ( _points, "+#,0.0;-#,0.0;0.0" ) & " pp"""
+					            RETURN _literal & ";" & _literal & ";" & _literal,
+					        "+" & _format & ";-" & _format & ";" & _format
+					    )
+
+		/// Relative variance of Trend CY against Trend PY Comparable (the Var % item at the trend point): only when PY is greater than zero; blank for Gross Margin %. Never suppressed by warnings. Rules: metrics.md section 7.
+		calculationItem 'Trend Var %' =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _pointAsOf = [Trend CY As Of]
+				        VAR _pointPeriod = [Trend Window Period]
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _pointAsOf ),
+				                CALCULATE (
+				                    SELECTEDMEASURE (),
+				                    'Calc_Comparison'[Comparison] = "Var %",
+				                    REMOVEFILTERS ( 'Param_AsOfDate' ),
+				                    'Param_AsOfDate'[As Of Date] = _pointAsOf,
+				                    REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+				                    'Param_ReportingPeriod'[Reporting Period] = _pointPeriod
+				                )
+				            ),
+				        SELECTEDMEASURE ()
+				    )
+
+			formatStringDefinition =
+					VAR _eligibleMeasures =
+					    CALCULATETABLE (
+					        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+					        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+					        'Config_MetricCatalog'[Approval Status] = "Approved"
+					    )
+					RETURN
+					    IF ( SELECTEDMEASURENAME () IN _eligibleMeasures, "+0.0%;-0.0%;0.0%", SELECTEDMEASUREFORMATSTRING () )
+
+		/// Comparability warnings for the trend point, using the Comparison Message rules on the point's CY and comparable PY windows. For months after the effective date (prior-year context only), only the displayed prior-year window is tested. Never changes a value. Rules: metrics.md section 8.
+		calculationItem 'Trend Comparison Message' =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _month = [Trend Axis Month End]
+				        VAR _pointAsOf = [Trend CY As Of]
+				        VAR _pointPeriod = [Trend Window Period]
+				        VAR _priorMonthEnd = EOMONTH ( _month, -12 )
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _month ),
+				                IF (
+				                    NOT ISBLANK ( _pointAsOf ),
+				                    CALCULATE (
+				                        SELECTEDMEASURE (),
+				                        'Calc_Comparison'[Comparison] = "Comparison Message",
+				                        REMOVEFILTERS ( 'Param_AsOfDate' ),
+				                        'Param_AsOfDate'[As Of Date] = _pointAsOf,
+				                        REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+				                        'Param_ReportingPeriod'[Reporting Period] = _pointPeriod
+				                    ),
+				                    CALCULATE (
+				                        SELECTEDMEASURE (),
+				                        'Calc_Comparison'[Comparison] = "Comparison Message",
+				                        REMOVEFILTERS ( 'Param_AsOfDate' ),
+				                        'Param_AsOfDate'[As Of Date] = _priorMonthEnd,
+				                        REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+				                        'Param_ReportingPeriod'[Reporting Period] = _pointPeriod,
+				                        'Param_TrendContext'[Context Only] = TRUE ()
+				                    )
+				                )
+				            ),
+				        SELECTEDMEASURE ()
+				    )
+
+		/// Text for display only: Var Display at the trend point (signed variance, pp for Gross Margin %, or N/A). Blank for months after the effective As Of Date. Rules: metrics.md section 7.
+		calculationItem 'Trend Var Display' =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _pointAsOf = [Trend CY As Of]
+				        VAR _pointPeriod = [Trend Window Period]
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _pointAsOf ),
+				                CALCULATE (
+				                    SELECTEDMEASURE (),
+				                    'Calc_Comparison'[Comparison] = "Var Display",
+				                    REMOVEFILTERS ( 'Param_AsOfDate' ),
+				                    'Param_AsOfDate'[As Of Date] = _pointAsOf,
+				                    REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+				                    'Param_ReportingPeriod'[Reporting Period] = _pointPeriod
+				                )
+				            ),
+				        SELECTEDMEASURE ()
+				    )
+
+		/// Text for display only: Var % Display at the trend point (signed percentage, N/A or N/M; blank for Gross Margin %). Blank for months after the effective As Of Date. Rules: metrics.md section 7.
+		calculationItem 'Trend Var % Display' =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _pointAsOf = [Trend CY As Of]
+				        VAR _pointPeriod = [Trend Window Period]
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _pointAsOf ),
+				                CALCULATE (
+				                    SELECTEDMEASURE (),
+				                    'Calc_Comparison'[Comparison] = "Var % Display",
+				                    REMOVEFILTERS ( 'Param_AsOfDate' ),
+				                    'Param_AsOfDate'[As Of Date] = _pointAsOf,
+				                    REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+				                    'Param_ReportingPeriod'[Reporting Period] = _pointPeriod
+				                )
+				            ),
+				        SELECTEDMEASURE ()
+				    )
+
+		/// Variance Direction at the trend point: 1 favorable, -1 unfavorable, 0 neutral; blank when there is no variance. For conditional formatting. Rules: metrics.md section 7.
+		calculationItem 'Trend Variance Direction' =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _pointAsOf = [Trend CY As Of]
+				        VAR _pointPeriod = [Trend Window Period]
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _pointAsOf ),
+				                CALCULATE (
+				                    SELECTEDMEASURE (),
+				                    'Calc_Comparison'[Comparison] = "Variance Direction",
+				                    REMOVEFILTERS ( 'Param_AsOfDate' ),
+				                    'Param_AsOfDate'[As Of Date] = _pointAsOf,
+				                    REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+				                    'Param_ReportingPeriod'[Reporting Period] = _pointPeriod
+				                )
+				            ),
+				        SELECTEDMEASURE ()
+				    )
+
+			formatStringDefinition =
+					VAR _eligibleMeasures =
+					    CALCULATETABLE (
+					        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+					        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+					        'Config_MetricCatalog'[Approval Status] = "Approved"
+					    )
+					RETURN
+					    IF ( SELECTEDMEASURENAME () IN _eligibleMeasures, "0", SELECTEDMEASUREFORMATSTRING () )
+
+		/// Comparison Status at the trend point: Not available, Not meaningful or Comparable. Blank for months after the effective As Of Date. Warnings are separate (Trend Comparison Message). Rules: metrics.md section 7.
+		calculationItem 'Trend Comparison Status' =
+				VAR _eligibleMeasures =
+				    CALCULATETABLE (
+				        VALUES ( 'Config_MetricCatalog'[Measure Name] ),
+				        REMOVEFILTERS ( 'Config_MetricCatalog' ),
+				        'Config_MetricCatalog'[Approval Status] = "Approved"
+				    )
+				RETURN
+				    IF (
+				        SELECTEDMEASURENAME () IN _eligibleMeasures,
+				        VAR _pointAsOf = [Trend CY As Of]
+				        VAR _pointPeriod = [Trend Window Period]
+				        RETURN
+				            IF (
+				                NOT ISBLANK ( _pointAsOf ),
+				                CALCULATE (
+				                    SELECTEDMEASURE (),
+				                    'Calc_Comparison'[Comparison] = "Comparison Status",
+				                    REMOVEFILTERS ( 'Param_AsOfDate' ),
+				                    'Param_AsOfDate'[As Of Date] = _pointAsOf,
+				                    REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+				                    'Param_ReportingPeriod'[Reporting Period] = _pointPeriod
+				                )
+				            ),
+				        SELECTEDMEASURE ()
 				    )
 
 	/// Comparison to apply to approved metrics: CY, PY, Var (CY minus PY; percentage points for Gross Margin %), Var % (relative to positive PY). Rules: metrics.md section 7.

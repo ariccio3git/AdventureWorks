@@ -7,6 +7,7 @@ table Config_CoverageBoundary
 	column 'Sales Channel'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: bb8b42fb-a4e7-4512-84fd-7144a43e4a29
 		summarizeBy: none
 		sourceColumn: SalesChannel
@@ -16,6 +17,7 @@ table Config_CoverageBoundary
 		dataType: dateTime
 		isHidden
 		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
 		lineageTag: 748335f6-0d7d-43f3-9dfc-e87378ffea4e
 		summarizeBy: none
 		sourceColumn: CoverageStartDate
@@ -25,6 +27,7 @@ table Config_CoverageBoundary
 		dataType: dateTime
 		isHidden
 		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
 		lineageTag: 5c081155-d0ee-4756-9aed-d700d0869e66
 		summarizeBy: none
 		sourceColumn: CoverageEndDate
@@ -33,6 +36,7 @@ table Config_CoverageBoundary
 	column 'Validation Status'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: d65bc0bd-3595-4d06-9025-74287baa4268
 		summarizeBy: none
 		sourceColumn: ValidationStatus
@@ -41,6 +45,7 @@ table Config_CoverageBoundary
 	column 'Is Active'
 		dataType: boolean
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 2bc5e80c-fded-479a-a141-97401a566b70
 		summarizeBy: none
 		sourceColumn: IsActive

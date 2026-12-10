@@ -1,0 +1,8 @@
+﻿G5A trend warning checks 2026-12-09 19:53:42 | localhost:56044 | 121 s
+Oracle cells: 22032 | returned by model: 20076 | cells with an expected warning missing: 0
+WARN  match 20076  mismatch 0
+SAFE  match 20076  mismatch 0
+Warnings fired (cells): COMP 2316, CONC 14688, COVI 2976, COVR 2976, DP 3792
+Prior-year-context points (after As Of) carrying a warning: 4884
+Points showing a numeric variance together with a warning: 8922
+OVERALL: PASS

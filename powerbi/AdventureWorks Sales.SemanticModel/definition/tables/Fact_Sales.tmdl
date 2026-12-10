@@ -7,6 +7,7 @@ table Fact_Sales
 		dataType: int64
 		isHidden
 		formatString: 0
+		isAvailableInMdx: false
 		lineageTag: aec214b1-ac08-4f90-baa8-a13ead6e0f5f
 		summarizeBy: none
 		sourceColumn: Sales Channel Key
@@ -16,6 +17,7 @@ table Fact_Sales
 		dataType: dateTime
 		isHidden
 		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
 		lineageTag: 9237845e-3e49-4031-ab48-78329ce515cd
 		summarizeBy: none
 		sourceColumn: Order Date
@@ -25,6 +27,7 @@ table Fact_Sales
 		dataType: int64
 		isHidden
 		formatString: 0
+		isAvailableInMdx: false
 		lineageTag: 5a1e6d2b-fa92-42f7-b35f-5ba953ef901e
 		summarizeBy: none
 		sourceColumn: Product Key
@@ -34,6 +37,7 @@ table Fact_Sales
 		dataType: int64
 		isHidden
 		formatString: 0
+		isAvailableInMdx: false
 		lineageTag: c1f034b5-b323-4824-b4c5-8e211d09ee94
 		summarizeBy: none
 		sourceColumn: Sales Territory Key
@@ -43,6 +47,7 @@ table Fact_Sales
 		dataType: int64
 		isHidden
 		formatString: 0
+		isAvailableInMdx: false
 		lineageTag: 5e8c148b-0dd9-41bf-aaf6-52b7c29dd42b
 		summarizeBy: none
 		sourceColumn: Customer Key
@@ -52,6 +57,7 @@ table Fact_Sales
 		dataType: int64
 		isHidden
 		formatString: 0
+		isAvailableInMdx: false
 		lineageTag: 51fc8836-498d-48df-a218-ab3375c98554
 		summarizeBy: none
 		sourceColumn: Order Key
@@ -61,6 +67,7 @@ table Fact_Sales
 		dataType: int64
 		isHidden
 		formatString: #,##0
+		isAvailableInMdx: false
 		lineageTag: a1bb2f8d-9bb1-441a-949c-b112228bca59
 		summarizeBy: none
 		sourceColumn: Order Quantity
@@ -70,6 +77,7 @@ table Fact_Sales
 		dataType: decimal
 		isHidden
 		formatString: #,##0.00
+		isAvailableInMdx: false
 		lineageTag: 3b727f1f-e04b-4966-a963-bfce24e6e2a2
 		summarizeBy: none
 		sourceColumn: Sales Amount
@@ -79,6 +87,7 @@ table Fact_Sales
 		dataType: decimal
 		isHidden
 		formatString: #,##0.00
+		isAvailableInMdx: false
 		lineageTag: 91cc4725-c250-42d1-a7e3-a2c63f6a3298
 		summarizeBy: none
 		sourceColumn: Total Product Cost

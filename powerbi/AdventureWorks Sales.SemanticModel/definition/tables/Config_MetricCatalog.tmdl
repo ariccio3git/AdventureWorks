@@ -7,6 +7,7 @@ table Config_MetricCatalog
 	column 'Metric Code'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 8cc49d22-071e-43f6-bfb1-03f8fbf4e6e8
 		summarizeBy: none
 		sourceColumn: MetricCode
@@ -15,6 +16,7 @@ table Config_MetricCatalog
 	column 'Measure Name'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 64d6e0ec-c5ce-4cd9-98b5-853c12212cb7
 		summarizeBy: none
 		sourceColumn: MeasureName
@@ -23,6 +25,7 @@ table Config_MetricCatalog
 	column 'Metric Role'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 1d83403c-392d-45ce-9bbc-1efd0f3132e2
 		summarizeBy: none
 		sourceColumn: MetricRole
@@ -31,6 +34,7 @@ table Config_MetricCatalog
 	column 'Variance Unit'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 70e7a15c-0e5a-46e9-ac9e-9427adeb4756
 		summarizeBy: none
 		sourceColumn: VarianceUnit
@@ -39,6 +43,7 @@ table Config_MetricCatalog
 	column 'Supports Relative Variance'
 		dataType: boolean
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 4fd1c2fc-f4d3-4e52-a6bd-b963fc204a6a
 		summarizeBy: none
 		sourceColumn: SupportsRelativeVariance
@@ -47,6 +52,7 @@ table Config_MetricCatalog
 	column 'Sort Order'
 		dataType: int64
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 11afeff9-fde7-49c3-881b-8a6853d8d5b5
 		summarizeBy: none
 		sourceColumn: SortOrder
@@ -55,6 +61,7 @@ table Config_MetricCatalog
 	column 'Approval Status'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 9b7c2c35-97a7-4918-b149-f9ede1ebf295
 		summarizeBy: none
 		sourceColumn: ApprovalStatus
@@ -63,6 +70,7 @@ table Config_MetricCatalog
 	column 'Favorable Direction'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 16697d90-626b-4b40-ac62-b8410dc3d462
 		summarizeBy: none
 		sourceColumn: FavorableDirection
@@ -71,6 +79,7 @@ table Config_MetricCatalog
 	column 'Is Displaced Posting Affected'
 		dataType: boolean
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: d6c4e965-f46e-4c29-9b6b-95de82520523
 		summarizeBy: none
 		sourceColumn: IsDisplacedPostingAffected
@@ -79,6 +88,7 @@ table Config_MetricCatalog
 	column 'Is Composition Sensitive'
 		dataType: boolean
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: a8c71be0-bfd5-4b94-b05d-01b4826a6b25
 		summarizeBy: none
 		sourceColumn: IsCompositionSensitive
@@ -87,9 +97,19 @@ table Config_MetricCatalog
 	column 'Metric Channel Scope'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: fb44317b-7ac5-4109-96b3-bbfd53ba922e
 		summarizeBy: none
 		sourceColumn: MetricChannelScope
+
+	/// Display format of the metric's value (config.MetricCatalog.FormatString). Base measure formats must equal it; Calc_Comparison derives the signed variance format from it.
+	column 'Format String'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		lineageTag: 11c02c40-8213-415e-b1c0-daab9a34977b
+		summarizeBy: none
+		sourceColumn: FormatString
 
 	partition Config_MetricCatalog = m
 		mode: import
@@ -97,8 +117,8 @@ table Config_MetricCatalog
 				let
 				    Source = Sql.Database(Server, Database),
 				    Navigation = Source{[Schema = "config", Item = "MetricCatalog"]}[Data],
-				    Selected = Table.SelectColumns(Navigation, {"MetricCode", "MeasureName", "MetricRole", "VarianceUnit", "SupportsRelativeVariance", "SortOrder", "ApprovalStatus", "FavorableDirection", "IsDisplacedPostingAffected", "IsCompositionSensitive", "MetricChannelScope"}),
-				    Typed = Table.TransformColumnTypes(Selected, {{"MetricCode", type text}, {"MeasureName", type text}, {"MetricRole", type text}, {"VarianceUnit", type text}, {"SupportsRelativeVariance", type logical}, {"SortOrder", Int64.Type}, {"ApprovalStatus", type text}, {"FavorableDirection", type text}, {"IsDisplacedPostingAffected", type logical}, {"IsCompositionSensitive", type logical}, {"MetricChannelScope", type text}})
+				    Selected = Table.SelectColumns(Navigation, {"MetricCode", "MeasureName", "MetricRole", "VarianceUnit", "SupportsRelativeVariance", "SortOrder", "ApprovalStatus", "FavorableDirection", "IsDisplacedPostingAffected", "IsCompositionSensitive", "MetricChannelScope", "FormatString"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"MetricCode", type text}, {"MeasureName", type text}, {"MetricRole", type text}, {"VarianceUnit", type text}, {"SupportsRelativeVariance", type logical}, {"SortOrder", Int64.Type}, {"ApprovalStatus", type text}, {"FavorableDirection", type text}, {"IsDisplacedPostingAffected", type logical}, {"IsCompositionSensitive", type logical}, {"MetricChannelScope", type text}, {"FormatString", type text}})
 				in
 				    Typed
 

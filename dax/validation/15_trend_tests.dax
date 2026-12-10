@@ -1,0 +1,109 @@
+// 15_trend_tests.dax   (G5A: trend behavior not covered by the value and warning sweeps)
+// Read-only, self-checking. Defaults unless stated: As Of Date = cutoff 2013-11-30, Fiscal, Monthly CY vs PY,
+// no channel filter. Run with dax/validation/run_dax_files.ps1 -Files 15_trend_tests.dax
+DEFINE
+    MEASURE '*Measures'[_Unrelated] = COUNTROWS ( 'Dim_Date' )
+    VAR _months = SUMMARIZE ( ALL ( 'Dim_Date' ), 'Dim_Date'[Month Year], 'Dim_Date'[Month Year Sort] )
+    VAR _items = { "Trend CY", "Trend PY", "Trend PY Comparable", "Trend Var", "Trend Var %", "Trend Comparison Message" }
+    VAR _types = VALUES ( 'Param_TrendType'[Trend Type] )
+    VAR _nov = TREATAS ( { 201311 }, 'Dim_Date'[Month Year Sort] )
+    VAR _cum = TREATAS ( { "Cumulative YTD" }, 'Param_TrendType'[Trend Type] )
+    VAR _calendar = TREATAS ( { "Calendar" }, 'Param_CalendarType'[Calendar Type] )
+    VAR _dec2012 = TREATAS ( { DATE ( 2012, 12, 31 ) }, 'Param_AsOfDate'[As Of Date] )
+    // Net Sales trend values per month
+    VAR _series =
+        ADDCOLUMNS (
+            _months,
+            "@cy", CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Trend CY" ),
+            "@py", CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Trend PY" )
+        )
+    VAR _axis = FILTER ( _series, NOT ISBLANK ( [@cy] ) || NOT ISBLANK ( [@py] ) )
+    // Reporting Period selection must not change any trend result
+    VAR _grid = CROSSJOIN ( _types, FILTER ( _months, 'Dim_Date'[Month Year Sort] >= 201212 && 'Dim_Date'[Month Year Sort] <= 201406 ) )
+    VAR _periodDiffs =
+        SUMX (
+            VALUES ( 'Param_ReportingPeriod'[Reporting Period] ),
+            VAR p = 'Param_ReportingPeriod'[Reporting Period]
+            RETURN
+                COUNTROWS (
+                    FILTER (
+                        _grid,
+                        CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Trend CY" ) & "|" & CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Trend PY" ) & "|"
+                            & CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Trend Var" ) & "|" & CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Trend Comparison Message" )
+                            <> CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Trend CY", TREATAS ( { p }, 'Param_ReportingPeriod'[Reporting Period] ) ) & "|"
+                                & CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Trend PY", TREATAS ( { p }, 'Param_ReportingPeriod'[Reporting Period] ) ) & "|"
+                                & CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Trend Var", TREATAS ( { p }, 'Param_ReportingPeriod'[Reporting Period] ) ) & "|"
+                                & CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Trend Comparison Message", TREATAS ( { p }, 'Param_ReportingPeriod'[Reporting Period] ) )
+                    )
+                ) + 0
+        )
+    VAR _tests =
+        UNION (
+            ROW ( "Test", "TRD-D1", "Check", "No trend type selected: default", "Expected", "Monthly CY vs PY", "Actual", [Selected Trend Type] ),
+            ROW ( "Test", "TRD-D2", "Check", "Two trend types selected: all trend items blank", "Expected", "6", "Actual",
+                FORMAT ( COUNTROWS ( FILTER ( _items,
+                    ISBLANK ( CALCULATE ( [Net Sales], TREATAS ( { [Value] }, 'Calc_Comparison'[Comparison] ), _nov,
+                        TREATAS ( { "Monthly CY vs PY", "Cumulative YTD" }, 'Param_TrendType'[Trend Type] ) ) ) ) ), "0" ) ),
+            ROW ( "Test", "TRD-A1", "Check", "No month in context (total): all trend items blank", "Expected", "6", "Actual",
+                FORMAT ( COUNTROWS ( FILTER ( _items, ISBLANK ( CALCULATE ( [Net Sales], TREATAS ( { [Value] }, 'Calc_Comparison'[Comparison] ) ) ) ) ), "0" ) ),
+            ROW ( "Test", "TRD-A2", "Check", "Two months in context: all trend items blank", "Expected", "6", "Actual",
+                FORMAT ( COUNTROWS ( FILTER ( _items, ISBLANK ( CALCULATE ( [Net Sales], TREATAS ( { [Value] }, 'Calc_Comparison'[Comparison] ), TREATAS ( { 201310, 201311 }, 'Dim_Date'[Month Year Sort] ) ) ) ) ), "0" ) ),
+            ROW ( "Test", "TRD-A3", "Check", "Monthly, Fiscal: axis is the 12 months of FY2014", "Expected", "12|201307|201406", "Actual",
+                COUNTROWS ( _axis ) & "|" & MINX ( _axis, 'Dim_Date'[Month Year Sort] ) & "|" & MAXX ( _axis, 'Dim_Date'[Month Year Sort] ) ),
+            ROW ( "Test", "TRD-A4", "Check", "Monthly, Calendar: axis is the 12 months of 2013", "Expected", "12|201301|201312", "Actual",
+                CALCULATE (
+                    VAR a = FILTER ( _months, NOT ISBLANK ( CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Trend PY" ) ) )
+                    RETURN COUNTROWS ( a ) & "|" & MINX ( a, 'Dim_Date'[Month Year Sort] ) & "|" & MAXX ( a, 'Dim_Date'[Month Year Sort] ),
+                    _calendar ) ),
+            ROW ( "Test", "TRD-A5", "Check", "Trailing 12 Months: 12 completed months ending Nov 2013", "Expected", "12|201212|201311", "Actual",
+                CALCULATE (
+                    VAR a = FILTER ( _months, NOT ISBLANK ( CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Trend CY" ) ) )
+                    RETURN COUNTROWS ( a ) & "|" & MINX ( a, 'Dim_Date'[Month Year Sort] ) & "|" & MAXX ( a, 'Dim_Date'[Month Year Sort] ),
+                    'Param_TrendType'[Trend Type] = "Trailing 12 Months" ) ),
+            ROW ( "Test", "TRD-F1", "Check", "No CY after the effective date; full PY context for the 7 later months", "Expected", "5|0|7", "Actual",
+                COUNTROWS ( FILTER ( _axis, NOT ISBLANK ( [@cy] ) ) ) & "|"
+                    & ( COUNTROWS ( FILTER ( _axis, 'Dim_Date'[Month Year Sort] > 201311 && NOT ISBLANK ( [@cy] ) ) ) + 0 ) & "|"
+                    & COUNTROWS ( FILTER ( _axis, 'Dim_Date'[Month Year Sort] > 201311 && NOT ISBLANK ( [@py] ) ) ) ),
+            ROW ( "Test", "TRD-P1", "Check", "Reporting Period selection (all six) changes no trend value or warning, any trend type", "Expected", "0", "Actual",
+                FORMAT ( _periodDiffs, "0" ) ),
+            ROW ( "Test", "TRD-S1", "Check", "Two As Of Dates selected: trend items blank", "Expected", "6", "Actual",
+                FORMAT ( COUNTROWS ( FILTER ( _items, ISBLANK ( CALCULATE ( [Net Sales], TREATAS ( { [Value] }, 'Calc_Comparison'[Comparison] ), _nov,
+                    TREATAS ( { DATE ( 2013, 10, 31 ), DATE ( 2013, 11, 30 ) }, 'Param_AsOfDate'[As Of Date] ) ) ) ) ), "0" ) ),
+            ROW ( "Test", "TRD-C1", "Check", "Measures outside the metric catalog pass through trend items", "Expected", "6", "Actual",
+                FORMAT ( COUNTROWS ( FILTER ( _items, CALCULATE ( [_Unrelated], TREATAS ( { [Value] }, 'Calc_Comparison'[Comparison] ) ) = [_Unrelated] ) ), "0" ) ),
+            ROW ( "Test", "TRD-N1", "Check", "Cumulative Active Customers = distinct count over Jul-Nov, below the sum of the months", "Expected", "True|True", "Actual",
+                VAR cumulative = CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "Trend CY", _nov, _cum )
+                VAR direct = CALCULATE ( DISTINCTCOUNT ( 'Fact_Sales'[Customer Key] ), DATESBETWEEN ( 'Dim_Date'[Date], DATE ( 2013, 7, 1 ), DATE ( 2013, 11, 30 ) ) )
+                VAR summed = SUMX ( FILTER ( _months, 'Dim_Date'[Month Year Sort] >= 201307 && 'Dim_Date'[Month Year Sort] <= 201311 ), CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "Trend CY" ) )
+                RETURN FORMAT ( cumulative = direct, "TRUE/FALSE" ) & "|" & FORMAT ( cumulative < summed, "TRUE/FALSE" ) ),
+            ROW ( "Test", "TRD-N2", "Check", "Cumulative Gross Margin % = cumulative profit / cumulative sales; no relative variance", "Expected", "True|True", "Actual",
+                VAR m = CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Trend CY", _nov, _cum )
+                VAR gp = CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Trend CY", _nov, _cum )
+                VAR ns = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Trend CY", _nov, _cum )
+                RETURN FORMAT ( ABS ( m - DIVIDE ( gp, ns ) ) < 1E-12, "TRUE/FALSE" ) & "|"
+                    & FORMAT ( ISBLANK ( CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Trend Var %", _nov, _cum ) ), "TRUE/FALSE" ) ),
+            ROW ( "Test", "TRD-M1", "Check", "Last cumulative point equals the matrix YTD CY, PY and Var", "Expected", "True|True|True", "Actual",
+                FORMAT ( CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Trend CY", _nov, _cum ) = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "CY" ), "TRUE/FALSE" ) & "|"
+                    & FORMAT ( CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Trend PY", _nov, _cum ) = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "PY" ), "TRUE/FALSE" ) & "|"
+                    & FORMAT ( CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Trend Var", _nov, _cum ) = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Var" ), "TRUE/FALSE" ) ),
+            ROW ( "Test", "TRD-M2", "Check", "Last monthly point equals the matrix MTD CY and PY", "Expected", "True|True", "Actual",
+                FORMAT ( CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Trend CY", _nov ) = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "CY", 'Param_ReportingPeriod'[Reporting Period] = "MTD" ), "TRUE/FALSE" ) & "|"
+                    & FORMAT ( CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Trend PY", _nov ) = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "PY", 'Param_ReportingPeriod'[Reporting Period] = "MTD" ), "TRUE/FALSE" ) ),
+            ROW ( "Test", "TRD-W1", "Check", "metrics.md 8: Fiscal cumulative, As Of 2012-12-31: all 12 points warn of displaced postings", "Expected", "12", "Actual",
+                CALCULATE (
+                    FORMAT ( COUNTROWS ( FILTER ( _months, CONTAINSSTRING ( CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Trend Comparison Message" ), "suspected to be recorded" ) ) ), "0" ),
+                    _cum, _dec2012 ) ),
+            ROW ( "Test", "TRD-W2", "Check", "metrics.md 8: Calendar cumulative 2012: PY Feb, Apr, Jun, Jul 2011 warn", "Expected", "201202,201204,201206,201207", "Actual",
+                CALCULATE (
+                    CONCATENATEX ( FILTER ( _months, CONTAINSSTRING ( CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Trend Comparison Message" ), "suspected to be recorded" ) ), 'Dim_Date'[Month Year Sort], ",", 'Dim_Date'[Month Year Sort] ),
+                    _cum, _dec2012, _calendar ) ),
+            ROW ( "Test", "TRD-W3", "Check", "metrics.md 8: Calendar monthly 2012: PY Feb-Aug 2011 warn", "Expected", "201202,201203,201204,201205,201206,201207,201208", "Actual",
+                CALCULATE (
+                    CONCATENATEX ( FILTER ( _months, CONTAINSSTRING ( CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Trend Comparison Message" ), "suspected to be recorded" ) ), 'Dim_Date'[Month Year Sort], ",", 'Dim_Date'[Month Year Sort] ),
+                    _dec2012, _calendar ) ),
+            ROW ( "Test", "TRD-W4", "Check", "The context-only switch does not leak: default PY window end", "Expected", "2012-11-30", "Actual",
+                FORMAT ( [PY Window End], "yyyy-mm-dd" ) )
+        )
+EVALUATE
+ADDCOLUMNS ( _tests, "Result", IF ( EXACT ( [Expected], [Actual] ), "PASS", "FAIL" ) )
+ORDER BY [Test]

@@ -1,0 +1,25 @@
+﻿G5A trend benchmark 2026-12-09 20:03:34 | localhost:56044 | cold cache, 5 runs
+Scenario | median ms | min | max | rows
+Monthly CY vs PY, Net Sales: chart (CY, PY) | 222 | 215 | 230 | 17
+Monthly CY vs PY, Active Customers: chart (CY, PY) | 316 | 308 | 323 | 17
+Monthly CY vs PY, Net Sales: chart + tooltip (5 items) | 675 | 670 | 677 | 32
+Monthly CY vs PY, Net Sales: Trend Comparison Message | 367 | 364 | 380 | 12
+Trailing 12 Months, Net Sales: chart (CY, PY) | 336 | 327 | 344 | 24
+Trailing 12 Months, Active Customers: chart (CY, PY) | 482 | 474 | 489 | 24
+Trailing 12 Months, Net Sales: chart + tooltip (5 items) | 818 | 795 | 819 | 60
+Trailing 12 Months, Net Sales: Trend Comparison Message | 363 | 358 | 373 | 12
+Cumulative YTD, Net Sales: chart (CY, PY) | 284 | 278 | 288 | 17
+Cumulative YTD, Active Customers: chart (CY, PY) | 383 | 378 | 409 | 17
+Cumulative YTD, Net Sales: chart + tooltip (5 items) | 924 | 894 | 964 | 32
+Cumulative YTD, Net Sales: Trend Comparison Message | 504 | 490 | 512 | 12
+Monthly CY vs PY, Gross Margin %: chart (CY, PY) | 221 | 210 | 236 | 17
+Cumulative YTD, Orders: chart (CY, PY) | 375 | 368 | 391 | 17
+﻿G4 benchmark 2026-12-09 20:04:06 | localhost:56044 | default selections | cold cache, 5 runs
+Scenario | median ms | min | max | rows
+Matrix 6 periods, 1 KPI: CY PY Var Var% (G3 shape) | 455 | 400 | 477 | 24
+Matrix 6 periods, 1 KPI: Comparison Message only | 161 | 156 | 173 | 6
+Matrix 6 periods, 1 KPI: 4 numeric + Message | 568 | 552 | 593 | 30
+Cards 6 KPIs: CY PY Var Var% (G3 shape) | 2268 | 2263 | 2300 | 4
+Cards 6 KPIs: Comparison Message only | 787 | 760 | 839 | 1
+Cards 6 KPIs: 4 numeric + Message | 3161 | 3159 | 3224 | 5
+Cards 6 KPIs: all 9 items | 7717 | 7628 | 7840 | 9

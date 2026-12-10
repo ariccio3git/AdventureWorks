@@ -7,6 +7,7 @@ table Config_ComparisonRule
 	column 'Rule Code'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 7432cf33-42f6-43ca-886e-2654fbe23d41
 		summarizeBy: none
 		sourceColumn: RuleCode
@@ -15,6 +16,7 @@ table Config_ComparisonRule
 	column 'Test Type'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 4e7db82f-eb1f-4e05-9422-3b585f78a8b7
 		summarizeBy: none
 		sourceColumn: TestType
@@ -23,6 +25,7 @@ table Config_ComparisonRule
 	column 'Channel Scope'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 5cc67915-78b8-404d-9b49-26b14e38790f
 		summarizeBy: none
 		sourceColumn: ChannelScope
@@ -31,6 +34,7 @@ table Config_ComparisonRule
 	column 'Period Scope'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 6ce451cf-234e-4308-a867-a0d117bdeee1
 		summarizeBy: none
 		sourceColumn: PeriodScope
@@ -39,6 +43,7 @@ table Config_ComparisonRule
 	column 'Calendar Type Scope'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 4ba70123-9f50-4b60-b598-50898bdbe93d
 		summarizeBy: none
 		sourceColumn: CalendarTypeScope
@@ -47,6 +52,7 @@ table Config_ComparisonRule
 	column 'Metric Scope'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 7aceab93-8d90-468e-9a75-d0cadcfa1904
 		summarizeBy: none
 		sourceColumn: MetricScope
@@ -55,6 +61,7 @@ table Config_ComparisonRule
 	column 'Metric Flag'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 27dbb95d-a448-414b-be4a-899930f28cdc
 		summarizeBy: none
 		sourceColumn: MetricFlag
@@ -63,6 +70,7 @@ table Config_ComparisonRule
 	column Action
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 1d0592c6-0b66-435a-a55a-c4447799f367
 		summarizeBy: none
 		sourceColumn: Action
@@ -71,6 +79,7 @@ table Config_ComparisonRule
 	column Message
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: c9b9f81f-c888-4d9f-ae1b-8a854458827d
 		summarizeBy: none
 		sourceColumn: Message
@@ -79,6 +88,7 @@ table Config_ComparisonRule
 	column Precedence
 		dataType: int64
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: da691c9d-dc77-4560-8948-d7c988790258
 		summarizeBy: none
 		sourceColumn: Precedence
@@ -87,6 +97,7 @@ table Config_ComparisonRule
 	column 'Approval Status'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: f0c61535-8f5c-4908-98bc-010e10dd604f
 		summarizeBy: none
 		sourceColumn: ApprovalStatus
@@ -95,6 +106,7 @@ table Config_ComparisonRule
 	column 'Is Active'
 		dataType: boolean
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: aaa3b7cf-e320-455a-8b72-809828818590
 		summarizeBy: none
 		sourceColumn: IsActive

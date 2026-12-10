@@ -1,0 +1,50 @@
+// 16_kpi_selector_tests.dax   (G5B: KPI selector content and independence)
+// Read-only, self-checking. Values, warnings and formats per selection: run_g5b_selector_checks.ps1.
+// Run with dax/validation/run_dax_files.ps1 -Files 16_kpi_selector_tests.dax
+DEFINE
+    // The six fixed KPI cards bind the measures directly (default selections: cutoff, Fiscal, YTD)
+    MEASURE '*Measures'[_Cards] =
+        CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "CY" ) & "|" & CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Var %" ) & "|"
+            & CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "CY" ) & "|" & CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Var %" ) & "|"
+            & CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "CY" ) & "|" & CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Var" ) & "|"
+            & CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "CY" ) & "|" & CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Var %" ) & "|"
+            & CALCULATE ( [Units Sold], 'Calc_Comparison'[Comparison] = "CY" ) & "|" & CALCULATE ( [Units Sold], 'Calc_Comparison'[Comparison] = "Var %" ) & "|"
+            & CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "CY" ) & "|" & CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "Var %" )
+    VAR _expected = "Net Sales,Gross Profit,Gross Margin %,Orders,Units Sold,Active Customers"
+    VAR _matrix = SELECTCOLUMNS ( ALL ( 'Param_MatrixKPI' ), "@m", 'Param_MatrixKPI'[Matrix KPI Order] )
+    VAR _trend = SELECTCOLUMNS ( ALL ( 'Param_TrendKPI' ), "@t", 'Param_TrendKPI'[Trend KPI Order] )
+    VAR _cards = [_Cards]
+    VAR _cardDiffs =
+        COUNTROWS (
+            FILTER (
+                CROSSJOIN ( _matrix, _trend ),
+                VAR m = [@m]
+                VAR t = [@t]
+                RETURN
+                    CALCULATE ( [_Cards], 'Param_MatrixKPI'[Matrix KPI Order] = m, 'Param_TrendKPI'[Trend KPI Order] = t ) <> _cards
+            )
+        ) + 0
+    VAR _approved = CALCULATETABLE ( VALUES ( 'Config_MetricCatalog'[Measure Name] ), 'Config_MetricCatalog'[Approval Status] = "Approved" )
+    VAR _tests =
+        UNION (
+            ROW ( "Test", "SEL-M1", "Check", "Matrix selector: the six primary KPIs, Net Sales first", "Expected", _expected, "Actual",
+                CONCATENATEX ( 'Param_MatrixKPI', 'Param_MatrixKPI'[Matrix KPI], ",", 'Param_MatrixKPI'[Matrix KPI Order] ) ),
+            ROW ( "Test", "SEL-T1", "Check", "Trend selector: the six primary KPIs, Net Sales first", "Expected", _expected, "Actual",
+                CONCATENATEX ( 'Param_TrendKPI', 'Param_TrendKPI'[Trend KPI], ",", 'Param_TrendKPI'[Trend KPI Order] ) ),
+            ROW ( "Test", "SEL-M2", "Check", "Matrix options reference the existing measure of the same name (no wrapper measures)", "Expected", "6", "Actual",
+                FORMAT ( COUNTROWS ( FILTER ( 'Param_MatrixKPI', 'Param_MatrixKPI'[Matrix KPI Fields] = "'*Measures'[" & 'Param_MatrixKPI'[Matrix KPI] & "]" && 'Param_MatrixKPI'[Matrix KPI] IN _approved ) ), "0" ) ),
+            ROW ( "Test", "SEL-T2", "Check", "Trend options reference the existing measure of the same name (no wrapper measures)", "Expected", "6", "Actual",
+                FORMAT ( COUNTROWS ( FILTER ( 'Param_TrendKPI', 'Param_TrendKPI'[Trend KPI Fields] = "'*Measures'[" & 'Param_TrendKPI'[Trend KPI] & "]" && 'Param_TrendKPI'[Trend KPI] IN _approved ) ), "0" ) ),
+            ROW ( "Test", "SEL-I1", "Check", "Every matrix selection leaves all six trend options (36 pairs)", "Expected", "36", "Actual",
+                FORMAT ( SUMX ( _matrix, VAR m = [@m] RETURN CALCULATE ( COUNTROWS ( 'Param_TrendKPI' ), 'Param_MatrixKPI'[Matrix KPI Order] = m ) ), "0" ) ),
+            ROW ( "Test", "SEL-I2", "Check", "Every trend selection leaves all six matrix options (36 pairs)", "Expected", "36", "Actual",
+                FORMAT ( SUMX ( _trend, VAR t = [@t] RETURN CALCULATE ( COUNTROWS ( 'Param_MatrixKPI' ), 'Param_TrendKPI'[Trend KPI Order] = t ) ), "0" ) ),
+            ROW ( "Test", "SEL-I3", "Check", "Six KPI cards identical under all 36 matrix x trend selections (differences)", "Expected", "0", "Actual",
+                FORMAT ( _cardDiffs, "0" ) ),
+            ROW ( "Test", "SEL-I4", "Check", "Selector tables have no relationships", "Expected", "5|0", "Actual",
+                VAR r = INFO.VIEW.RELATIONSHIPS ()
+                RETURN COUNTROWS ( r ) & "|" & ( COUNTROWS ( FILTER ( r, [FromTable] IN { "Param_MatrixKPI", "Param_TrendKPI" } || [ToTable] IN { "Param_MatrixKPI", "Param_TrendKPI" } ) ) + 0 ) )
+        )
+EVALUATE
+ADDCOLUMNS ( _tests, "Result", IF ( EXACT ( [Expected], [Actual] ), "PASS", "FAIL" ) )
+ORDER BY [Test]

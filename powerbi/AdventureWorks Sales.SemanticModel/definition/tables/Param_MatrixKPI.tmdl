@@ -1,0 +1,51 @@
+/// Native field parameter: KPI selector for the performance matrix, over the six primary KPI measures. Disconnected; filters nothing. The report slicer must be single-select with Net Sales saved as the default.
+table Param_MatrixKPI
+	lineageTag: 13bf6361-ebc1-480f-b189-fc31c75fa21d
+
+	/// Sort order of the Matrix KPI options.
+	column 'Matrix KPI Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: e5ff065a-8eb7-44f5-a8de-fa8e89de6299
+		summarizeBy: none
+		sourceColumn: [Value3]
+
+	/// Field reference of each Matrix KPI option (field parameter metadata).
+	column 'Matrix KPI Fields'
+		dataType: string
+		isHidden
+		lineageTag: 4d5a1ccb-4168-49bb-9e4c-2b5655e9a3eb
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Matrix KPI Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	/// KPI shown in the performance matrix. Single selection in the report; default Net Sales. Independent of Trend KPI and of the KPI cards.
+	column 'Matrix KPI'
+		dataType: string
+		lineageTag: 00e73911-f4b4-4996-8d52-4459a402b35b
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Matrix KPI Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Matrix KPI Fields'
+
+	partition Param_MatrixKPI = calculated
+		mode: import
+		source =
+				{
+				    ("Net Sales", NAMEOF('*Measures'[Net Sales]), 0),
+				    ("Gross Profit", NAMEOF('*Measures'[Gross Profit]), 1),
+				    ("Gross Margin %", NAMEOF('*Measures'[Gross Margin %]), 2),
+				    ("Orders", NAMEOF('*Measures'[Orders]), 3),
+				    ("Units Sold", NAMEOF('*Measures'[Units Sold]), 4),
+				    ("Active Customers", NAMEOF('*Measures'[Active Customers]), 5)
+				}
+

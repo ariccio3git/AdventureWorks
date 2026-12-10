@@ -29,6 +29,10 @@ ref table Calc_Comparison
 ref table Config_ComparisonRule
 ref table Config_SourceDataEvent
 ref table Config_CoverageBoundary
+ref table Param_TrendType
+ref table Param_TrendContext
+ref table Param_MatrixKPI
+ref table Param_TrendKPI
 
 ref cultureInfo en-US
 

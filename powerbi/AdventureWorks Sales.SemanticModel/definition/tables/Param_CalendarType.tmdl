@@ -21,6 +21,7 @@ table Param_CalendarType
 	/// True for the default calendar type (Fiscal), used when no calendar type is in filter context.
 	column 'Is Default'
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 33d2130d-102e-4a05-901d-e4af37eae21c
 		summarizeBy: none
 		isNameInferred

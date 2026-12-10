@@ -8,6 +8,7 @@ table Config_ReportingCutoff
 		dataType: dateTime
 		isHidden
 		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
 		lineageTag: 9e219074-437e-488f-9746-7869913c8c74
 		summarizeBy: none
 		sourceColumn: CutoffDate
@@ -16,6 +17,7 @@ table Config_ReportingCutoff
 	column 'Approval Status'
 		dataType: string
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: c5957321-c6f8-4750-8424-0024d077057e
 		summarizeBy: none
 		sourceColumn: ApprovalStatus
@@ -25,6 +27,7 @@ table Config_ReportingCutoff
 		dataType: dateTime
 		isHidden
 		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
 		lineageTag: 9be7635d-2151-4376-9d64-8766b634e7cc
 		summarizeBy: none
 		sourceColumn: ApprovedDate
@@ -33,6 +36,7 @@ table Config_ReportingCutoff
 	column 'Is Active'
 		dataType: boolean
 		isHidden
+		isAvailableInMdx: false
 		lineageTag: 38b3cdf6-a4b0-431b-9827-faa6aa245111
 		summarizeBy: none
 		sourceColumn: IsActive

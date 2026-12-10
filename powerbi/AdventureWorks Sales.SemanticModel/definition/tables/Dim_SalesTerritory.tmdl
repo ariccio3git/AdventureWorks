@@ -7,6 +7,7 @@ table Dim_SalesTerritory
 		dataType: int64
 		isHidden
 		formatString: 0
+		isAvailableInMdx: false
 		lineageTag: 3d61935f-7b74-4817-899f-41e91970b68e
 		summarizeBy: none
 		sourceColumn: Sales Territory Key

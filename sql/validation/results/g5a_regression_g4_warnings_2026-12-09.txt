@@ -1,0 +1,7 @@
+﻿G4 warning checks 2026-12-09 19:57:36 | localhost:56044 | 129 s
+Oracle cells: 7776 | returned by model: 7704 | no-window cells omitted: 72 | cells with a window missing: 0
+WARN  match 7704  mismatch 0
+SAFE  match 7704  mismatch 0
+Warnings fired (cells): COMP 1386, CONC 5136, COVI 960, COVR 960, DP 960, DW 1728
+Statuses covered (cells): Comparable 5944, Not available 1754, Not meaningful 6
+OVERALL: PASS
