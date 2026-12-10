@@ -4,7 +4,9 @@
 
 An AI-assisted enterprise business intelligence portfolio built on Microsoft's public AdventureWorks sample data. It is designed to demonstrate senior-level BI development across SQL, semantic modeling, data validation, report design, and source control.
 
-> **Status:** In development. Requirements and technical architecture are approved; the SQL reporting layer (milestone 1) and the core semantic model (milestone 2) are built and validated. The Executive Overview report has not been designed and nothing has been published.
+> **Status:** The **Executive Overview** report is complete and passed final acceptance testing (2026-12-10), on a validated SQL reporting layer and semantic model. Nothing has been published to the Power BI Service.
+
+![Executive Overview report, default view](assets/screenshots/executive-overview.png)
 
 ## Business Objectives
 
@@ -36,7 +38,7 @@ Because AdventureWorks contains historical sample data, "today" is defined by a 
 
 | Phase | Scope | Source | Status |
 |---|---|---|---|
-| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | In progress |
+| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview complete; further reports planned |
 | 2 | Analytics engineering and ETL | `AdventureWorks2025` | Planned |
 | 3 | Azure or Microsoft Fabric integration | To be determined | Under consideration |
 
@@ -47,7 +49,7 @@ Because AdventureWorks contains historical sample data, "today" is defined by a 
 | `assets/` | Images and report design resources |
 | `dax/` | `validation/`: read-only DAX queries that validate the semantic model (row counts, keys, measure reconciliation, non-additive counts). They pair with the SQL reconciliation scripts in `sql/validation/` |
 | `docs/` | Architecture, data discovery, metric definitions, validation, and report specifications |
-| `powerbi/` | Power BI project (PBIP): the `AdventureWorks Sales` semantic model and the `Executive Overview` report shell |
+| `powerbi/` | Power BI project (PBIP): the `AdventureWorks Sales` semantic model and the `Executive Overview` report |
 | `sql/` | Reporting-layer scripts: `deployment/`, `reporting/` (views), `config/` (configuration tables), `validation/` (tests) |
 
 Folders will appear in the repository as content is added.
@@ -74,15 +76,16 @@ Folders will appear in the repository as content is added.
 - [Validation framework](docs/validation.md)
 - SQL reporting layer (`AdventureWorks_Reporting`), validated at gate G1
 - Core semantic model `AdventureWorks Sales` with base measures, validated at gate G2 (results and limitations in [validation.md](docs/validation.md) §9.2)
+- Reporting date, time intelligence, comparability warnings, historical trends and KPI selectors (milestones 3–5)
+- Executive Overview report and acceptance testing (milestone 6; results and accepted limitations in [validation.md](docs/validation.md) §9.10–§9.11)
 
-**Next**
+**Deferred**
 
-- Reporting date and time intelligence (milestone 3)
+- Publishing, and live-service connection testing, until deployment
 
 **Planned**
 
-- Comparability rules, trends and field parameters (milestones 4–5)
-- Executive Overview report
+- The further reports listed above
 
 ## Data Source
 

@@ -13,6 +13,8 @@ table Dim_Date
 		summarizeBy: none
 		sourceColumn: Date
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// Technical yyyymmdd integer key.
 	column 'Date Key'
 		dataType: int64
@@ -105,6 +107,8 @@ table Dim_Date
 		summarizeBy: none
 		sourceColumn: Month End Date
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// True when the date is the last day of its calendar month.
 	column 'Is Month End'
 		dataType: boolean
@@ -178,6 +182,8 @@ table Dim_Date
 		summarizeBy: none
 		sourceColumn: Fiscal Year Start
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// Sort helper: weekday 1–7, Monday = 1.
 	column 'Weekday Number'
 		dataType: int64
@@ -203,6 +209,8 @@ table Dim_Date
 		summarizeBy: none
 		sourceColumn: Week Start Date
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// Sunday of the business week containing the date. Retained for future weekly reporting.
 	column 'Week End Date'
 		dataType: dateTime
@@ -210,6 +218,8 @@ table Dim_Date
 		lineageTag: f7b396cc-0791-41c0-a946-4f6233d4d60b
 		summarizeBy: none
 		sourceColumn: Week End Date
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	hierarchy 'Calendar Hierarchy'
 		lineageTag: d4273823-c2f7-4bdf-8f31-2a7dcbabe5ee

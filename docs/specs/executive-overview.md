@@ -1,6 +1,6 @@
 # Executive Overview: Report Specification
 
-**Status:** business requirements finalized and stakeholder-approved. Technical architecture approved ([architecture.md](../architecture.md)). Wireframe and theme are not approved; nothing is built.
+**Status:** business requirements finalized and stakeholder-approved. Technical architecture approved ([architecture.md](../architecture.md)). Theme and layout approved and the report built (2026-12-10); final acceptance passed. Results and accepted limitations are in [validation.md](../validation.md) §9.10–§9.11.
 
 This file holds report behavior only. Metric, calendar, date, period, trend, variance and comparability rules are in [metrics.md](../metrics.md). Architecture is in [architecture.md](../architecture.md).
 
@@ -28,7 +28,7 @@ Content is **Approved** unless labeled **Proposed** or **Open**.
 | Territory performance | Sales territories |
 | Category performance | Product categories |
 
-A hybrid executive layout. Placement, theme and wireframe will be approved later.
+A hybrid executive layout on a single 1600 x 900 page. Theme: [adventureworks-executive.json](../../assets/themes/adventureworks-executive.json).
 
 ## 3. Slicers and the As Of Date
 
@@ -61,7 +61,8 @@ The matrix KPI and the trend metric are **selected independently** (approved 202
 - Three selectable types: **Monthly CY vs PY** (default), **Trailing 12 Months**, **Cumulative YTD**, as defined in [metrics.md](../metrics.md) §6.
 - Completed months only. Monthly and Cumulative YTD keep the full prior year; Trailing 12 Months shows CY and PY.
 - Metric selector for all six primary KPIs; default **Net Sales**.
-- Tooltips distinguish full prior-year context from the comparable prior-year value used for variance.
+- Tooltips distinguish full prior-year context from the comparable prior-year value used for variance. They do not show variance or monthly warnings (performance limitation, [validation.md](../validation.md) §9.10).
+- Series are labeled **Current Year** and **Prior Year**.
 - Respects business dimension selections and, where applicable, Calendar Type. Ignores Reporting Period.
 - Missing data is not converted to zero.
 
@@ -97,11 +98,12 @@ Quotas and targets, finance and budgets, inventory, and employee analytics ([arc
 
 ## 9. Technical design
 
-Approved and not yet built; see [architecture.md](../architecture.md) §8–§10.
+Built; see [architecture.md](../architecture.md) §8–§10.
 
 - `Param_AsOfDate` with the Executive Overview date profile (month-ends from 2012-12-31 to the cutoff); no selection means the approved cutoff.
 - `Param_ReportingPeriod`, `Param_CalendarType`, `Param_TrendType` and the `Param_MatrixKPI` and `Param_TrendKPI` field parameters, with `Calc_Comparison` for CY, PY, Var and Var %.
-- A bookmark-based Reset Filters button that clears selections back to the defaults.
+- A bookmark-based Reset Filters button that restores slicer defaults and clears driver selections. The bookmark applies to selected visuals only.
+- Hidden tooltip pages: one consolidated warning list (indicator), one per KPI card and one for the performance matrix. Each shows the reporting period.
 - Numeric measures that return blank, with N/A and N/M shown by separate display logic (format strings cannot display text for blank values).
 
 ## 10. Acceptance checks

@@ -13,6 +13,8 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
 
+annotation PBI_QueryOrder = ["Dim_SalesChannel","Dim_SalesTerritory","Dim_Date","Dim_Product","Dim_Customer","Fact_Sales","*Measures","Param_AsOfDate","Config_ReportingCutoff","Config_MetricCatalog","Config_ComparisonRule","Config_SourceDataEvent","Config_CoverageBoundary","Server","Database"]
+
 ref table Dim_SalesChannel
 ref table Dim_SalesTerritory
 ref table Dim_Date

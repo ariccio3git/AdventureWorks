@@ -22,7 +22,7 @@ table *Measures
 
 	/// Gross Profit divided by Net Sales, recalculated from totals at every level (never averaged). Standard-cost based. Blank when Net Sales is zero or blank. Definition: metrics.md section 2.
 	measure 'Gross Margin %' = DIVIDE ( [Gross Profit], [Net Sales] )
-		formatString: 0.0%
+		formatString: #,0.0%
 		displayFolder: Profitability
 		lineageTag: 50e86772-9be5-4770-878c-616efadd28f3
 
@@ -341,7 +341,7 @@ table *Measures
 			RETURN
 			    IF (
 			        NOT ISBLANK ( _asOf ) && NOT ISBLANK ( _calendar ),
-			        "As of " & FORMAT ( _asOf, "MMMM d, yyyy" ) & " | " & _calendar & " calendar",
+			        "As of " & FORMAT ( _asOf, "MMMM d, yyyy" ) & " | " & IF ( _calendar = "Calendar", "Calendar year", _calendar & " calendar" ),
 			        "Select one As Of Date and one calendar type"
 			    )
 		displayFolder: Display
@@ -377,6 +377,227 @@ table *Measures
 			    )
 		displayFolder: Display
 		lineageTag: af92bffb-1d31-4139-a2fc-48574271ee8e
+
+	/// Font color for Net Sales variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'Net Sales Variance Color' =
+			IF (
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: 69243b35-1f2f-4828-86b0-79bddb60c96d
+
+	/// Font color for Gross Profit variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'Gross Profit Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: d775507b-c081-49f4-9c08-b10336d02331
+
+	/// Font color for Gross Margin % variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'Gross Margin % Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: be0c00a0-1785-4aa6-b5eb-7642db986467
+
+	/// Font color for Orders variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'Orders Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: 30196cf7-754b-4625-ae01-2b3a48345298
+
+	/// Font color for Units Sold variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'Units Sold Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Units Sold], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: d275c363-1161-4684-a71c-17283f40c287
+
+	/// Font color for Active Customers variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'Active Customers Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: 9cae13cf-6cf8-4c1b-b734-f02396ff6fff
+
+	/// Distinct comparability warnings for the six primary KPIs in the current filter context. Each warning appears once, with the KPIs it applies to. Blank when none applies. For tooltips.
+	measure 'Comparability Notes' =
+			VAR _all =
+			    {
+			        ( 1, "Net Sales", CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 2, "Gross Profit", CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 3, "Gross Margin %", CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 4, "Orders", CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 5, "Units Sold", CALCULATE ( [Units Sold], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 6, "Active Customers", CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "Comparison Message" ) )
+			    }
+			VAR _lines =
+			    GENERATE (
+			        FILTER ( _all, NOT ISBLANK ( [Value3] ) ),
+			        VAR _path = SUBSTITUTE ( [Value3], UNICHAR ( 10 ), "|" )
+			        RETURN
+			            SELECTCOLUMNS ( GENERATESERIES ( 1, PATHLENGTH ( _path ) ), "@Position", [Value], "@Line", PATHITEM ( _path, [Value] ) )
+			    )
+			VAR _distinct =
+			    ADDCOLUMNS (
+			        DISTINCT ( SELECTCOLUMNS ( _lines, "@Message", [@Line] ) ),
+			        "@Order", VAR _m = [@Message] RETURN MINX ( FILTER ( _lines, [@Line] = _m ), [@Position] * 10 + [Value1] ),
+			        "@Metrics",
+			            VAR _m = [@Message]
+			            VAR _same = FILTER ( _lines, [@Line] = _m )
+			            RETURN
+			                IF ( COUNTROWS ( _same ) = 6, "All six KPIs", CONCATENATEX ( _same, [Value2], ", ", [Value1], ASC ) )
+			    )
+			RETURN
+			    CONCATENATEX (
+			        _distinct,
+			        UNICHAR ( 8226 ) & " " & [@Message] & " (" & [@Metrics] & ")",
+			        UNICHAR ( 10 ),
+			        [@Order], ASC
+			    )
+		displayFolder: Presentation
+		lineageTag: 908098c0-9b02-431e-8501-fa3af53aebd4
+
+	/// One consolidated warning indicator for the six primary KPIs; blank when no warning applies.
+	measure 'Comparability Indicator' = IF ( NOT ISBLANK ( [Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
+		displayFolder: Presentation
+		lineageTag: fe94dec7-592c-4198-9e35-2480e1a775af
+
+	/// Net Sales for the current-year window (CY calculation item), for visuals that cannot use calculation group columns: driver charts and the territory table.
+	measure 'Net Sales CY' = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 6645e15b-1b19-4512-9c2b-831a21fa230f
+
+	/// Net Sales for the aligned prior-year window (PY calculation item), for the driver charts and the territory table.
+	measure 'Net Sales PY' = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 1a6d55e3-a12a-4307-b7b2-ae0e8b0a0b81
+
+	/// Net Sales variance as display text (Var Display calculation item), including N/A. Blank when both CY and PY are blank, so rows without activity are hidden.
+	measure 'Net Sales Variance' =
+			IF (
+			    NOT ISBLANK ( [Net Sales CY] ) || NOT ISBLANK ( [Net Sales PY] ),
+			    CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Var Display" )
+			)
+		displayFolder: Presentation
+		lineageTag: 3d7773de-cab1-4615-91d4-0d40ecf279ea
+
+	/// Net Sales relative variance as display text (Var % Display calculation item), including N/A and N/M. Blank when both CY and PY are blank, so rows without activity are hidden.
+	measure 'Net Sales Variance %' =
+			IF (
+			    NOT ISBLANK ( [Net Sales CY] ) || NOT ISBLANK ( [Net Sales PY] ),
+			    CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Var % Display" )
+			)
+		displayFolder: Presentation
+		lineageTag: 33c3c985-4525-40ef-9774-d56599735706
+
+	/// Trend tooltip text: whether the prior-year value at the axis month is the comparable variance base, or full prior-year context only (months after the effective As Of Date). Executive Overview reports completed months only. Blank outside the trend range. Rules: metrics.md section 6.
+	measure 'Trend Tooltip Basis' =
+			IF (
+			    NOT ISBLANK ( [Trend Axis Month End] ),
+			    IF (
+			        ISBLANK ( [Trend CY As Of] ),
+			        "Full prior-year context only (no variance)",
+			        "Comparable period (variance basis)"
+			    )
+			)
+		displayFolder: Presentation
+		lineageTag: df4e33ed-9519-4cd6-a239-39064fe264f4
+
+	/// Tooltip text: comparability warnings for Net Sales in the current context.
+	measure 'Net Sales Tooltip Notes' =
+			VAR _message = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Net Sales" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 22c8444e-7da0-47b0-b9bb-300dfab20f6b
+
+	/// Tooltip text: comparability warnings for Gross Profit in the current context.
+	measure 'Gross Profit Tooltip Notes' =
+			VAR _message = CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Gross Profit (std. cost)" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 0785b61e-5692-4bcb-b47b-546c12ca2842
+
+	/// Tooltip text: comparability warnings for Gross Margin % in the current context.
+	measure 'Gross Margin % Tooltip Notes' =
+			VAR _message = CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Gross Margin % (std. cost)" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 4eb7d5af-d58d-44dc-bde8-2420b5c68b13
+
+	/// Tooltip text: comparability warnings for Orders in the current context.
+	measure 'Orders Tooltip Notes' =
+			VAR _message = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Orders" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 3aec676c-0351-414e-8754-f85e72544b25
+
+	/// Tooltip text: comparability warnings for Units Sold in the current context.
+	measure 'Units Sold Tooltip Notes' =
+			VAR _message = CALCULATE ( [Units Sold], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Units Sold" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 2443cffe-1f7d-4d7b-9251-2b759aa10609
+
+	/// Tooltip text: comparability warnings for Active Customers in the current context.
+	measure 'Active Customers Tooltip Notes' =
+			VAR _message = CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Active Customers" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 1b939b8d-f66b-4337-bec2-9265a7324780
+
+	/// Tooltip text for the performance matrix: warnings for the KPI selected in Matrix KPI, for the hovered reporting period. Falls back to the consolidated notes unless exactly one KPI is selected.
+	measure 'Matrix Tooltip Notes' =
+			VAR _options =
+			    SUMMARIZE ( 'Param_MatrixKPI', 'Param_MatrixKPI'[Matrix KPI], 'Param_MatrixKPI'[Matrix KPI Fields] )
+			VAR _kpi =
+			    IF ( COUNTROWS ( _options ) = 1, MAXX ( _options, 'Param_MatrixKPI'[Matrix KPI] ) )
+			RETURN
+			    SWITCH (
+			        _kpi,
+			        "Net Sales", [Net Sales Tooltip Notes],
+			        "Gross Profit", [Gross Profit Tooltip Notes],
+			        "Gross Margin %", [Gross Margin % Tooltip Notes],
+			        "Orders", [Orders Tooltip Notes],
+			        "Units Sold", [Units Sold Tooltip Notes],
+			        "Active Customers", [Active Customers Tooltip Notes],
+			        [Comparability Notes]
+			    )
+		displayFolder: Presentation
+		lineageTag: e0eb2d45-1ab1-4e97-8199-7d79c4930ec4
 
 	column Placeholder
 		dataType: string

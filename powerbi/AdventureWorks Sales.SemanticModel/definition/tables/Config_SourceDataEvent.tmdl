@@ -40,6 +40,8 @@ table Config_SourceDataEvent
 		summarizeBy: none
 		sourceColumn: RecordedDate
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// Displaced posting: first day of the suspected month. Unverified.
 	column 'Suspected Attributable Month'
 		dataType: dateTime
@@ -50,6 +52,8 @@ table Config_SourceDataEvent
 		summarizeBy: none
 		sourceColumn: SuspectedAttributableMonth
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// Composition change: first date of the changed pattern.
 	column 'Effective Date'
 		dataType: dateTime
@@ -59,6 +63,8 @@ table Config_SourceDataEvent
 		lineageTag: c30242ca-7a73-4f2d-b380-0262456ac68b
 		summarizeBy: none
 		sourceColumn: EffectiveDate
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	/// Only active events are evaluated.
 	column 'Is Active'

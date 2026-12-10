@@ -549,3 +549,60 @@ Kept deliberately: columns not yet used by any measure or report (reserved for l
 **Report-design note:** with Gross Margin % selected, the matrix omits the `Var %` column because every value is blank by design. `Var % Display` shows N/A instead if a fixed column set is wanted.
 
 **G5 status: MODEL SIDE COMPLETE**, approved for commit 2026-12-10. The report-side acceptance tests and deferred performance work above remain open.
+
+### 9.10 Milestone 6: Executive Overview acceptance and refinements (2026-12-10)
+
+**Manual acceptance (user, Power BI Desktop).** Complete except tooltip refinements, which are addressed below.
+
+| Test | Result |
+|---|---|
+| ASOF-02: Reset Filters | Passed, after the bookmark correction below |
+| ASOF-04: locked date-profile filter | Passed |
+| All six reporting periods | Passed |
+| Calendar type and reporting date selection | Passed |
+| Independent matrix and trend KPI selectors | Passed |
+| All three historical trend types | Passed |
+| Driver cross-filtering | Passed |
+| Matrix and trend interaction isolation | Passed |
+| Contextual warning eligibility | Passed |
+| Report performance | Passed (user reports it as responsive) |
+
+**ASOF-02 defect and correction.** The first bookmark applied data state to all visuals but captured only slicer selections, so applying it cleared visual filters, sorts and the report-level filter. The bookmark now applies to selected visuals only (the nine slicers and three driver visuals) and stores their selection, single-select setting and sort.
+
+**PERF-06 baseline (Performance Analyzer, user, before the refinements below).** No optimization was undertaken.
+
+| Visual | Total | DAX query |
+|---|---:|---:|
+| Performance matrix | 4239 ms | 2047 ms |
+| Historical trend | 3097 ms | 727 ms |
+
+PERF-06 was not re-measured after the refinements.
+
+**Post-acceptance refinements: targeted smoke tests** (screenshot review; Fiscal YTD, Calendar R12M, Calendar YTD filtered to Reseller). Reconciliation and regression suites were not rerun.
+
+| Refinement | Result |
+|---|---|
+| Trend Y-axis allows negative values | Passed: negative monthly Gross Profit is plotted. The axis is automatic, so it no longer always starts at zero |
+| Driver data labels show full values (no `0.0M`) | Passed |
+| KPI comparison sections without scrollbars | Passed in all three states |
+| Trend series named Current Year and Prior Year (new display calculation items) | Passed |
+| Header reads "Calendar year" instead of "Calendar calendar" | Passed |
+| Thousands separators in percentages (format strings only) | Format applied; no value of 1,000 % or more was on screen |
+| Territory rows hidden when CY and PY are both blank; CY-only rows kept | Passed: CY-only rows kept; by DAX query, Reseller Daily (all 10 territories blank) returns no rows and Reseller YTD (all active) returns 10 |
+| Compact tooltips with reporting period and each warning listed once | Passed: tooltip pages rendered directly; text checked by DAX query |
+| KPI- and matrix-specific tooltips; both years in driver tooltips | Configured; **hover behaviour not tested** (needs manual check) |
+
+**Limitation: historical trend tooltip.** It stays the lightweight default (values and prior-year basis), without variance or monthly warnings. A report-page tooltip that computed them was prototyped as a DAX query and took 1.2 s per hover (1.8 s with warnings), so it was not adopted.
+
+### 9.11 Milestone 6: final acceptance (2026-12-10)
+
+**Status: APPROVED.** The user reported that all eight final acceptance tests passed and approved Executive Overview development. This includes the tooltip checks left open in §9.10.
+
+**Accepted limitations:**
+
+| Limitation | Detail |
+|---|---|
+| Driver tooltips repeat the hovered year | The hovered series appears once by default and again in the added CY/PY fields |
+| Historical trend tooltip is lightweight | No variance or monthly warnings (§9.10) |
+| Trend Y-axis minimum is automatic | The axis does not always start at zero |
+| Live-service connection not tested | Deferred to deployment; the report has not been published |

@@ -13,6 +13,8 @@ table Config_ReportingCutoff
 		summarizeBy: none
 		sourceColumn: CutoffDate
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// Approved or Superseded.
 	column 'Approval Status'
 		dataType: string
@@ -31,6 +33,8 @@ table Config_ReportingCutoff
 		lineageTag: 9be7635d-2151-4376-9d64-8766b634e7cc
 		summarizeBy: none
 		sourceColumn: ApprovedDate
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	/// True for the single active cutoff.
 	column 'Is Active'

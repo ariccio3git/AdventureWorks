@@ -22,6 +22,8 @@ table Fact_Sales
 		summarizeBy: none
 		sourceColumn: Order Date
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// Foreign key to Dim_Product (product version).
 	column 'Product Key'
 		dataType: int64

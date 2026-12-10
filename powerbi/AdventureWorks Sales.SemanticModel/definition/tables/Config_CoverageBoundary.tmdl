@@ -22,6 +22,8 @@ table Config_CoverageBoundary
 		summarizeBy: none
 		sourceColumn: CoverageStartDate
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// Last date of accepted coverage.
 	column 'Coverage End Date'
 		dataType: dateTime
@@ -31,6 +33,8 @@ table Config_CoverageBoundary
 		lineageTag: 5c081155-d0ee-4756-9aed-d700d0869e66
 		summarizeBy: none
 		sourceColumn: CoverageEndDate
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	/// Approved rows only are used.
 	column 'Validation Status'

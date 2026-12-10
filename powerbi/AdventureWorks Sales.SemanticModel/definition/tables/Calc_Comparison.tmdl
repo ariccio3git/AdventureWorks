@@ -150,7 +150,7 @@ table Calc_Comparison
 					        'Config_MetricCatalog'[Approval Status] = "Approved"
 					    )
 					RETURN
-					    IF ( SELECTEDMEASURENAME () IN _eligibleMeasures, "+0.0%;-0.0%;0.0%", SELECTEDMEASUREFORMATSTRING () )
+					    IF ( SELECTEDMEASURENAME () IN _eligibleMeasures, "+#,0.0%;-#,0.0%;0.0%", SELECTEDMEASUREFORMATSTRING () )
 
 		/// Text for display only: the signed Var (whole numbers; percentage points with one decimal and pp), or N/A when Var is blank because CY or PY has no qualifying transactions. Never replaces the numeric Var. Blank when the window is undefined. Rules: metrics.md section 7.
 		calculationItem 'Var Display' =
@@ -204,7 +204,7 @@ table Calc_Comparison
 				                    TRUE (),
 				                    ISBLANK ( _cy ) || ISBLANK ( _py ), "N/A",
 				                    _py <= 0, "N/M",
-				                    FORMAT ( DIVIDE ( _cy - _py, _py ), "+0.0%;-0.0%;0.0%" )
+				                    FORMAT ( DIVIDE ( _cy - _py, _py ), "+#,0.0%;-#,0.0%;0.0%" )
 				                )
 				        )
 				    )
@@ -578,7 +578,7 @@ table Calc_Comparison
 					        'Config_MetricCatalog'[Approval Status] = "Approved"
 					    )
 					RETURN
-					    IF ( SELECTEDMEASURENAME () IN _eligibleMeasures, "+0.0%;-0.0%;0.0%", SELECTEDMEASUREFORMATSTRING () )
+					    IF ( SELECTEDMEASURENAME () IN _eligibleMeasures, "+#,0.0%;-#,0.0%;0.0%", SELECTEDMEASUREFORMATSTRING () )
 
 		/// Comparability warnings for the trend point, using the Comparison Message rules on the point's CY and comparable PY windows. For months after the effective date (prior-year context only), only the displayed prior-year window is tested. Never changes a value. Rules: metrics.md section 8.
 		calculationItem 'Trend Comparison Message' =
@@ -743,6 +743,18 @@ table Calc_Comparison
 				            ),
 				        SELECTEDMEASURE ()
 				    )
+
+		/// Report column header for Var Display: the signed variance, pp for Gross Margin %, or N/A. Same result as Var Display under a readable name. Display only.
+		calculationItem Variance = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "Var Display" )
+
+		/// Report column header for Var % Display: relative variance, N/A or N/M; blank for Gross Margin %. Same result as Var % Display under a readable name. Display only.
+		calculationItem 'Variance %' = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "Var % Display" )
+
+		/// Report legend name for Trend CY. Same result under a readable name. Display only.
+		calculationItem 'Current Year' = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "Trend CY" )
+
+		/// Report legend name for Trend PY. Same result under a readable name. Display only.
+		calculationItem 'Prior Year' = CALCULATE ( SELECTEDMEASURE (), 'Calc_Comparison'[Comparison] = "Trend PY" )
 
 	/// Comparison to apply to approved metrics: CY, PY, Var (CY minus PY; percentage points for Gross Margin %), Var % (relative to positive PY). Rules: metrics.md section 7.
 	column Comparison

@@ -10,6 +10,8 @@ table Param_AsOfDate
 		summarizeBy: none
 		sourceColumn: As Of Date
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// True when the As Of Date is the last day of its calendar month.
 	column 'Is Month End'
 		dataType: boolean
