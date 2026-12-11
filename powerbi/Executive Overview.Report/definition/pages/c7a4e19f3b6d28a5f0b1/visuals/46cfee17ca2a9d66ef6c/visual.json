@@ -425,7 +425,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Net Sales by Sales Territory'"
+                  "Value": "'Sales Territory Performance'"
                 }
               }
             },
@@ -497,7 +497,32 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Expandable hierarchy; Net Sales vs prior year'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "9D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#5B6573'"
+                    }
+                  }
                 }
               }
             }

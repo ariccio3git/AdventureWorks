@@ -23,11 +23,11 @@
                       "Entity": "Param_AsOfDate"
                     }
                   },
-                  "Property": "As Of Date"
+                  "Property": "As Of Label"
                 }
               },
-              "queryRef": "Param_AsOfDate.As Of Date",
-              "nativeQueryRef": "As Of Date",
+              "queryRef": "Param_AsOfDate.As Of Label",
+              "nativeQueryRef": "As Of Label",
               "active": true
             }
           ]
@@ -43,7 +43,7 @@
                     "Entity": "Param_AsOfDate"
                   }
                 },
-                "Property": "As Of Date"
+                "Property": "As Of Label"
               }
             },
             "direction": "Descending"
@@ -137,7 +137,7 @@
                                   "Source": "p"
                                 }
                               },
-                              "Property": "As Of Date"
+                              "Property": "As Of Label"
                             }
                           }
                         ],
@@ -145,7 +145,7 @@
                           [
                             {
                               "Literal": {
-                                "Value": "datetime'2013-11-30T00:00:00'"
+                                "Value": "'Latest'"
                               }
                             }
                           ]

@@ -242,6 +242,10 @@ Actual plans: `vw_Fact_Sales` scans both fact tables (clustered index scan ×2, 
 - Bottom-row z-order raised on all three pages; hover behavior needs Desktop confirmation.
 - Limitation: the saved date is a fixed value and must be updated if the cutoff changes.
 
+### 9.18 Step 26.3 Latest label and titles
+
+- `Param_AsOfDate[As Of Label]` added in Power Query from `Is Reporting Cutoff` (no SQL change); `[Effective As Of Date]` also treats a filter on the label as a selection. TMDL load and PBIR validation only; DAX results (Latest = 2013-11-30 and historical months resolve to one date; time-intelligence unchanged) need confirmation in Desktop after a full refresh.
+
 ## 10. Approved exceptions
 
 None.

@@ -79,14 +79,14 @@ Global slicers, in this order and position on every page:
 
 | Slicer | Field | Style | Selection | Default | x, width |
 |---|---|---|---|---|---|
-| Month Ending | `Param_AsOfDate[As Of Date]` | Dropdown | Strict single, no Select all | Saved selection 2013-11-30 (approved cutoff) | 24, 200 |
+| Month Ending | `Param_AsOfDate[As Of Label]` | Dropdown | Strict single, no Select all | Saved selection `Latest` (the approved cutoff) | 24, 200 |
 | Reporting Period | `Param_ReportingPeriod` | Horizontal list | Single, required | YTD | 236, 420 |
 | Calendar | `Param_CalendarType` | Horizontal list | Single, required | Fiscal | 668, 212 |
 | Sales Channel | `Dim_SalesChannel[Sales Channel]` | Dropdown with Select all | Multi | All | 892, 228 |
 | Sales Territory | `Dim_SalesTerritory[Sales Territory Region]` | Dropdown with Select all | Multi | All | 1136, 228 |
 | Product Category | `Dim_Product[Category]` | Dropdown with Select all | Multi | All | 1380, 196 |
 
-- **Month Ending rule for every page, including future pages:** `strictSingleSelect = true` (no Select all, never empty), sync group `MonthEnding`, a **saved selection** of the approved cutoff (`datetime'2013-11-30T00:00:00'` in `objects.general.filter`), and the page Reset Filters bookmark stores the same selection (`merge.general.filter`). The saved date is a fixed value: when the approved cutoff changes, update the slicers and bookmarks and record it in `docs/validation.md`. Measures keep their defensive logic for invalid or empty date contexts.
+- **Month Ending rule for every page, including future pages:** `strictSingleSelect = true` (no Select all, never empty), sync group `MonthEnding`, the field `Param_AsOfDate[As Of Label]` (sorted by As Of Date, descending): the cutoff row is labelled **Latest** and every other month-end shows `yyyy-mm-dd`; a **saved selection** of `'Latest'` (`objects.general.filter`), and the page Reset Filters bookmark stores the same selection (`merge.general.filter`). `Latest` is a stable key built from the SQL-backed `Is Reporting Cutoff` flag, so it follows the approved cutoff with no slicer or bookmark change. The Reporting Context Title still shows the actual date. Measures that read the date must treat a filter on `As Of Label` as a selection (`[Effective As Of Date]` does). Measures keep their defensive logic for invalid or empty date contexts.
 - Global slicers are **synchronized** across pages (sync groups `MonthEnding`, `ReportingPeriod`, `CalendarType`, `SalesChannel`, `SalesTerritory`, `ProductCategory`). Local selectors are never synchronized.
 - A locked, hidden filter on `Param_AsOfDate[Executive Overview Selectable] = True` restricts selectable dates. It is currently report-level; a page with a different date profile (Internet Sales, daily) requires moving it to page level.
 - **Local selectors** (KPI, trend type) are headerless single-select dropdowns, 48 high, directly above the visual they control. Field-parameter slicers must be single-select and saved with a value, because they have no model default.
@@ -201,3 +201,10 @@ Visuals that evaluate comparison windows must not be sliced by `Dim_Date` attrib
 5. Warning indicator and tooltips for every metric shown with a variance.
 6. Profit labels and formats per §8.
 7. Page spec in `docs/specs/`.
+
+## Visual titles and subtitles
+
+- Title = what the visual shows, in business terms (`Net Sales by Channel`, `Channel Performance`, `Top Regional Sales Gains and Declines`). No parenthetical notes or `label:` hints in titles.
+- Subtitle (9 pt, gray) = comparison basis, label meaning, calculation method or behavior (for example `Current vs prior year; label shows Variance %`). Keep it to one line at the visual's width.
+- Dynamic titles state the selected KPI, trend type and period (`Monthly Net Sales Trend, FY2013`).
+- Do not mention retired designs (small multiples, per-channel panels) in titles or subtitles.

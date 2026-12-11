@@ -86,10 +86,10 @@ table *Measures
 		displayFolder: Reporting Date
 		lineageTag: 2cfa95e6-3014-4c76-95da-17f1a9409e0e
 
-	/// The date all reporting windows end on. As Of Date not filtered: the approved reporting cutoff (default and reset). Exactly one As Of Date in context: that date, capped at the cutoff. Several or no As Of Dates in context (invalid selection): blank, so every window measure and Calc_Comparison value is blank. Report profile filters must be applied to the profile flag, not to As Of Date. Rules: metrics.md section 4.
+	/// The date all reporting windows end on. As Of Date and As Of Label not filtered: the approved reporting cutoff (default and reset). Exactly one As Of Date in context: that date, capped at the cutoff. Several or no As Of Dates in context (invalid selection): blank, so every window measure and Calc_Comparison value is blank. Report profile filters must be applied to the profile flag, not to As Of Date. Rules: metrics.md section 4.
 	measure 'Effective As Of Date' =
 			VAR _cutoff = [Approved Reporting Cutoff]
-			VAR _hasSelection = ISFILTERED ( 'Param_AsOfDate'[As Of Date] )
+			VAR _hasSelection = ISFILTERED ( 'Param_AsOfDate'[As Of Date] ) || ISFILTERED ( 'Param_AsOfDate'[As Of Label] )
 			VAR _selected =
 			    IF ( HASONEVALUE ( 'Param_AsOfDate'[As Of Date] ), VALUES ( 'Param_AsOfDate'[As Of Date] ) )
 			RETURN
@@ -1106,13 +1106,13 @@ table *Measures
 			        NOT ISBLANK ( _asOf ) && NOT ISBLANK ( _yearStart ),
 			        SWITCH (
 			            _type,
-			            "Monthly CY vs PY", "Monthly, selected channels, " & _prefix & _year,
-			            "Cumulative YTD", "Cumulative YTD, selected channels, " & _prefix & _year,
-			            "Trailing 12 Months", "Trailing 12 Months, selected channels"
+			            "Monthly CY vs PY", "Monthly " & _kpi & " Trend, " & _prefix & _year,
+			            "Cumulative YTD", "Cumulative YTD " & _kpi & " Trend, " & _prefix & _year,
+			            "Trailing 12 Months", "Trailing 12 Months " & _kpi & " Trend"
 			        )
 			    )
 			RETURN
-			    _kpi & IF ( NOT ISBLANK ( _detail ), ": " & _detail )
+			    IF ( NOT ISBLANK ( _detail ), _detail, _kpi )
 		displayFolder: Display
 		lineageTag: 6b0d176b-0963-4c0c-8fed-2e245128edab
 

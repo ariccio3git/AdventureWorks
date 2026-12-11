@@ -157,7 +157,7 @@
                                               "Source": "p"
                                             }
                                           },
-                                          "Property": "As Of Date"
+                                          "Property": "As Of Label"
                                         }
                                       }
                                     ],
@@ -165,7 +165,7 @@
                                       [
                                         {
                                           "Literal": {
-                                            "Value": "datetime'2013-11-30T00:00:00'"
+                                            "Value": "'Latest'"
                                           }
                                         }
                                       ]
@@ -191,7 +191,7 @@
                           "Entity": "Param_AsOfDate"
                         }
                       },
-                      "Property": "As Of Date"
+                      "Property": "As Of Label"
                     }
                   }
                 }

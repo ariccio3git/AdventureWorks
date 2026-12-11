@@ -12,6 +12,14 @@ table Param_AsOfDate
 
 		annotation UnderlyingDateTimeDataType = Date
 
+	/// Display label for the As Of slicer: "Latest" for the active approved reporting cutoff (a stable key that follows the cutoff when it changes), otherwise the date as yyyy-mm-dd. Sorted by As Of Date. Filtering it filters the same row, so [Effective As Of Date] resolves the single date.
+	column 'As Of Label'
+		dataType: string
+		lineageTag: 5b0e3f0a-6c1d-4e9b-8a47-2d9c7e1f3a61
+		summarizeBy: none
+		sourceColumn: As Of Label
+		sortByColumn: 'As Of Date'
+
 	/// True when the As Of Date is the last day of its calendar month.
 	column 'Is Month End'
 		dataType: boolean
@@ -46,7 +54,8 @@ table Param_AsOfDate
 				    Source = Sql.Database(Server, Database),
 				    Navigation = Source{[Schema = "reporting", Item = "vw_Param_AsOfDate"]}[Data],
 				    Selected = Table.SelectColumns(Navigation, {"As Of Date", "Is Month End", "Is Reporting Cutoff", "Executive Overview Selectable"}),
-				    Typed = Table.TransformColumnTypes(Selected, {{"As Of Date", type date}, {"Is Month End", type logical}, {"Is Reporting Cutoff", type logical}, {"Executive Overview Selectable", type logical}})
+				    Typed = Table.TransformColumnTypes(Selected, {{"As Of Date", type date}, {"Is Month End", type logical}, {"Is Reporting Cutoff", type logical}, {"Executive Overview Selectable", type logical}}),
+				    Labeled = Table.AddColumn(Typed, "As Of Label", each if [Is Reporting Cutoff] then "Latest" else Date.ToText([As Of Date], "yyyy-MM-dd"), type text)
 				in
-				    Typed
+				    Labeled
 

@@ -26,8 +26,8 @@ Average Order Value = Net Sales ÷ Orders, a ratio of aggregated amounts at ever
 
 | Visual | Position (x, y, w, h) | Content |
 |---|---|---|
-| Net Sales by Channel (label: Var %) | 24, 354, 340 × 294 | Clustered bar, CY and PY by channel. The CY bar is labeled with its signed Variance %; the PY bar has no label. Report-page tooltip `Tooltip Channel Sales`. Cross-filters |
-| Channel Economics | 376, 354, 624 × 294 | Rows are channels, with a total. Net Sales, Share, Var %, Gross Profit, Margin %, Orders, Avg Order. Does not cross-filter. Uses explicit CY measures (no `Calc_Comparison` filter), including `Orders CY` and `Average Order Value CY` |
+| Net Sales by Channel (subtitle: current vs prior year; label shows Variance %) | 24, 354, 340 × 294 | Clustered bar, CY and PY by channel. The CY bar is labeled with its signed Variance %; the PY bar has no label. Report-page tooltip `Tooltip Channel Sales`. Cross-filters |
+| Channel Performance (was Channel Economics; subtitle: profit at standard cost) | 376, 354, 624 × 294 | Rows are channels, with a total. Net Sales, Share, Var %, Gross Profit, Margin %, Orders, Avg Order. Does not cross-filter. Uses explicit CY measures (no `Calc_Comparison` filter), including `Orders CY` and `Average Order Value CY` |
 | Historical trend | 1012, 394, 564 × 254 (KPI selector 1368, 346, 208 × 48, right-aligned with the chart) | Single native line chart, one navy line for the **combined selected channels** (responds to the channel slicer and cross-filters; no Legend or Small multiples field), for the KPI chosen in the local selector, monthly, current period. Non-additive KPIs are calculated on the combined filter context. Dynamic title and subtitle say "selected channels". Prior-year lines are omitted; the CY vs PY trend is on Executive Overview and Product Performance. The earlier small-multiples design is kept as a pattern in [report-design-standards.md](../report-design-standards.md) |
 | Net Sales by Sales Territory | 24, 654, 720 × 278 | Group › Country › Region, collapsed to Group. Net Sales, Prior year, Var, Var %, Share, Gross Profit, Margin %. Totals on. Cross-filters |
 | Net Sales by Region | 756, 654, 380 × 278 | Clustered bar, CY and PY by region, sorted by CY, same labeling as the channel bar (CY bar labeled with Variance %, PY bar unlabeled) and report-page tooltip `Tooltip Region Sales`; minimum category height lowered so all 10 regions fit without scrolling. Cross-filters |
@@ -56,6 +56,11 @@ The channel bar, territory table, region bar and gains and declines chart **cros
 - Reseller Daily and WTD periods are often blank; the Reseller warnings of [metrics.md](../metrics.md) §8 apply.
 - Average Order Value above order level mostly reflects channel mix.
 - With a single channel selected, channel visuals show one member.
+
+## Step 26.3 notes
+
+- Titles: Net Sales by Channel · Channel Performance · Sales Territory Performance · Net Sales by Region · Top Regional Sales Gains and Declines · dynamic `Monthly [KPI] Trend, FY…` (`Channel Trend Title`). Each carries a one-line subtitle.
+- Month Ending shows `Latest` for the approved cutoff.
 
 ## Step 26.1 notes
 
