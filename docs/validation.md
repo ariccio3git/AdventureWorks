@@ -246,6 +246,10 @@ Actual plans: `vw_Fact_Sales` scans both fact tables (clustered index scan ×2, 
 
 - `Param_AsOfDate[As Of Label]` added in Power Query from `Is Reporting Cutoff` (no SQL change); `[Effective As Of Date]` also treats a filter on the label as a selection. TMDL load and PBIR validation only; DAX results (Latest = 2013-11-30 and historical months resolve to one date; time-intelligence unchanged) need confirmation in Desktop after a full refresh.
 
+### 9.19 Channel & Territory Performance: final manual validation (2026-12-11)
+
+Manual Desktop validation after a full refresh **passed**: the `Latest` Month Ending selection (and historical months), time intelligence, slicer synchronization on all three pages, Reset Filters (restores Latest), visual titles and subtitles, the combined-channel trend, strict single-select Month Ending, and bottom-row layering. Final repository check: PBIR validation 0 errors and TMDL loads (22 tables, 86 measures). Serialization-only changes from the final Desktop save (measure and column reordering, line endings) were discarded. No reconciliation suite was rerun. The page is **complete**; not published.
+
 ## 10. Approved exceptions
 
 None.

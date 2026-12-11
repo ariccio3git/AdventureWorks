@@ -1,6 +1,6 @@
 # Channel & Territory Performance: Page Specification
 
-**Status:** **built, not yet functionally validated** (2026-12-11). Design approved 2026-12-11 with the refinements below. Not published.
+**Status:** **complete** (2026-12-11). Requirements and design approved, implemented, and manual functional validation passed ([validation.md](../validation.md) §9.16–9.19). Not published.
 
 Page behavior only. Metric and comparison rules are in [metrics.md](../metrics.md); shared presentation rules are in [report-design-standards.md](../report-design-standards.md).
 

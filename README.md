@@ -4,7 +4,7 @@
 
 An AI-assisted enterprise business intelligence portfolio built on Microsoft's public AdventureWorks sample data. It is designed to demonstrate senior-level BI development across SQL, semantic modeling, data validation, report design, and source control.
 
-> **Status:** The **Executive Overview** report is complete and passed final acceptance testing (2026-12-10), on a validated SQL reporting layer and semantic model. Nothing has been published to the Power BI Service.
+> **Status:** The **Executive Overview**, **Product Performance** and **Channel & Territory Performance** report pages are complete and validated (2026-12-11), on a validated SQL reporting layer and semantic model. Nothing has been published to the Power BI Service.
 
 ![Executive Overview report, default view](assets/screenshots/executive-overview.png)
 
@@ -38,7 +38,7 @@ Because AdventureWorks contains historical sample data, "today" is defined by a 
 
 | Phase | Scope | Source | Status |
 |---|---|---|---|
-| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview complete; further reports planned |
+| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory complete; further reports planned |
 | 2 | Analytics engineering and ETL | `AdventureWorks2025` | Planned |
 | 3 | Azure or Microsoft Fabric integration | To be determined | Under consideration |
 
@@ -78,6 +78,7 @@ Folders will appear in the repository as content is added.
 - Core semantic model `AdventureWorks Sales` with base measures, validated at gate G2 (results and limitations in [validation.md](docs/validation.md) §9.2)
 - Reporting date, time intelligence, comparability warnings, historical trends and KPI selectors (milestones 3–5)
 - Executive Overview report and acceptance testing (milestone 6; results and accepted limitations in [validation.md](docs/validation.md) §9.10–§9.11)
+- [Product Performance](docs/specs/product-performance.md) and [Channel & Territory Performance](docs/specs/channel-territory-performance.md) pages (milestones 7–8; [validation.md](docs/validation.md) §9.12–§9.19)
 
 **Deferred**
 
