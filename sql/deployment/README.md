@@ -15,6 +15,7 @@
 | 4c | `sql/config/40_apply_warning_only_policy.sql` | reporting DB | Changes the suppression rules to warnings; keeps previous definitions as inactive `_V1` rows; no change when already applied |
 | 4d | `sql/config/50_add_metric_channel_scope.sql` | reporting DB | Adds the metric channel scope (Active Consumers = Internet, Active Resellers = Reseller, others = All); no change when already applied |
 | 4e | `sql/config/60_add_product_metrics.sql` | reporting DB | Inserts the Average Selling Price and Gross Profit per Unit metric rows (2026-12-10); no change when already applied |
+| 4f | `sql/config/70_add_order_value_metric.sql` | reporting DB | Inserts the Average Order Value metric row (2026-12-11); no change when already applied |
 | 5 | `sql/reporting/vw_Dim_Date.sql`, `vw_Dim_Product`, `vw_Dim_SalesChannel`, `vw_Dim_SalesTerritory`, `vw_Dim_Customer`, `vw_Fact_Sales` | reporting DB | `CREATE OR ALTER VIEW` |
 | 6 | `sql/reporting/vw_Param_AsOfDate.sql` | reporting DB | `CREATE OR ALTER VIEW` (depends on `vw_Dim_Date` and `config`) |
 | 7 | `sql/validation/10_reporting_validation.sql`, then `20_performance_baseline.sql` | reporting DB | Read-only gate G1 checks |

@@ -937,6 +937,185 @@ table *Measures
 		displayFolder: Internal
 		lineageTag: 83a77121-7962-4051-b68c-4c1c408f0825
 
+	/// Net Sales divided by Orders, as a ratio of the aggregated amounts at every level (never an average of order values). Orders are distinct order numbers, so the combined-channel value is total Net Sales over total distinct orders. Blank when no orders are recorded. Mix-driven above order level. Rules: metrics.md section 2.
+	measure 'Average Order Value' = DIVIDE ( [Net Sales], [Orders] )
+		formatString: #,0.00
+		displayFolder: Sales
+		lineageTag: f4b7e38b-7a91-4181-9447-aad91735afe4
+
+	/// Font color for Average Order Value variance cells, from the Variance Direction calculation item. Its favorable direction is Neutral (order value reflects channel and order mix), so variances are gray. Conditional formatting only.
+	measure 'Average Order Value Variance Color' =
+			IF (
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Average Order Value], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: f57711e9-bd06-4199-af7e-3ec3bd42b3f6
+
+	/// Tooltip text: comparability warnings for Average Order Value in the current context (it inherits the Orders warnings through the metric catalog).
+	measure 'Average Order Value Tooltip Notes' =
+			VAR _message = CALCULATE ( [Average Order Value], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Average Order Value" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 997da084-2074-4b4c-91b2-ff99eefda0c5
+
+	/// Consolidated comparability warnings for the six Channel & Territory Performance KPIs, each listed once with the metrics it affects.
+	measure 'Channel Comparability Notes' =
+			VAR _all =
+			    {
+			        ( 1, "Net Sales", CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 2, "Gross Profit", CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 3, "Gross Margin %", CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 4, "Orders", CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 5, "Active Customers", CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 6, "Avg Order Value", CALCULATE ( [Average Order Value], 'Calc_Comparison'[Comparison] = "Comparison Message" ) )
+			    }
+			VAR _lines =
+			    GENERATE (
+			        FILTER ( _all, NOT ISBLANK ( [Value3] ) ),
+			        VAR _path = SUBSTITUTE ( [Value3], UNICHAR ( 10 ), "|" )
+			        RETURN
+			            SELECTCOLUMNS ( GENERATESERIES ( 1, PATHLENGTH ( _path ) ), "@Position", [Value], "@Line", PATHITEM ( _path, [Value] ) )
+			    )
+			VAR _distinct =
+			    ADDCOLUMNS (
+			        DISTINCT ( SELECTCOLUMNS ( _lines, "@Message", [@Line] ) ),
+			        "@Order", VAR _m = [@Message] RETURN MINX ( FILTER ( _lines, [@Line] = _m ), [@Position] * 10 + [Value1] ),
+			        "@Metrics",
+			            VAR _m = [@Message]
+			            VAR _same = FILTER ( _lines, [@Line] = _m )
+			            RETURN
+			                IF ( COUNTROWS ( _same ) = 6, "All six KPIs", CONCATENATEX ( _same, [Value2], ", ", [Value1], ASC ) )
+			    )
+			RETURN
+			    CONCATENATEX (
+			        _distinct,
+			        UNICHAR ( 8226 ) & " " & [@Message] & " (" & [@Metrics] & ")",
+			        UNICHAR ( 10 ),
+			        [@Order], ASC
+			    )
+		displayFolder: Presentation
+		lineageTag: 6bcefa20-bc0b-43c6-ad81-bc3c30a980fe
+
+	/// One consolidated warning indicator for the Channel & Territory Performance KPIs; blank when no warning applies.
+	measure 'Channel Comparability Indicator' = IF ( NOT ISBLANK ( [Channel Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
+		displayFolder: Presentation
+		lineageTag: 7c0a6c19-b39f-4023-b2e5-6419ab9671dc
+
+	/// Share of current-period Net Sales among the channels and territories in the current selection. Slicers and cross-filters define the 100% total; the rows, subtotals and hierarchy levels of the visual do not, so every level (region, country, group, channel) is a share of the same grand total, which shows 100%. For channel and territory visuals; Net Sales Share % is the product-level equivalent.
+	measure 'Sales Share %' =
+			VAR _cy = [Net Sales CY]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _cy ),
+			        DIVIDE ( _cy, CALCULATE ( [Net Sales CY], ALLSELECTED ( 'Dim_SalesChannel' ), ALLSELECTED ( 'Dim_SalesTerritory' ) ) )
+			    )
+		formatString: 0.0%
+		displayFolder: Sales
+		lineageTag: d69aedfb-0d2f-411b-8d1e-0da0ff8fe3a3
+
+	/// Font color for current-period Gross Profit and Gross Margin % values: red when the recorded profit is negative (an actual, standard-cost based loss), otherwise blank so the default text color applies. Independent of comparability warnings. Conditional formatting only.
+	measure 'Profit Value Color' =
+			VAR _gp = [Gross Profit CY]
+			RETURN
+			    IF ( NOT ISBLANK ( _gp ) && _gp < 0, "#C0392B" )
+		displayFolder: Presentation
+		lineageTag: 948d0d9c-baff-48e0-89f7-c54aa0a2461f
+
+	/// Net Sales Change for the 5 largest strictly positive and the 5 largest strictly negative regional changes within the slicer and cross-filter selection (at most 5 of each; ties at fifth place are ordered by region name). Blank for all others. Used by the territory gains and declines chart; the region-grain equivalent of Net Sales Change Contributor.
+	measure 'Territory Change Contributor' =
+			VAR _change = [Net Sales Change]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _change ) && _change <> 0,
+			        VAR _region = SELECTEDVALUE ( 'Dim_SalesTerritory'[Sales Territory Region] )
+			        VAR _regions =
+			            ADDCOLUMNS (
+			                ALLSELECTED ( 'Dim_SalesTerritory'[Sales Territory Region] ),
+			                "@Change", [Net Sales Change]
+			            )
+			        VAR _gains =
+			            SELECTCOLUMNS (
+			                TOPN ( 5, FILTER ( _regions, [@Change] > 0 ), [@Change], DESC, 'Dim_SalesTerritory'[Sales Territory Region], ASC ),
+			                "@Region", 'Dim_SalesTerritory'[Sales Territory Region]
+			            )
+			        VAR _declines =
+			            SELECTCOLUMNS (
+			                TOPN ( 5, FILTER ( _regions, [@Change] < 0 ), [@Change], ASC, 'Dim_SalesTerritory'[Sales Territory Region], ASC ),
+			                "@Region", 'Dim_SalesTerritory'[Sales Territory Region]
+			            )
+			        RETURN
+			            IF (
+			                ( _change > 0 && _region IN _gains )
+			                    || ( _change < 0 && _region IN _declines ),
+			                _change
+			            )
+			    )
+		formatString: +#,0;-#,0;0
+		isHidden
+		displayFolder: Internal
+		lineageTag: 848c43d3-7af9-49aa-99a5-e8e140bb95ec
+
+	/// Net Sales CY for territory gains and declines chart members only; blank otherwise.
+	measure 'Territory Contributor Net Sales CY' = IF ( NOT ISBLANK ( [Territory Change Contributor] ), [Net Sales CY] )
+		formatString: #,0
+		isHidden
+		displayFolder: Internal
+		lineageTag: 3e07da41-635e-4158-af8c-f700832a8560
+
+	/// Net Sales PY for territory gains and declines chart members only; blank otherwise.
+	measure 'Territory Contributor Net Sales PY' = IF ( NOT ISBLANK ( [Territory Change Contributor] ), [Net Sales PY] )
+		formatString: #,0
+		isHidden
+		displayFolder: Internal
+		lineageTag: eddb33fa-f43e-4a9d-8286-67569e0081dd
+
+	/// Bar color for territory gains and declines chart members only (green gain, red decline); blank otherwise.
+	measure 'Territory Contributor Color' =
+			VAR _change = [Territory Change Contributor]
+			RETURN
+			    IF ( NOT ISBLANK ( _change ), IF ( _change > 0, "#1E7B45", "#C0392B" ) )
+		isHidden
+		displayFolder: Internal
+		lineageTag: 33932e46-d723-43aa-b9d7-8e267163640d
+
+	/// Dynamic title for the Channel & Territory Performance trend: the KPI selected in Channel Trend KPI, the trend type and the years or months shown. The trend compares channels for the current period only.
+	measure 'Channel Trend Title' =
+			VAR _options =
+			    SUMMARIZE ( 'Param_ChannelTrendKPI', 'Param_ChannelTrendKPI'[Channel Trend KPI], 'Param_ChannelTrendKPI'[Channel Trend KPI Fields] )
+			VAR _kpi =
+			    IF ( COUNTROWS ( _options ) = 1, MAXX ( _options, 'Param_ChannelTrendKPI'[Channel Trend KPI] ), "Selected KPIs" )
+			VAR _asOf = [Effective As Of Date]
+			VAR _type = [Selected Trend Type]
+			VAR _calendar = [Selected Calendar Type]
+			VAR _yearStart =
+			    CALCULATE (
+			        [CY Window Start],
+			        REMOVEFILTERS ( 'Param_ReportingPeriod' ),
+			        'Param_ReportingPeriod'[Reporting Period] = "YTD"
+			    )
+			VAR _year = YEAR ( EOMONTH ( _yearStart, 11 ) )
+			VAR _prefix = IF ( _calendar = "Fiscal", "FY", "" )
+			VAR _years = _prefix & _year & " vs " & _prefix & ( _year - 1 )
+			VAR _detail =
+			    IF (
+			        NOT ISBLANK ( _asOf ) && NOT ISBLANK ( _yearStart ),
+			        SWITCH (
+			            _type,
+			            "Monthly CY vs PY", "Monthly by Channel, " & _prefix & _year,
+			            "Cumulative YTD", "Cumulative YTD by Channel, " & _prefix & _year,
+			            "Trailing 12 Months", "Trailing 12 Months by Channel"
+			        )
+			    )
+			RETURN
+			    _kpi & IF ( NOT ISBLANK ( _detail ), ": " & _detail )
+		displayFolder: Display
+		lineageTag: 6b0d176b-0963-4c0c-8fed-2e245128edab
+
 	column Placeholder
 		dataType: string
 		isHidden

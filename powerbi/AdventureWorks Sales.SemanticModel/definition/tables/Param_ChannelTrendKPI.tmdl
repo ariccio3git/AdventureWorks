@@ -1,0 +1,50 @@
+/// Native field parameter: KPI selector for the Channel & Territory Performance historical trend. Disconnected; filters nothing. The report slicer must be single-select with Net Sales saved as the default.
+table Param_ChannelTrendKPI
+	lineageTag: 0d2194f5-a35d-4dde-a5c4-aa925de59bd6
+
+	/// Sort order of the Channel Trend KPI options.
+	column 'Channel Trend KPI Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6705432e-a155-4fae-9424-aab957eaacf0
+		summarizeBy: none
+		sourceColumn: [Value3]
+
+	/// Field reference of each Channel Trend KPI option (field parameter metadata).
+	column 'Channel Trend KPI Fields'
+		dataType: string
+		isHidden
+		lineageTag: dd53fd8b-e358-436a-9600-48e4e70541a3
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Channel Trend KPI Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	/// KPI shown in the Channel & Territory Performance historical trend. Single selection in the report; default Net Sales.
+	column 'Channel Trend KPI'
+		dataType: string
+		lineageTag: 1016f6f2-de54-49ed-86cf-ec4ce253301b
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Channel Trend KPI Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Channel Trend KPI Fields'
+
+	partition Param_ChannelTrendKPI = calculated
+		mode: import
+		source =
+				{
+				    ("Net Sales", NAMEOF('*Measures'[Net Sales]), 0),
+				    ("Gross Profit", NAMEOF('*Measures'[Gross Profit]), 1),
+				    ("Gross Margin %", NAMEOF('*Measures'[Gross Margin %]), 2),
+				    ("Orders", NAMEOF('*Measures'[Orders]), 3),
+				    ("Active Customers", NAMEOF('*Measures'[Active Customers]), 4),
+				    ("Average Order Value", NAMEOF('*Measures'[Average Order Value]), 5)
+				}

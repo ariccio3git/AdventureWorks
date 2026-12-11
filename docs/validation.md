@@ -704,3 +704,22 @@ A first version used a visual-level "is not blank" filter. Desktop evaluated it 
 | Clicking the scatter legend and a point in Desktop, then Reset Filters | Passed manually (report owner) |
 
 **Final result (2026-12-10): Product Performance is complete.** All manual functional checks passed, including scatter cross-filtering and Reset Filters. The page is not published, and performance was not measured or optimized.
+
+### 9.16 Channel & Territory Performance (2026-12-11)
+
+Implementation of [specs/channel-territory-performance.md](specs/channel-territory-performance.md). **Status: built; DAX, rendering and manual checks are pending.** Power BI Desktop could not be loaded from the command line in this session (the Store build did not open the `.pbip`; the windows it started stayed untitled and were ended), so nothing below that needs the live model has run.
+
+**Changes.** `sql/config/70_add_order_value_metric.sql` (one `config.MetricCatalog` row: Average Order Value, Neutral, scope All, displaced-posting affected, composition sensitive); measures `Average Order Value` (+ variance color, tooltip notes), `Channel Comparability Notes` and `Indicator`, `Sales Share %`, `Profit Value Color`, `Channel Trend Title`, the region-grain `Territory Change Contributor` set (4 hidden measures); field parameter `Param_ChannelTrendKPI`. The existing product contributor measures were not reusable (they hard-code `Dim_Product`), so region-grain equivalents were added. Net Sales Change, Net Sales CY/PY, Gross Profit CY, Gross Margin % CY and the variance measures are reused unchanged.
+
+| Check | Result |
+|---|---|
+| `70_add_order_value_metric.sql`: deploy, then re-run | Passed: 1 row inserted, then 0 |
+| Order numbers are unique across channels (source tables): 27,659 Internet + 3,796 Reseller = 31,455 distinct combined; overlap 0 | Passed, so Orders and Average Order Value are meaningful for the combined channels |
+| Each order has exactly one territory in both fact tables (0 orders with more than one) | Passed, so Orders add up across territories |
+| Fiscal YTD at the cutoff (Jul to Nov 2013), source SQL: Net Sales Internet 7,824,451, Reseller 14,375,515; Orders 9,943 and 800 (10,743 combined); Average Order Value 786.93, 17,969.39 and 2,066.46 combined | Recorded, expected values for the DAX comparison |
+| Same period, source SQL, Net Sales share by region: Southwest 19.46%, Northwest 15.23%, Australia 12.45%, Canada 12.11%, United Kingdom 9.66%, France 9.30%, Germany 7.39%, Central 5.45%, Southeast 4.80%, Northeast 4.14% (10 regions; `NA` has no sales) | Recorded, expected values for `Sales Share %` |
+| PBIR validation (`powerbi-report-author validate`, bookmark copy at schema 2.1.0) | Passed: 0 errors; only the known unreachable-schema warning |
+| Page interactions: 4 drivers (channel bar, territory table, region bar, gains chart) cross-filter; all other visuals `NoFilter` | Generated; not yet exercised |
+| No cross-filtering visual uses `Calc_Comparison` (the economics table, which does, emits no filter) | By construction; confirm in Desktop |
+
+**Pending (needs Desktop):** refresh and DAX reconciliation of Average Order Value, Sales Share % (channel, territory group, country, region, subtotals and grand total, and under channel and region slicer and cross-filter selections), Territory Change Contributor (at most 5 strictly positive and 5 strictly negative), and the CY KPI values against the source values above; rendering review; cross-filter, Reset Filters and slicer-synchronization tests; Average Order Value warnings and neutral color.

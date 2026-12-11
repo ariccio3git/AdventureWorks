@@ -36,6 +36,7 @@ ref table Param_TrendContext
 ref table Param_MatrixKPI
 ref table Param_TrendKPI
 ref table Param_ProductTrendKPI
+ref table Param_ChannelTrendKPI
 
 ref cultureInfo en-US
 

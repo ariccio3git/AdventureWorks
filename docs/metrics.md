@@ -28,6 +28,7 @@ Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approv
 | Standard Product Cost | Supporting | `SUM(TotalProductCost)` | Additive |
 | Average Selling Price | Supporting (approved 2026-12-10) | Net Sales ÷ Units Sold | Ratio of aggregated amounts at every level. Blank when no units are recorded |
 | Gross Profit per Unit | Supporting (approved 2026-12-10) | Gross Profit ÷ Units Sold (standard-cost based) | Ratio of aggregated amounts at every level; negative values are valid |
+| Average Order Value | Supporting (approved 2026-12-11) | Net Sales ÷ Orders | Ratio of aggregated amounts at every level, never an average of order values. Orders are distinct order numbers, so the combined-channel value is total Net Sales over total distinct orders. Favorable direction **Neutral** (reflects order and channel mix). Inherits the Orders warnings |
 
 - Gross Profit and Gross Margin % are **standard-cost based**, not actual or accounting profit. Net Sales is not accounting revenue.
 - **Currency:** the source reporting currency is unconfirmed ([data-discovery.md](data-discovery.md) §11.3). Show monetary values **without currency symbols or codes** until it is verified. Perform no conversion.
@@ -150,7 +151,7 @@ Fiscal and calendar quarters share boundaries, so Calendar Type does not change 
 |---|---|---|
 | Monetary values and counts | Whole number with thousands separators | 22,199,966 |
 | Percentages, including relative variance | One decimal place | 14.5% |
-| Per-unit amounts (Average Selling Price, Gross Profit per Unit) | Two decimals with thousands separators | 340.65 |
+| Per-unit and per-order amounts (Average Selling Price, Gross Profit per Unit, Average Order Value) | Two decimals with thousands separators | 340.65 |
 | Gross Margin % absolute variance | Percentage points, one decimal, `pp` suffix | +3.1 pp |
 | Variances | Explicit + or −; zero has no sign | +8,989,492 |
 

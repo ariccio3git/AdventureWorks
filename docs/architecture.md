@@ -524,6 +524,7 @@ Milestones 1–6 delivered Executive Overview; milestone 7 onward adds pages to 
 | 6 | **Executive Overview report**, including on-report presentation of comparability warnings | G5 | Wireframe and theme approval | Specification acceptance checks. **Complete (2026-12-10)** |
 
 | 7 | **Product Performance page**, page navigation, two per-unit metrics | 6 | Proposal approval | New functionality only ([validation.md](validation.md) §9.12) |
+| 8 | **Channel & Territory Performance page**, Average Order Value | 7 | Design approval (2026-12-11) | New functionality only ([validation.md](validation.md) §9.16) |
 
 Milestone 7 added: `config.MetricCatalog` rows for Average Selling Price and Gross Profit per Unit (`sql/config/60_add_product_metrics.sql`); those two measures, Net Sales Change, Net Sales Share % and Product Status; hidden helpers for change validity and product ranking; presentation measures for the page; and `Param_ProductTrendKPI`. Existing measures, calculation items and relationships are unchanged.
 

@@ -12,7 +12,7 @@ One multi-page report on the shared `AdventureWorks Sales` semantic model (appro
 |---|---|---|
 | 1 | Executive Overview | Built |
 | 2 | Product Performance | Complete |
-| 3 | Channel & Territory Performance | Planned |
+| 3 | Channel & Territory Performance | Built; functional validation pending |
 | 4 | Internet Sales Performance | Planned |
 | 5 | Reseller Sales Performance | Planned |
 | 6 | Customer Analytics | Planned |

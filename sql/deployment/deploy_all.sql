@@ -15,6 +15,7 @@
 :r sql/config/40_apply_warning_only_policy.sql
 :r sql/config/50_add_metric_channel_scope.sql
 :r sql/config/60_add_product_metrics.sql
+:r sql/config/70_add_order_value_metric.sql
 :r sql/reporting/vw_Dim_Date.sql
 :r sql/reporting/vw_Dim_Product.sql
 :r sql/reporting/vw_Dim_SalesChannel.sql
