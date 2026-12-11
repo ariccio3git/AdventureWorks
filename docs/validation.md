@@ -768,3 +768,15 @@ Technical checks: report validation 0 errors (also with the bookmark schema at 2
 Technical checks: header geometry identical on the three visible pages; no overlap (title ends at 504, context 516 to 1436, Reset from 1448); the context text (at most about 500 px at 15 pt) fits 920 px; report validation 0 errors. **Pending in Desktop:** trend rendering and independent scales, and the three headers.
 
 **Trend formatting (2026-12-11).** After the trend rendered, the small multiples were formatted: layout 2 rows × 1 column (the earlier layout values were written as plain `1` and `2`, not integer literals `1L` and `2L`, and Desktop showed 4 rows; they are integer literals now), panel titles on (Segoe UI Semibold 10 pt, navy, top), month labels 9 pt, container padding 4/2/6/6. Channel is not in Legend. **Line color:** per-channel colors (Internet navy, Reseller blue) were not attempted: without a Legend field a data-point color selector has nothing to bind to, so both panels keep navy as instructed. Independent Y scales: `sharedAxis = false` is set (confirmed in the file); the scales themselves are confirmed only by viewing. Technical checks: report validation 0 errors; only the trend visual file changed (headers, other visuals, tooltips and bookmark untouched). **Pending in Desktop:** 2 × 1 layout, panel titles, month labels and independent scales.
+
+**Desktop save review (2026-12-11).** The report owner corrected the trend Y-axis settings in Desktop and saved; accepted: both channel lines navy, independent scales. Diff against `7ddfecc`, ignoring line endings (Desktop wrote CRLF in about 50 report files; the repository normalizes to LF, so these are not content changes):
+
+| Change | Assessment |
+|---|---|
+| Trend `valueAxis.scaleToFit = true` added (`sharedAxis = false` kept) | **The change that produced independent Y scales.** Kept; documented in the design standards |
+| Trend `Rows` role written before `Y`; filter keys reordered | Serialization order only. Kept |
+| `%2AMeasures.tmdl`: `Units Sold CY` and `Current Product Status` moved after the trend title measure; blank lines added | Desktop reordering, no definition changed. **Not committed** (restored to the checkpoint version) to keep unrelated measures untouched |
+| `Param_ChannelTrendKPI.tmdl`: trailing blank line | Not committed |
+| Nothing else (no layout, header, tooltip, bookmark or page-order change) | — |
+
+Technical checks: report validation 0 errors; layout still 2 rows × 1 column, Channel only in Small multiples, navy fill.

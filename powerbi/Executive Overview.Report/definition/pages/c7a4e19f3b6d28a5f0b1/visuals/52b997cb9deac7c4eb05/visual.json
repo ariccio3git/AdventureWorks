@@ -33,6 +33,25 @@
             }
           ]
         },
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Dim_SalesChannel"
+                    }
+                  },
+                  "Property": "Sales Channel"
+                }
+              },
+              "queryRef": "Dim_SalesChannel.Sales Channel",
+              "nativeQueryRef": "Sales Channel",
+              "displayName": "Channel"
+            }
+          ]
+        },
         "Y": {
           "projections": [
             {
@@ -65,25 +84,6 @@
               },
               "index": 0,
               "length": 1
-            }
-          ]
-        },
-        "Rows": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Dim_SalesChannel"
-                    }
-                  },
-                  "Property": "Sales Channel"
-                }
-              },
-              "queryRef": "Dim_SalesChannel.Sales Channel",
-              "nativeQueryRef": "Sales Channel",
-              "displayName": "Channel"
             }
           ]
         }
@@ -180,6 +180,13 @@
               "expr": {
                 "Literal": {
                   "Value": "9D"
+                }
+              }
+            },
+            "scaleToFit": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }
@@ -464,8 +471,6 @@
           }
         },
         "type": "Categorical",
-        "howCreated": "User",
-        "isHiddenInViewMode": true,
         "filter": {
           "Version": 2,
           "From": [
@@ -504,7 +509,9 @@
               }
             }
           ]
-        }
+        },
+        "howCreated": "User",
+        "isHiddenInViewMode": true
       }
     ]
   }

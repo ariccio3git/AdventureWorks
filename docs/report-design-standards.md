@@ -110,6 +110,23 @@ Six cards, each 242 × 140, at x = 24, 286, 548, 810, 1072, 1334. Each is three 
 | Trend line | `Dim_Date[Month Year]` axis; Current Year solid 3 px with markers, Prior Year dashed 2 px gray; legend top right; no axis titles; automatic Y minimum |
 | Comparison values | In visuals that **cannot** cross-filter (cards, comparison strips, period matrix, trend), `Calc_Comparison` columns and filters are allowed. In visuals that **can** cross-filter, use explicit measures (for example `Net Sales CY`); see §12 |
 
+### Small multiples with independent Y scales (line chart)
+
+Configuration accepted in Desktop (Channel & Territory Performance trend):
+
+| Setting | Value |
+|---|---|
+| Fields | Small multiples (`Rows`) = the splitting field; **Legend (`Series`) empty** (the same field in both gives "Data shapes must contain at least one group or calculation that outputs data") |
+| `valueAxis.sharedAxis` | `false` (Y axis not shared) |
+| `valueAxis.scaleToFit` | `true` (Scale to fit), **added by Desktop and required for each panel to scale to its own data**; `sharedAxis` alone was not enough |
+| `valueAxis.show` | `true`, 9 pt, so each panel shows its own scale |
+| `smallMultiplesLayout` | `layoutType` `'custom'`, `rowCount` `2L`, `columnCount` `1L` (integer literals with the `L` suffix; plain numbers were ignored and 4 rows appeared) |
+| `subheader` | panel titles on: Segoe UI Semibold 10 pt, navy, top |
+| `dataPoint` | one fill (navy); per-panel colors need a Legend field and are not used |
+| Subtitle | state that each panel has its own Y scale |
+
+Independent scales hide cross-panel magnitude differences, so pair them with a visual that shows levels on a common scale.
+
 ## 8. Formatting
 
 - No currency symbols or codes. Amounts and counts: whole numbers with thousands separators. Percentages: one decimal. Margin variance: `pp`.
