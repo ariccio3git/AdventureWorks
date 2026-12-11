@@ -22,6 +22,9 @@
 
 `sqlcmd -S localhost -E -C -b -I -i sql/deployment/deploy_all.sql` runs steps 1–6 (including 4b to 4e) in order and stops at the first error. **Always pass `-I`** (QUOTED_IDENTIFIER ON): `sqlcmd` defaults to OFF, which filtered indexes and views reject. The scripts also set it themselves.
 
+## After changing configuration data
+The model loads the `config` tables by import. After any change to `config.MetricCatalog`, rules, events, coverage boundaries or the reporting cutoff (for example a new metric row), run a **full refresh** of the model in Power BI Desktop (Refresh, not only reopening the project: a reopened project can hold the previous data). Before the refresh, a new metric is not eligible for the comparison calculation group and shows unmodified, all-history values with identical CY, PY and variance cells. Published datasets need a dataset refresh as well.
+
 ## Safety properties
 - Every script after step 1 starts with `USE [AdventureWorks_Reporting]`, then verifies `DB_NAME()`. On a mismatch it raises an error and sets `NOEXEC ON`, so no later batch runs. In SSMS, reconnect after such a failure.
 - No script contains `DROP`, `TRUNCATE`, `DELETE` or `MERGE`. Tables and schemas are created only if absent; seed rows are inserted only if their natural key is absent. Only migration scripts (steps 4b, 4c, 4d) contain `UPDATE`, and only for rows still in their expected prior state.

@@ -33,70 +33,6 @@
             }
           ]
         },
-        "Tooltips": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "*Measures"
-                    }
-                  },
-                  "Property": "Net Sales CY"
-                }
-              },
-              "queryRef": "*Measures.Net Sales CY",
-              "nativeQueryRef": "Net Sales CY",
-              "displayName": "Current year"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "*Measures"
-                    }
-                  },
-                  "Property": "Net Sales PY"
-                }
-              },
-              "queryRef": "*Measures.Net Sales PY",
-              "nativeQueryRef": "Net Sales PY",
-              "displayName": "Prior year"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "*Measures"
-                    }
-                  },
-                  "Property": "Net Sales Variance"
-                }
-              },
-              "queryRef": "*Measures.Net Sales Variance",
-              "nativeQueryRef": "Net Sales Variance",
-              "displayName": "Variance"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "*Measures"
-                    }
-                  },
-                  "Property": "Net Sales Variance %"
-                }
-              },
-              "queryRef": "*Measures.Net Sales Variance %",
-              "nativeQueryRef": "Net Sales Variance %",
-              "displayName": "Variance %"
-            }
-          ]
-        },
         "Y": {
           "projections": [
             {
@@ -107,11 +43,11 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Net Sales CY"
+                  "Property": "Net Sales CY Variance Label"
                 }
               },
-              "queryRef": "*Measures.Net Sales CY",
-              "nativeQueryRef": "Net Sales CY",
+              "queryRef": "*Measures.Net Sales CY Variance Label",
+              "nativeQueryRef": "Net Sales CY Variance Label",
               "displayName": "Current year"
             },
             {
@@ -142,7 +78,7 @@
                     "Entity": "*Measures"
                   }
                 },
-                "Property": "Net Sales CY"
+                "Property": "Net Sales CY Variance Label"
               }
             },
             "direction": "Descending"
@@ -167,7 +103,7 @@
             }
           },
           "selector": {
-            "metadata": "*Measures.Net Sales CY"
+            "metadata": "*Measures.Net Sales CY Variance Label"
           }
         },
         {
@@ -203,20 +139,6 @@
               "expr": {
                 "Literal": {
                   "Value": "10D"
-                }
-              }
-            },
-            "labelDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            },
-            "labelPrecision": {
-              "expr": {
-                "Literal": {
-                  "Value": "0L"
                 }
               }
             },
@@ -335,6 +257,13 @@
                   "Value": "3L"
                 }
               }
+            },
+            "preferredCategoryWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "16D"
+                }
+              }
             }
           }
         }
@@ -354,7 +283,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Net Sales by Region: Current vs Prior Year'"
+                  "Value": "'Net Sales by Region (label: Var %)'"
                 }
               }
             },
@@ -427,6 +356,33 @@
               "expr": {
                 "Literal": {
                   "Value": "8D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualTooltip": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "type": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Canvas'"
+                }
+              }
+            },
+            "section": {
+              "expr": {
+                "Literal": {
+                  "Value": "'f4a6b8c0d2e3157924cf'"
                 }
               }
             }

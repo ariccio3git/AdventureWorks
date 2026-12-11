@@ -43,11 +43,11 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Net Sales"
+                  "Property": "Net Sales CY"
                 }
               },
-              "queryRef": "*Measures.Net Sales",
-              "nativeQueryRef": "Net Sales",
+              "queryRef": "*Measures.Net Sales CY",
+              "nativeQueryRef": "Net Sales CY",
               "displayName": "Net Sales"
             },
             {
@@ -88,11 +88,11 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Gross Profit"
+                  "Property": "Gross Profit CY"
                 }
               },
-              "queryRef": "*Measures.Gross Profit",
-              "nativeQueryRef": "Gross Profit",
+              "queryRef": "*Measures.Gross Profit CY",
+              "nativeQueryRef": "Gross Profit CY",
               "displayName": "Gross Profit"
             },
             {
@@ -103,11 +103,11 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Gross Margin %"
+                  "Property": "Gross Margin % CY"
                 }
               },
-              "queryRef": "*Measures.Gross Margin %",
-              "nativeQueryRef": "Gross Margin %",
+              "queryRef": "*Measures.Gross Margin % CY",
+              "nativeQueryRef": "Gross Margin % CY",
               "displayName": "Margin %"
             },
             {
@@ -118,11 +118,11 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Orders"
+                  "Property": "Orders CY"
                 }
               },
-              "queryRef": "*Measures.Orders",
-              "nativeQueryRef": "Orders",
+              "queryRef": "*Measures.Orders CY",
+              "nativeQueryRef": "Orders CY",
               "displayName": "Orders"
             },
             {
@@ -133,11 +133,11 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Average Order Value"
+                  "Property": "Average Order Value CY"
                 }
               },
-              "queryRef": "*Measures.Average Order Value",
-              "nativeQueryRef": "Average Order Value",
+              "queryRef": "*Measures.Average Order Value CY",
+              "nativeQueryRef": "Average Order Value CY",
               "displayName": "Avg Order"
             }
           ]
@@ -153,7 +153,7 @@
                     "Entity": "*Measures"
                   }
                 },
-                "Property": "Net Sales"
+                "Property": "Net Sales CY"
               }
             },
             "direction": "Descending"
@@ -251,7 +251,7 @@
                 }
               }
             ],
-            "metadata": "*Measures.Gross Profit"
+            "metadata": "*Measures.Gross Profit CY"
           }
         },
         {
@@ -281,7 +281,7 @@
                 }
               }
             ],
-            "metadata": "*Measures.Gross Margin %"
+            "metadata": "*Measures.Gross Margin % CY"
           }
         }
       ],
@@ -423,64 +423,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "Filter78afcd7414e1e3d8e585cb17",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Calc_Comparison"
-              }
-            },
-            "Property": "Comparison"
-          }
-        },
-        "type": "Categorical",
-        "howCreated": "User",
-        "isHiddenInViewMode": true,
-        "filter": {
-          "Version": 2,
-          "From": [
-            {
-              "Name": "t",
-              "Entity": "Calc_Comparison",
-              "Type": 0
-            }
-          ],
-          "Where": [
-            {
-              "Condition": {
-                "In": {
-                  "Expressions": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Source": "t"
-                          }
-                        },
-                        "Property": "Comparison"
-                      }
-                    }
-                  ],
-                  "Values": [
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'CY'"
-                        }
-                      }
-                    ]
-                  ]
-                }
-              }
-            }
-          ]
-        }
-      }
-    ]
   }
 }

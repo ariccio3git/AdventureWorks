@@ -1116,6 +1116,29 @@ table *Measures
 		displayFolder: Display
 		lineageTag: 6b0d176b-0963-4c0c-8fed-2e245128edab
 
+	/// Orders for the current-year window (CY calculation item), for cross-filtering visuals that cannot use a Calc_Comparison filter: the Channel Economics table.
+	measure 'Orders CY' = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: a92ac8d6-52bf-4793-8b0a-fb33210bb0d5
+
+	/// Average Order Value for the current-year window (CY calculation item), for visuals that cannot use a Calc_Comparison filter: the Channel Economics table.
+	measure 'Average Order Value CY' = CALCULATE ( [Average Order Value], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0.00
+		displayFolder: Presentation
+		lineageTag: 68b93cee-c642-42b4-9eb6-ca42dcf353bd
+
+	/// Net Sales for the current-year window, for the data labels of the channel and region bars only. The value (and so the bar length) is Net Sales CY; its dynamic format string displays the Net Sales Variance % text instead of the amount, so the label shows the signed variance (N/A or N/M where the standard rules say so). Do not use for any other purpose: every formatted display of this measure shows the variance text.
+	measure 'Net Sales CY Variance Label' = [Net Sales CY]
+		isHidden
+		displayFolder: Internal
+		lineageTag: ba44fa53-4130-4d79-9872-fb98fef4a8c0
+		formatStringDefinition =
+				VAR _text = [Net Sales Variance %]
+				VAR _literal = """" & SUBSTITUTE ( _text, """", "" ) & """"
+				RETURN
+				    IF ( ISBLANK ( _text ), "#,0", _literal & ";" & _literal & ";" & _literal )
+
 	column Placeholder
 		dataType: string
 		isHidden

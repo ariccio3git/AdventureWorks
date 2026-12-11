@@ -26,11 +26,11 @@ Average Order Value = Net Sales ÷ Orders, a ratio of aggregated amounts at ever
 
 | Visual | Position (x, y, w, h) | Content |
 |---|---|---|
-| Net Sales by Sales Channel | 24, 354, 340 × 294 | Clustered bar, CY and PY by channel. Cross-filters |
-| Channel Economics | 376, 354, 624 × 294 | Rows are channels, with a total. Net Sales, Share, Var %, Gross Profit, Margin %, Orders, Avg Order. Does not cross-filter (uses a visual-level CY filter) |
-| Trend by channel | 1012, 394, 564 × 254 | Current-period values by month, one line per channel (Internet navy, Reseller blue), for the KPI chosen in the local selector, always monthly (the Trend Type selector is not offered on this page: its CY vs PY options do not apply to a by-channel view). Prior-year lines are omitted to avoid four series; the CY vs PY trend is on Executive Overview and Product Performance. No effect on other visuals |
+| Net Sales by Channel (label: Var %) | 24, 354, 340 × 294 | Clustered bar, CY and PY by channel. The CY bar is labeled with its signed Variance %; the PY bar has no label. Report-page tooltip `Tooltip Channel Sales`. Cross-filters |
+| Channel Economics | 376, 354, 624 × 294 | Rows are channels, with a total. Net Sales, Share, Var %, Gross Profit, Margin %, Orders, Avg Order. Does not cross-filter. Uses explicit CY measures (no `Calc_Comparison` filter), including `Orders CY` and `Average Order Value CY` |
+| Trend by channel | 1012, 394, 564 × 254 (KPI selector 1368, 346, 208 × 48, right-aligned with the chart) | Native small multiples: one panel per channel, **each with its own Y scale** (stated in the subtitle, Y axis shown in every panel), for the KPI chosen in the local selector, monthly, current period. Prior-year lines are omitted; the CY vs PY trend is on Executive Overview and Product Performance. No effect on other visuals |
 | Net Sales by Sales Territory | 24, 654, 720 × 278 | Group › Country › Region, collapsed to Group. Net Sales, Prior year, Var, Var %, Share, Gross Profit, Margin %. Totals on. Cross-filters |
-| Net Sales by Region | 756, 654, 380 × 278 | Clustered bar, CY and PY by region, sorted by CY, labels on the CY bars only (PY is in the tooltip and the territory table) so all 10 regions fit without scrolling. Cross-filters |
+| Net Sales by Region | 756, 654, 380 × 278 | Clustered bar, CY and PY by region, sorted by CY, same labeling as the channel bar (CY bar labeled with Variance %, PY bar unlabeled) and report-page tooltip `Tooltip Region Sales`; minimum category height lowered so all 10 regions fit without scrolling. Cross-filters |
 | Net Sales Change by Region | 1148, 654, 428 × 278 | Diverging bar of up to 5 strictly positive and up to 5 strictly negative changes, at region grain, no drill. Cross-filters |
 
 The Channel × Territory matrix is deferred.
@@ -41,6 +41,9 @@ The Channel × Territory matrix is deferred.
 - **Territory gains and declines** use Net Sales Change, so the existing validity rule applies: a region is blank when its comparison period is not valid for the selected channels ([metrics.md](../metrics.md) §7). Strictly positive and strictly negative only; ties at fifth place are ordered by region name, so there are never more than five of each.
 - **Profit coloring:** Gross Profit and Margin % values are red when the recorded profit is negative (an actual loss, independent of warnings). Variance colors follow each metric's favorable direction. Comparability warnings appear only in the status-line indicator and tooltips.
 - **Average Order Value variance** is neutral gray by design.
+
+- **Bar labels and tooltips:** the label measure `Net Sales CY Variance Label` returns Net Sales CY (so bar lengths are the actual CY values); its dynamic format string displays the `Net Sales Variance %` text, including N/A and N/M. It is for these two charts only. The default tooltip would repeat the hovered bar's own value, so both charts use a report-page tooltip (region or channel, then CY, PY, Variance and Var % once, for either bar).
+- **Independent trend scales:** the by-channel panels deliberately do not share a Y axis, because Average Order Value differs about twenty-fold between channels. Compare levels with the channel bar or the table, not by panel height.
 
 ## 6. Interactions
 
