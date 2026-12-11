@@ -1083,7 +1083,7 @@ table *Measures
 		displayFolder: Internal
 		lineageTag: 33932e46-d723-43aa-b9d7-8e267163640d
 
-	/// Dynamic title for the Channel & Territory Performance trend: the KPI selected in Channel Trend KPI, the trend type and the years or months shown. The trend compares channels for the current period only.
+	/// Dynamic title for the Channel & Territory Performance trend: the KPI selected in Channel Trend KPI, the trend type and the years or months shown. The trend is one combined line for the selected channels, current period only.
 	measure 'Channel Trend Title' =
 			VAR _options =
 			    SUMMARIZE ( 'Param_ChannelTrendKPI', 'Param_ChannelTrendKPI'[Channel Trend KPI], 'Param_ChannelTrendKPI'[Channel Trend KPI Fields] )
@@ -1106,9 +1106,9 @@ table *Measures
 			        NOT ISBLANK ( _asOf ) && NOT ISBLANK ( _yearStart ),
 			        SWITCH (
 			            _type,
-			            "Monthly CY vs PY", "Monthly by Channel, " & _prefix & _year,
-			            "Cumulative YTD", "Cumulative YTD by Channel, " & _prefix & _year,
-			            "Trailing 12 Months", "Trailing 12 Months by Channel"
+			            "Monthly CY vs PY", "Monthly, selected channels, " & _prefix & _year,
+			            "Cumulative YTD", "Cumulative YTD, selected channels, " & _prefix & _year,
+			            "Trailing 12 Months", "Trailing 12 Months, selected channels"
 			        )
 			    )
 			RETURN

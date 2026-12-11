@@ -125,20 +125,61 @@
                         "strictSingleSelect": {
                           "expr": {
                             "Literal": {
-                              "Value": "false"
+                              "Value": "true"
                             }
                           }
                         }
                       }
                     }
+                  ],
+                  "general": [
+                    {
+                      "properties": {
+                        "filter": {
+                          "filter": {
+                            "Version": 2,
+                            "From": [
+                              {
+                                "Name": "p",
+                                "Entity": "Param_AsOfDate",
+                                "Type": 0
+                              }
+                            ],
+                            "Where": [
+                              {
+                                "Condition": {
+                                  "In": {
+                                    "Expressions": [
+                                      {
+                                        "Column": {
+                                          "Expression": {
+                                            "SourceRef": {
+                                              "Source": "p"
+                                            }
+                                          },
+                                          "Property": "As Of Date"
+                                        }
+                                      }
+                                    ],
+                                    "Values": [
+                                      [
+                                        {
+                                          "Literal": {
+                                            "Value": "datetime'2013-11-30T00:00:00'"
+                                          }
+                                        }
+                                      ]
+                                    ]
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    }
                   ]
-                },
-                "remove": [
-                  {
-                    "object": "general",
-                    "property": "filter"
-                  }
-                ]
+                }
               },
               "orderBy": [
                 {

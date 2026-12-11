@@ -235,6 +235,13 @@ Actual plans: `vw_Fact_Sales` scans both fact tables (clustered index scan ×2, 
 
 **G1 status: PASSED** for all required SQL-layer tests (SRC, KEY, DATE (SQL), CFG (SQL side), SQL performance baseline). No exceptions requested.
 
+### 9.17 Step 26.1 functional corrections
+
+- Month Ending slicer set to strict single-select with saved selection 2013-11-30 on all three pages (valid: `vw_Param_AsOfDate` row has Is Reporting Cutoff = 1 and Executive Overview Selectable = 1); Reset bookmarks updated. Offline check only (PBIR validate, 0 errors); saved-selection and Reset behavior need confirmation in Desktop.
+- Trend converted to one combined line; title measure wording updated (TMDL loads offline; DAX not run offline).
+- Bottom-row z-order raised on all three pages; hover behavior needs Desktop confirmation.
+- Limitation: the saved date is a fixed value and must be updated if the cutoff changes.
+
 ## 10. Approved exceptions
 
 None.

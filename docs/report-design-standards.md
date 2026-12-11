@@ -79,13 +79,14 @@ Global slicers, in this order and position on every page:
 
 | Slicer | Field | Style | Selection | Default | x, width |
 |---|---|---|---|---|---|
-| Month Ending | `Param_AsOfDate[As Of Date]` | Dropdown | Single | No selection (approved cutoff) | 24, 200 |
+| Month Ending | `Param_AsOfDate[As Of Date]` | Dropdown | Strict single, no Select all | Saved selection 2013-11-30 (approved cutoff) | 24, 200 |
 | Reporting Period | `Param_ReportingPeriod` | Horizontal list | Single, required | YTD | 236, 420 |
 | Calendar | `Param_CalendarType` | Horizontal list | Single, required | Fiscal | 668, 212 |
 | Sales Channel | `Dim_SalesChannel[Sales Channel]` | Dropdown with Select all | Multi | All | 892, 228 |
 | Sales Territory | `Dim_SalesTerritory[Sales Territory Region]` | Dropdown with Select all | Multi | All | 1136, 228 |
 | Product Category | `Dim_Product[Category]` | Dropdown with Select all | Multi | All | 1380, 196 |
 
+- **Month Ending rule for every page, including future pages:** `strictSingleSelect = true` (no Select all, never empty), sync group `MonthEnding`, a **saved selection** of the approved cutoff (`datetime'2013-11-30T00:00:00'` in `objects.general.filter`), and the page Reset Filters bookmark stores the same selection (`merge.general.filter`). The saved date is a fixed value: when the approved cutoff changes, update the slicers and bookmarks and record it in `docs/validation.md`. Measures keep their defensive logic for invalid or empty date contexts.
 - Global slicers are **synchronized** across pages (sync groups `MonthEnding`, `ReportingPeriod`, `CalendarType`, `SalesChannel`, `SalesTerritory`, `ProductCategory`). Local selectors are never synchronized.
 - A locked, hidden filter on `Param_AsOfDate[Executive Overview Selectable] = True` restricts selectable dates. It is currently report-level; a page with a different date profile (Internet Sales, daily) requires moving it to page level.
 - **Local selectors** (KPI, trend type) are headerless single-select dropdowns, 48 high, directly above the visual they control. Field-parameter slicers must be single-select and saved with a value, because they have no model default.
@@ -111,6 +112,8 @@ Six cards, each 242 × 140, at x = 24, 286, 548, 810, 1072, 1334. Each is three 
 | Comparison values | In visuals that **cannot** cross-filter (cards, comparison strips, period matrix, trend), `Calc_Comparison` columns and filters are allowed. In visuals that **can** cross-filter, use explicit measures (for example `Net Sales CY`); see §12 |
 
 ### Small multiples with independent Y scales (line chart)
+
+*Reusable pattern. Channel & Territory no longer uses it (Step 26.1 replaced it with one combined line); keep it for future pages.*
 
 Configuration accepted in Desktop (Channel & Territory Performance trend):
 
