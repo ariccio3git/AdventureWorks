@@ -1,5 +1,14 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "8bc3cdacb495001f518a",
+  "position": {
+    "x": 496,
+    "y": 654,
+    "z": 37000,
+    "height": 278,
+    "width": 560,
+    "tabOrder": 37000
+  },
   "visual": {
     "visualType": "scatterChart",
     "query": {
@@ -41,43 +50,6 @@
             }
           ]
         },
-        "X": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "*Measures"
-                    }
-                  },
-                  "Property": "Net Sales"
-                }
-              },
-              "queryRef": "*Measures.Net Sales",
-              "nativeQueryRef": "Net Sales"
-            }
-          ]
-        },
-        "Y": {
-          "projections": [
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "*Measures"
-                    }
-                  },
-                  "Property": "Gross Margin %"
-                }
-              },
-              "queryRef": "*Measures.Gross Margin %",
-              "nativeQueryRef": "Gross Margin %",
-              "displayName": "Gross Margin % (std. cost)"
-            }
-          ]
-        },
         "Size": {
           "projections": [
             {
@@ -88,11 +60,12 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Units Sold"
+                  "Property": "Units Sold CY"
                 }
               },
-              "queryRef": "*Measures.Units Sold",
-              "nativeQueryRef": "Units Sold"
+              "queryRef": "*Measures.Units Sold CY",
+              "nativeQueryRef": "Units Sold CY",
+              "displayName": "Units Sold"
             }
           ]
         },
@@ -106,11 +79,11 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Gross Profit"
+                  "Property": "Gross Profit CY"
                 }
               },
-              "queryRef": "*Measures.Gross Profit",
-              "nativeQueryRef": "Gross Profit",
+              "queryRef": "*Measures.Gross Profit CY",
+              "nativeQueryRef": "Gross Profit CY",
               "displayName": "Gross Profit (std. cost)"
             },
             {
@@ -121,12 +94,51 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Product Status"
+                  "Property": "Current Product Status"
                 }
               },
-              "queryRef": "*Measures.Product Status",
-              "nativeQueryRef": "Product Status",
+              "queryRef": "*Measures.Current Product Status",
+              "nativeQueryRef": "Current Product Status",
               "displayName": "Status"
+            }
+          ]
+        },
+        "X": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "*Measures"
+                    }
+                  },
+                  "Property": "Net Sales CY"
+                }
+              },
+              "queryRef": "*Measures.Net Sales CY",
+              "nativeQueryRef": "Net Sales CY",
+              "active": true,
+              "displayName": "Net Sales"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "*Measures"
+                    }
+                  },
+                  "Property": "Gross Margin % CY"
+                }
+              },
+              "queryRef": "*Measures.Gross Margin % CY",
+              "nativeQueryRef": "Gross Margin % CY",
+              "displayName": "Gross Margin % (std. cost)"
             }
           ]
         }
@@ -362,89 +374,8 @@
             }
           }
         }
-      ],
-      "stylePreset": [
-        {
-          "properties": {
-            "name": {
-              "expr": {
-                "Literal": {
-                  "Value": "'None'"
-                }
-              }
-            }
-          }
-        }
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "Filterd6f01783bf8f1bccbc0d5cb5",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Calc_Comparison"
-              }
-            },
-            "Property": "Comparison"
-          }
-        },
-        "type": "Categorical",
-        "howCreated": "User",
-        "isHiddenInViewMode": true,
-        "filter": {
-          "Version": 2,
-          "From": [
-            {
-              "Name": "t",
-              "Entity": "Calc_Comparison",
-              "Type": 0
-            }
-          ],
-          "Where": [
-            {
-              "Condition": {
-                "In": {
-                  "Expressions": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Source": "t"
-                          }
-                        },
-                        "Property": "Comparison"
-                      }
-                    }
-                  ],
-                  "Values": [
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'CY'"
-                        }
-                      }
-                    ]
-                  ]
-                }
-              }
-            }
-          ]
-        }
-      }
-    ]
-  },
-  "name": "8bc3cdacb495001f518a",
-  "position": {
-    "x": 496,
-    "y": 654,
-    "z": 37000,
-    "height": 278,
-    "width": 560,
-    "tabOrder": 37000
   }
 }

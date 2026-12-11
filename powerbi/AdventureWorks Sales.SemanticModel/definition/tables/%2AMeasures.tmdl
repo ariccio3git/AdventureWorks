@@ -663,6 +663,19 @@ table *Measures
 		displayFolder: Sales
 		lineageTag: 92ea44c4-1bac-4278-85d4-d977663d9c6b
 
+	/// Units Sold for the current-year window, for the product scatter. Use instead of a Calc_Comparison visual filter, which would travel with cross-filter selections.
+	measure 'Units Sold CY' = CALCULATE ( [Units Sold], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0
+		isHidden
+		displayFolder: Internal
+		lineageTag: c7f463f2-fdf0-4693-8595-40413e73f170
+
+	/// Product Status for products with current-period sales only, so the product scatter plots no other products.
+	measure 'Current Product Status' = IF ( NOT ISBLANK ( [Net Sales CY] ), [Product Status] )
+		isHidden
+		displayFolder: Internal
+		lineageTag: f061aa5d-2521-4ad4-9a2e-de98181ed528
+
 	/// Share of current-period Net Sales among the products in the current selection. Slicers and cross-filters (including product filters) define the 100% total; rows within the visual do not.
 	measure 'Net Sales Share %' =
 			VAR _cy = [Net Sales CY]
@@ -853,6 +866,76 @@ table *Measures
 			    _kpi & IF ( NOT ISBLANK ( _detail ), ": " & _detail )
 		displayFolder: Display
 		lineageTag: c82bcd83-e006-4621-9e38-4b32b0a76088
+
+	/// Net Sales Change for the 5 largest gains and 5 largest declines at the visual's current product level (subcategory or product), within the slicer, cross-filter and drill selection. Blank for all others. Used by the growth contribution chart.
+	measure 'Net Sales Change Contributor' =
+			VAR _change = [Net Sales Change]
+			RETURN
+			    IF (
+			        _change <> 0,
+			        VAR _productLevel = ISINSCOPE ( 'Dim_Product'[Product] )
+			        VAR _products =
+			            ADDCOLUMNS (
+			                ALLSELECTED ( 'Dim_Product'[Subcategory], 'Dim_Product'[Product] ),
+			                "@Change", [Net Sales CY] - [Net Sales PY]
+			            )
+			        VAR _subcategories =
+			            ADDCOLUMNS (
+			                ALLSELECTED ( 'Dim_Product'[Subcategory] ),
+			                "@Change", [Net Sales CY] - [Net Sales PY]
+			            )
+			        VAR _gainCutoff =
+			            IF (
+			                _productLevel,
+			                MINX ( TOPN ( 5, FILTER ( _products, [@Change] > 0 ), [@Change], DESC ), [@Change] ),
+			                MINX ( TOPN ( 5, FILTER ( _subcategories, [@Change] > 0 ), [@Change], DESC ), [@Change] )
+			            )
+			        VAR _declineCutoff =
+			            IF (
+			                _productLevel,
+			                MAXX ( TOPN ( 5, FILTER ( _products, [@Change] < 0 ), [@Change], ASC ), [@Change] ),
+			                MAXX ( TOPN ( 5, FILTER ( _subcategories, [@Change] < 0 ), [@Change], ASC ), [@Change] )
+			            )
+			        RETURN
+			            IF (
+			                ( _change > 0 && _change >= _gainCutoff )
+			                    || ( _change < 0 && _change <= _declineCutoff ),
+			                _change
+			            )
+			    )
+		formatString: +#,0;-#,0;0
+		isHidden
+		displayFolder: Internal
+		lineageTag: 36e4d971-0f20-4a9f-9c5d-80445f793306
+
+	/// Net Sales CY for growth contribution chart members only; blank otherwise, so the chart lists only contributors.
+	measure 'Contributor Net Sales CY' = IF ( NOT ISBLANK ( [Net Sales Change Contributor] ), [Net Sales CY] )
+		formatString: #,0
+		isHidden
+		displayFolder: Internal
+		lineageTag: a7a82215-4c94-4ce2-acd0-237207979d78
+
+	/// Net Sales PY for growth contribution chart members only; blank otherwise, so the chart lists only contributors.
+	measure 'Contributor Net Sales PY' = IF ( NOT ISBLANK ( [Net Sales Change Contributor] ), [Net Sales PY] )
+		formatString: #,0
+		isHidden
+		displayFolder: Internal
+		lineageTag: 775e6a2e-63de-4ace-9298-0e7b2ca94270
+
+	/// Product Status for growth contribution chart members only; blank otherwise, so the chart lists only contributors.
+	measure 'Contributor Product Status' = IF ( NOT ISBLANK ( [Net Sales Change Contributor] ), [Product Status] )
+		isHidden
+		displayFolder: Internal
+		lineageTag: 4263f7d4-0a4a-4380-b582-cbfc55a1300c
+
+	/// Net Sales Change Color for growth contribution chart members only; blank otherwise, so the chart lists only contributors.
+	measure 'Contributor Color' =
+			VAR _change = [Net Sales Change Contributor]
+			RETURN
+			    IF ( NOT ISBLANK ( _change ), IF ( _change > 0, "#1E7B45", "#C0392B" ) )
+		isHidden
+		displayFolder: Internal
+		lineageTag: 83a77121-7962-4051-b68c-4c1c408f0825
 
 	column Placeholder
 		dataType: string

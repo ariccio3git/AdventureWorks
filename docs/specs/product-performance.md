@@ -1,6 +1,6 @@
 # Product Performance: Page Specification
 
-**Status:** requirements and design approved (2026-12-10). Implemented; model logic validated, rendering checked by screenshot, manual interaction testing pending ([validation.md](../validation.md) §9.12).
+**Status:** **complete** (2026-12-10). Requirements and design approved, implemented, and manual functional validation passed ([validation.md](../validation.md) §9.12–9.15). Not published.
 
 Page behavior only. Metric and comparison rules are in [metrics.md](../metrics.md); shared presentation rules are in [report-design-standards.md](../report-design-standards.md).
 
@@ -26,7 +26,7 @@ Net Sales · Gross Profit · Gross Margin % · Units Sold · Average Selling Pri
 |---|---|
 | Product matrix | Category › Subcategory › Product, collapsed to Category. Net Sales, Share, Change, Var %, Gross Profit, Margin %, Margin change (pp), Status (product rows only). Sorted by Net Sales |
 | Historical trend | Current vs Prior Year by month for the selected KPI (the six above) and trend type |
-| Net Sales Change by Subcategory | Bar, sorted by change, green gains and red losses; drill down to Product |
+| Net Sales Change: Top 5 Gains and Declines | Diverging bar of the 5 largest increases and 5 largest decreases by Subcategory, green gains and red declines, sorted by change; drill down to Product ranks within the drilled subcategory |
 | Product Sales vs Gross Margin % | Scatter: one point per product with current-period sales; X Net Sales, Y Gross Margin %, size Units Sold, color Category; dashed **zero-margin** line |
 | Top 5 / Bottom 5 | Products by current-period **Gross Profit amount**, with Net Sales and Margin %. Products without current-period sales are excluded |
 
@@ -39,7 +39,7 @@ Net Sales · Gross Profit · Gross Margin % · Units Sold · Average Selling Pri
 
 ## 6. Interactions
 
-Selections in the matrix, subcategory chart, scatter and ranking tables **cross-filter** the other visuals and the KPI cards. Cards, the trend and text have no effect. The Reporting Period slicer does not filter the trend.
+Selections in the matrix, gains and declines chart, scatter and ranking tables **cross-filter** the other visuals and the KPI cards. Cards, the trend and text have no effect. The Reporting Period slicer does not filter the trend.
 
 ## 7. Limitations
 
@@ -49,4 +49,4 @@ Selections in the matrix, subcategory chart, scatter and ranking tables **cross-
 - The Internet order composition change affects unit-based comparisons (warned).
 - Over most prior-year comparisons, many products were sold in only one of the two periods.
 - On Daily views where a channel recorded sales in only one of the two periods, Change and Status are blank.
-- The subcategory chart scrolls; the largest declines are at the bottom.
+- The gains and declines chart shows fewer than 10 bars when the selection has fewer than 5 increases or 5 decreases. Tied values at fifth place are all shown.

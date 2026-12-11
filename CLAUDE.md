@@ -43,6 +43,13 @@ These project constraints take precedence over conflicting optional workflows in
 - Store report specifications in `docs/specs/`.
 - If Fabric IQ is unavailable, discover data with read-only SQL, DAX, and model metadata queries.
 
+## Power BI Desktop File Safeguard
+Saving a Desktop window overwrites PBIR and TMDL files with its in-memory copy, discarding edits made on disk since it loaded them.
+- Before editing those files, confirm Desktop is closed, or that `powerbi-report-author preview "<report folder>" --host desktop --status` shows `hasUnsavedChanges: false`.
+- If it shows unsaved changes, do not edit or reload. Ask the user to close without saving, or to say what must be kept.
+- If Desktop is open, reload right after editing (`--reload`; `--reload-with-model` for model changes), and tell the user not to save until the reload succeeds.
+- Never terminate the user's Desktop process.
+
 ## Validation
 - Before semantic model development, validate source grain, keys, relationships, and data quality.
 - Reconcile important DAX measures to independent SQL on the original warehouse tables, not the reporting views. Follow the gates in `docs/validation.md` and record results there.

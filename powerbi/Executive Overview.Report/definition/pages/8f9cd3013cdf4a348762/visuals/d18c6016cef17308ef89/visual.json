@@ -48,11 +48,11 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Net Sales Change"
+                  "Property": "Net Sales Change Contributor"
                 }
               },
-              "queryRef": "*Measures.Net Sales Change",
-              "nativeQueryRef": "Net Sales Change",
+              "queryRef": "*Measures.Net Sales Change Contributor",
+              "nativeQueryRef": "Net Sales Change Contributor",
               "displayName": "Net Sales change"
             }
           ]
@@ -67,11 +67,11 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Net Sales CY"
+                  "Property": "Contributor Net Sales CY"
                 }
               },
-              "queryRef": "*Measures.Net Sales CY",
-              "nativeQueryRef": "Net Sales CY",
+              "queryRef": "*Measures.Contributor Net Sales CY",
+              "nativeQueryRef": "Contributor Net Sales CY",
               "displayName": "Current period"
             },
             {
@@ -82,11 +82,11 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Net Sales PY"
+                  "Property": "Contributor Net Sales PY"
                 }
               },
-              "queryRef": "*Measures.Net Sales PY",
-              "nativeQueryRef": "Net Sales PY",
+              "queryRef": "*Measures.Contributor Net Sales PY",
+              "nativeQueryRef": "Contributor Net Sales PY",
               "displayName": "Prior period"
             },
             {
@@ -97,11 +97,11 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Product Status"
+                  "Property": "Contributor Product Status"
                 }
               },
-              "queryRef": "*Measures.Product Status",
-              "nativeQueryRef": "Product Status",
+              "queryRef": "*Measures.Contributor Product Status",
+              "nativeQueryRef": "Contributor Product Status",
               "displayName": "Status"
             }
           ]
@@ -117,7 +117,7 @@
                     "Entity": "*Measures"
                   }
                 },
-                "Property": "Net Sales Change"
+                "Property": "Net Sales Change Contributor"
               }
             },
             "direction": "Descending"
@@ -139,7 +139,7 @@
                           "Entity": "*Measures"
                         }
                       },
-                      "Property": "Net Sales Change Color"
+                      "Property": "Contributor Color"
                     }
                   }
                 }
@@ -266,7 +266,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Net Sales Change by Subcategory'"
+                  "Value": "'Net Sales Change: Top 5 Gains and Declines'"
                 }
               }
             },
@@ -339,19 +339,6 @@
               "expr": {
                 "Literal": {
                   "Value": "6D"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "stylePreset": [
-        {
-          "properties": {
-            "name": {
-              "expr": {
-                "Literal": {
-                  "Value": "'None'"
                 }
               }
             }

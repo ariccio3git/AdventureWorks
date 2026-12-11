@@ -627,8 +627,80 @@ New and materially changed functionality only; historical reconciliation suites 
 | Field references, canvas bounds, interaction targets | Passed: 302 references resolve; none off-canvas or dangling |
 | Executive Overview unchanged apart from navigation | Passed by file comparison: visuals differ only by y + 40 and slicer sync groups, plus the navigator |
 | Rendering by Desktop screenshot: Executive Overview, Product Performance, three tooltip pages | Passed after recovery (below) |
-| **Navigator clicks, slicer sync, Reset Filters, cross-filtering, hover tooltips, matrix expand, bar drill-down** | **Not tested.** Requires manual use of Power BI Desktop |
+| Navigator clicks, slicer sync, Reset Filters, cross-filtering, hover tooltips, matrix expand, bar drill-down | Manual checklist completed by the report owner; two issues found (§9.13) |
 
 Performance was not measured or optimized.
 
 **Recovery (2026-12-10).** Saving a Power BI Desktop window that had been open before the new report files were written overwrote all report changes. The model, SQL and documentation changes survived. The report was rebuilt and reloaded, with new page, bookmark and navigator IDs. One defect found in the screenshots, the page navigator rendering vertically and clipped, was fixed. The model and business logic checks above were not repeated because that logic did not change; the PBIR, field-reference, canvas and Executive Overview comparison checks were rerun on the rebuilt report and passed.
+
+### 9.13 Product Performance: fixes after manual validation (2026-12-10)
+
+Corrected functionality only. Query checks use Power BI Desktop at the approved cutoff, Fiscal YTD, against an independent Top 5 / Bottom 5 ranking of `Net Sales Change`.
+
+**1. `StylePresetDefinitionNotFound` (value `None`).** Cause: the growth bar chart and the scatter referenced preset `None`, which the themes define only for tables and matrices. The two references were removed; the scatter layout is otherwise unchanged. Executive Overview had no invalid reference.
+
+**2. Growth contribution chart** now shows the top 5 gains and top 5 declines, using hidden measure `Net Sales Change Contributor` and four helper measures for color and tooltips.
+
+| Check | Result |
+|---|---|
+| Every style preset reference is defined by a theme | Passed: 39 references, 0 undefined |
+| Contributors by subcategory | Passed: 5 gains and 5 declines match; rendered values agree |
+| Contributors across all products, within Road Bikes, and with Bikes + Reseller filters | Passed by query: counts and sums match (the filtered case has 3 qualifying members) |
+| Drilled state (Road Bikes, product level) rendered | Passed: 5 gains and 5 declines, total 443,833 as queried. Reproduced by temporarily setting the level and filter in the file, then restored; not a mouse click |
+| Rendering of Executive Overview and Product Performance by screenshot | Passed |
+| PBIR validation | Passed: 0 errors (schema URLs unreachable, so schema checks skipped) |
+| Style preset warning no longer shown in the Desktop window | Passed manually (report owner) |
+| Mouse-driven drill-down and drill-up on the growth chart | Passed manually (report owner) |
+
+A first version used a visual-level "is not blank" filter. Desktop evaluated it at product level and showed only two bars, so it was replaced by measures that are blank for non-contributors.
+
+### 9.14 Product Performance: Reset Filters correction (2026-12-10)
+
+**Defect.** The saved report had lost the Top 5, Bottom 5 and scatter comparison filters. The bookmark targeted those three visuals without storing their filters, so applying it cleared them, and a later save persisted that state.
+
+**Fix.** The three filters were restored from commit `9d68f0c` and added to the bookmark. All 13 targets are kept: the slicers and the five visuals that hold selections.
+
+| Check | Result |
+|---|---|
+| Every filter on a bookmark-targeted visual is stored in the bookmark, same definition | Passed: Product Performance 3 of 3; Executive Overview targets have no visual filters |
+| Ranking table files identical in content to `9d68f0c`; scatter filter restored with the preset fix kept | Passed |
+| PBIR validation | Passed: 0 errors (schema URLs unreachable, so schema checks skipped) |
+| Desktop reload | Succeeded |
+| Rendering after the fix | **Not verified:** the screenshot timed out |
+| Clicking Reset Filters keeps the three filters and clears selections | Passed manually after the schema correction below (report owner) |
+
+**Bookmark schema correction (2026-12-10).** Desktop rejected the corrected bookmark: `isHiddenInViewMode`, copied from the visual filters, is not allowed in bookmark filter state. The earlier validation missed it because the declared bookmark schema (2.2.0) could not be fetched, so the check was skipped. The property was removed from the three bookmark entries; the filter logic and visual files are unchanged.
+
+| Check | Result |
+|---|---|
+| Copy of the report validated against bookmark schema 2.1.0, before and after | Passed: the same 3 errors reproduced before; 0 errors after |
+| All three filters still stored in the bookmark with matching definitions | Passed |
+| Report reopened in Desktop | Passed: loaded with no unsaved changes |
+| Product Performance rendering by screenshot | Passed: Top 5 and Bottom 5 show five products each; scatter and growth chart render. Replaces the unverified rendering above |
+| Clicking Reset Filters keeps the three filters and clears selections | Passed manually (report owner) |
+
+### 9.15 Product Performance: calculation group filter propagation (2026-12-10)
+
+**Defect** (found in manual testing, Fiscal YTD at the approved cutoff). Selecting Bikes in the scatter legend showed matrix Net Sales 94,620,526 instead of 19,310,085, Change +83,179,879, Gross Profit 10,515,097 and margin 11.1%; the trend and KPI comparisons went blank, and the rankings were wrong. The same selection in the Product Category slicer was correct.
+
+**Root cause.** The scatter used base measures with a visual filter `Calc_Comparison[Comparison] = "CY"`, and that filter travelled with its cross-filter selection.
+
+- With `CY` already applied from outside, `CALCULATE ( [Net Sales], Comparison = "CY" )` inside a `… CY` measure does not apply the calculation item again, so it returns all history. Reproduced by query: 94,620,526 and 10,515,097.
+- Comparison strips and the trend filter to other items. Their filter combined with `CY` is empty, so they are blank.
+- Rewrites that clear `Calc_Comparison` before reapplying `CY` still returned all history.
+
+**Resolution.** The scatter now uses `Net Sales CY`, `Gross Margin % CY`, `Gross Profit CY` and new hidden measures `Units Sold CY` and `Current Product Status`. Its comparison filter was removed from the visual and from the Reset Filters bookmark; it stays a bookmark target and a cross-filter source. Calculation group logic is unchanged.
+
+**Remaining limitation.** The `… CY` measures are still affected by any outside `Comparison = CY` filter, such as one added in the Filters pane. [report-design-standards.md](report-design-standards.md) §12 prohibits it.
+
+| Check | Result |
+|---|---|
+| Scatter points under old and new definitions: sales, margin, units, gross profit | Passed: 166 products each, no differences |
+| No cross-filtering visual on either page uses `Calc_Comparison` | Passed: 8 visuals |
+| Filter sent by a legend selection (Bikes), by query | Passed: 19,310,085; +7,869,437; 2,753,762; 14.3%, equal to the slicer; prior-year value and trend present |
+| Filter sent by a point selection (Mountain-200 Black, 38), by query | Passed: 1,160,882; +362,963; 278,235; 24.0% |
+| Every filter on a bookmark target stored in the bookmark; bookmark schema (2.1.0) | Passed: 2 of 2; 0 errors |
+| Report reopened; Product Performance rendering by screenshot | Passed |
+| Clicking the scatter legend and a point in Desktop, then Reset Filters | Passed manually (report owner) |
+
+**Final result (2026-12-10): Product Performance is complete.** All manual functional checks passed, including scatter cross-filtering and Reset Filters. The page is not published, and performance was not measured or optimized.

@@ -11,7 +11,7 @@ One multi-page report on the shared `AdventureWorks Sales` semantic model (appro
 | Order | Visible page | Status |
 |---|---|---|
 | 1 | Executive Overview | Built |
-| 2 | Product Performance | Built; visual acceptance pending |
+| 2 | Product Performance | Complete |
 | 3 | Channel & Territory Performance | Planned |
 | 4 | Internet Sales Performance | Planned |
 | 5 | Reseller Sales Performance | Planned |
@@ -37,6 +37,8 @@ Source: [adventureworks-executive.json](../assets/themes/adventureworks-executiv
 | Visual background / border | `#FFFFFF` / `#E1E5EB`, radius 6 |
 
 Defaults: no drop shadow, visual headers hidden, 8 px padding.
+
+Set a visual `stylePreset` only where a theme defines that preset for the visual type (`None` exists for tables and matrices only). Remove it when copying formatting to another type, otherwise Desktop reports `StylePresetDefinitionNotFound`.
 
 ## 3. Typography
 
@@ -100,10 +102,11 @@ Six cards, each 242 × 140, at x = 24, 286, 548, 810, 1072, 1334. Each is three 
 |---|---|
 | Titles | Name the metric and the breakdown. Use title measures where the content changes with a selector |
 | Current vs prior year bars | Clustered bar, CY primary and PY gray, legend top, sorted by CY descending, data labels outside end with full values, value axis hidden. Category and channel charts |
+| Gains and declines bar | Top 5 positive and top 5 negative changes in one diverging bar, sorted descending, favorable green and unfavorable red, data labels with sign, value axis hidden; ranks at the current drill level. Every measure in the visual (value, color, tooltips) is blank for non-contributors. Do not use a visual-level measure filter: on a drillable axis it is evaluated at the lowest level |
 | Dimension tables | CY, PY, Var, Var %, right-aligned, variance colored, totals off, rows with no CY and no PY hidden. Territory table |
 | Period matrix | `Param_ReportingPeriod` rows, `Calc_Comparison` columns (`CY`, `PY`, `Variance`, `Variance %`), totals off |
 | Trend line | `Dim_Date[Month Year]` axis; Current Year solid 3 px with markers, Prior Year dashed 2 px gray; legend top right; no axis titles; automatic Y minimum |
-| Comparison values | Use `Calc_Comparison` filters. Where a visual cannot use calculation-group columns, use named helper measures (for example `Net Sales CY`) |
+| Comparison values | In visuals that **cannot** cross-filter (cards, comparison strips, period matrix, trend), `Calc_Comparison` columns and filters are allowed. In visuals that **can** cross-filter, use explicit measures (for example `Net Sales CY`); see §12 |
 
 ## 8. Formatting
 
@@ -136,6 +139,20 @@ Tooltip pages use a white background, Actual Size, and are hidden.
 - Its bookmark applies to **selected visuals only**: the page's slicers and its cross-filtering visuals. It stores their selection, single-select setting and sort.
 - Data on; Display and Current page off.
 - Do not apply it to all visuals: this cleared visual filters, sorts and the locked date filter ([validation.md](validation.md) §9.10).
+- **Target only what holds user state:** slicers, and visuals a user can select in, drill or re-sort. Never target cards, titles, text, shapes or buttons.
+- **A targeted visual with visual-level filters (Top N, comparison and so on) must have them stored in the bookmark.** Otherwise applying it clears them ([validation.md](validation.md) §9.14). Store them under `visualContainers.<visual>.filters.byExpr`.
+- **Visual filters and bookmark filters use different schemas.** Never copy a `filterConfig` entry as is:
+
+  | Property | Visual file (`filterConfig.filters[]`) | Bookmark (`filters.byExpr[]`) |
+  |---|---|---|
+  | `name`, `type`, `filter` | Same | Same |
+  | Filtered field | `field` | `expression` |
+  | `howCreated` | Text, for example `"User"` | Number: `1` for a user-created filter |
+  | `isHiddenInViewMode` | Allowed; keep it | **Not allowed**; Desktop reports a schema error |
+
+- The report validator skips bookmark schema checks when it cannot fetch the declared version (2.2.0 is not published). To check, validate a **copy** of the report whose bookmark `$schema` points to 2.1.0.
+- Update the bookmark whenever a targeted visual's filter or sort changes.
+- Test: click Reset Filters, confirm every filtered visual still shows its filtered result, and only then save.
 
 ## 12. Visual interactions
 
@@ -146,6 +163,12 @@ Tooltip pages use a white background, Actual Size, and are hidden.
 | Reporting Period slicer | Does not filter the period matrix or the trend |
 
 Visuals that evaluate comparison windows must not be sliced by `Dim_Date` attributes; only trend items use a month axis.
+
+**Never give a cross-filtering visual a `Calc_Comparison` filter, field or legend.** The filter travels with the user's selection: `… CY` measures in other visuals then return all-history totals, and visuals with their own comparison filter go blank ([validation.md](validation.md) §9.15).
+
+- Use explicit measures in the source visual, and make any text tooltip measure blank where the value is blank.
+- The same applies to a `Calc_Comparison` filter in the Filters pane at page or report level: do not add one.
+- Test every new cross-filtering visual: select in it and compare the other visuals with the equivalent slicer selection.
 
 ## 13. New page checklist
 
