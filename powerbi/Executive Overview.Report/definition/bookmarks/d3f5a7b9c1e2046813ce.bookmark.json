@@ -12,7 +12,6 @@
       "cca9179cf2b0b2883593",
       "bdf0822c8e2c280c00a2",
       "d8090293ffbc75ed9fc6",
-      "8314572df5156ab32b7f",
       "3d9aa56b50be7a054802",
       "46cfee17ca2a9d66ef6c",
       "578cba718886feabd89b",
@@ -419,75 +418,6 @@
                                         {
                                           "Literal": {
                                             "Value": "'''*Measures''[Net Sales]'"
-                                          }
-                                        }
-                                      ]
-                                    ]
-                                  }
-                                }
-                              }
-                            ]
-                          }
-                        }
-                      }
-                    }
-                  ],
-                  "selection": [
-                    {
-                      "properties": {
-                        "strictSingleSelect": {
-                          "expr": {
-                            "Literal": {
-                              "Value": "true"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "8314572df5156ab32b7f": {
-            "singleVisual": {
-              "visualType": "slicer",
-              "objects": {
-                "merge": {
-                  "general": [
-                    {
-                      "properties": {
-                        "filter": {
-                          "filter": {
-                            "Version": 2,
-                            "From": [
-                              {
-                                "Name": "t",
-                                "Entity": "Param_TrendType",
-                                "Type": 0
-                              }
-                            ],
-                            "Where": [
-                              {
-                                "Condition": {
-                                  "In": {
-                                    "Expressions": [
-                                      {
-                                        "Column": {
-                                          "Expression": {
-                                            "SourceRef": {
-                                              "Source": "t"
-                                            }
-                                          },
-                                          "Property": "Trend Type"
-                                        }
-                                      }
-                                    ],
-                                    "Values": [
-                                      [
-                                        {
-                                          "Literal": {
-                                            "Value": "'Monthly CY vs PY'"
                                           }
                                         }
                                       ]

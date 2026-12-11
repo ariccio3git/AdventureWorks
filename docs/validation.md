@@ -723,3 +723,16 @@ Implementation of [specs/channel-territory-performance.md](specs/channel-territo
 | No cross-filtering visual uses `Calc_Comparison` (the economics table, which does, emits no filter) | By construction; confirm in Desktop |
 
 **Pending (needs Desktop):** refresh and DAX reconciliation of Average Order Value, Sales Share % (channel, territory group, country, region, subtotals and grand total, and under channel and region slicer and cross-filter selections), Territory Change Contributor (at most 5 strictly positive and 5 strictly negative), and the CY KPI values against the source values above; rendering review; cross-filter, Reset Filters and slicer-synchronization tests; Average Order Value warnings and neutral color.
+
+**Corrections after first Desktop inspection (2026-12-11).** Desktop refreshed and rendered; the model queries were healthy (combined Average Order Value 2,066.46; channel rows equal the source SQL above).
+
+| Finding | Root cause | Correction |
+|---|---|---|
+| Channel Economics table missing | The generator derived a visual ID from the source visual, and the economics table and territory table were cloned from the same source, so one overwrote the other | Separate IDs; the table is present on disk (7 value columns) |
+| Average Order Value card blank, with its title | The slot-6 background shape (z 27000) sat above the card (25000) and strip (26000) after the Active Customers and Average Order Value slots were swapped | Shape layering swapped (slot 5 shape 27000 below its card 28000; slot 6 shape 24000 below its card 25000); no duplicate z-order on the page |
+| Territory table scrollbar, Margin clipped | 7 value columns and a 3-level row header did not fit 600 px | Table widened to 720 px (region bar 380, gains chart 428); no metric removed, no font change |
+| Region bar scrollbar; overlapping labels | 10 regions × 2 bars at default spacing; labels on both bars | Category inner padding 15 and outer padding 3; labels on the CY bars only |
+| Channel Economics could scroll horizontally | 7 columns in 564 px | Widened to 624 px (channel bar 340) |
+| Trend showed "Monthly CY vs PY" over a by-channel current-period chart; subtitle truncated | The shared Trend Type options describe CY vs PY | Trend Type selector removed from this page (the default, monthly, applies; the title says "Monthly by Channel"); KPI selector widened; subtitle shortened |
+
+Technical checks: 38 visuals, folder names equal visual names, no duplicate z-order; every interaction and bookmark target exists; 4 cross-filter sources; PBIR validation 0 errors (also with the bookmark schema at 2.1.0). **Rendering, scrollbar, label, card and interaction checks are pending in Desktop.**

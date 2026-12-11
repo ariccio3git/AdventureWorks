@@ -14,7 +14,7 @@ Page behavior only. Metric and comparison rules are in [metrics.md](../metrics.m
 
 ## 2. Slicers
 
-The six global slicers, defaults, locked date filter and Reset Filters behavior are those of Executive Overview, **synchronized** across the pages. The trend KPI and trend type selectors are **local** to this page.
+The six global slicers, defaults, locked date filter and Reset Filters behavior are those of Executive Overview, **synchronized** across the pages. The trend KPI selector is **local** to this page.
 
 ## 3. KPI cards
 
@@ -26,12 +26,12 @@ Average Order Value = Net Sales ÷ Orders, a ratio of aggregated amounts at ever
 
 | Visual | Position (x, y, w, h) | Content |
 |---|---|---|
-| Net Sales by Sales Channel | 24, 354, 400 × 294 | Clustered bar, CY and PY by channel. Cross-filters |
-| Channel Economics | 436, 354, 564 × 294 | Rows are channels, with a total. Net Sales, Share, Var %, Gross Profit, Margin %, Orders, Avg Order. Does not cross-filter (uses a visual-level CY filter) |
-| Trend by channel | 1012, 394, 564 × 254 | Current-period values by month, one line per channel (Internet navy, Reseller blue), for the KPI and trend type selected in the local selectors. Prior-year lines are omitted to avoid four series; the CY vs PY trend is on Executive Overview and Product Performance. No effect on other visuals |
-| Net Sales by Sales Territory | 24, 654, 600 × 278 | Group › Country › Region, collapsed to Group. Net Sales, Prior year, Var, Var %, Share, Gross Profit, Margin %. Totals on. Cross-filters |
-| Net Sales by Region | 636, 654, 468 × 278 | Clustered bar, CY and PY by region, sorted by CY. Cross-filters |
-| Net Sales Change by Region | 1116, 654, 460 × 278 | Diverging bar of up to 5 strictly positive and up to 5 strictly negative changes, at region grain, no drill. Cross-filters |
+| Net Sales by Sales Channel | 24, 354, 340 × 294 | Clustered bar, CY and PY by channel. Cross-filters |
+| Channel Economics | 376, 354, 624 × 294 | Rows are channels, with a total. Net Sales, Share, Var %, Gross Profit, Margin %, Orders, Avg Order. Does not cross-filter (uses a visual-level CY filter) |
+| Trend by channel | 1012, 394, 564 × 254 | Current-period values by month, one line per channel (Internet navy, Reseller blue), for the KPI chosen in the local selector, always monthly (the Trend Type selector is not offered on this page: its CY vs PY options do not apply to a by-channel view). Prior-year lines are omitted to avoid four series; the CY vs PY trend is on Executive Overview and Product Performance. No effect on other visuals |
+| Net Sales by Sales Territory | 24, 654, 720 × 278 | Group › Country › Region, collapsed to Group. Net Sales, Prior year, Var, Var %, Share, Gross Profit, Margin %. Totals on. Cross-filters |
+| Net Sales by Region | 756, 654, 380 × 278 | Clustered bar, CY and PY by region, sorted by CY, labels on the CY bars only (PY is in the tooltip and the territory table) so all 10 regions fit without scrolling. Cross-filters |
+| Net Sales Change by Region | 1148, 654, 428 × 278 | Diverging bar of up to 5 strictly positive and up to 5 strictly negative changes, at region grain, no drill. Cross-filters |
 
 The Channel × Territory matrix is deferred.
 

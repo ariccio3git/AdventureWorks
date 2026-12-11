@@ -357,7 +357,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Current period by sales channel (Internet navy, Reseller blue); prior-year comparison is on Executive Overview'"
+                  "Value": "'Current period by channel; prior-year trend is on Executive Overview'"
                 }
               }
             },
