@@ -757,3 +757,12 @@ Technical checks: report validation 0 errors; TMDL folder loads offline (22 tabl
 | Trend AOV channels hard to compare | Internet and Reseller Average Order Value differ about twenty-fold on one scale | Native small multiples by channel with `sharedAxis = false` (independent Y scales), subtitle states it |
 
 Technical checks: report validation 0 errors (also with the bookmark schema at 2.1.0); the model folder loads offline (22 tables, 86 measures); bookmark sorts for the two bars use the label measure; both tooltip pages exist and are in the page order; no Tooltips role fields remain on the bars. **Not run (needs Desktop):** rendering of the variance labels (the dynamic format string cannot be evaluated offline), tooltip content for both bars, small-multiples layout and independent scales, and that the bars keep the CY and PY lengths.
+
+**Trend and header corrections (2026-12-11).** Variance % labels and report-page tooltips passed manual validation and were not changed.
+
+| Finding | Root cause | Correction |
+|---|---|---|
+| Trend error "Data shapes must contain at least one group or calculation that outputs data" | Sales Channel was in both Legend and Small multiples, which produced an empty data shape | Channel removed from Legend; it remains in Small multiples only. Line color is a single navy (the panel title names the channel); `sharedAxis = false`, the Current Year trend item filter, the field-parameter KPI, the title and subtitle measures and interactions are unchanged. **Rendering untested offline.** If the chart still errors, restore the previous single chart (commit `13b4255` version of the trend visual, Series = Sales Channel, no Small multiples) |
+| Page title textbox too narrow (scrollbar) | 400 px was too narrow for "Channel & Territory Performance" at 20 pt | Title 24, 58, 480 × 40; context 516, 62, 920 × 32; Reset unchanged at 1448, 60, 128 × 36. Same geometry on Executive Overview, Product Performance and this page; hidden tooltip pages untouched |
+
+Technical checks: header geometry identical on the three visible pages; no overlap (title ends at 504, context 516 to 1436, Reset from 1448); the context text (at most about 500 px at 15 pt) fits 920 px; report validation 0 errors. **Pending in Desktop:** trend rendering and independent scales, and the three headers.

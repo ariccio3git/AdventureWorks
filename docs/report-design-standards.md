@@ -62,14 +62,16 @@ Canvas 1600 × 940, Fit to Page, 24 px side margins. Positions are x, y, width, 
 | Zone | Position | Content |
 |---|---|---|
 | Navigator | 24, 6, 1552 × 32 | Page navigator |
-| Title | 24, 58, 400 × 40 | Page title |
-| Context | 440, 62, 992 × 32 | `Reporting Context Title` |
+| Title | 24, 58, 480 × 40 | Page title (20 pt). 480 px shows the longest title, "Channel & Territory Performance", without scrolling or wrapping |
+| Context | 516, 62, 920 × 32 | `Reporting Context Title`, right-aligned; ends at x 1436, 12 px before Reset. The longest text it can show ("As of September 30, 2013 \| Calendar year", or the "Select one As Of Date and one calendar type" message) needs under 500 px |
 | Reset | 1448, 60, 128 × 36 | Reset Filters button |
 | Slicer row | y 98, height 76 | Global slicers (§5) |
 | Status line | y 178, height 22 | `Period Comparison Title` (left); warning indicator (right, 1136, 440 wide) |
 | KPI row | y 204, height 140 | Six cards |
 | Middle row | y 346–648 | Local selectors and headings (y 346–394), then visuals to y 648 |
 | Bottom row | y 654, height 278 | Driver visuals |
+
+The header geometry (title, context, Reset) is identical on every visible page; a new page copies it unchanged. Title (24–504), context (516–1436) and Reset (1448–1576) do not overlap. A title longer than "Channel & Territory Performance" (31 characters) needs the title widened and the context narrowed by the same amount.
 
 ## 5. Slicers
 

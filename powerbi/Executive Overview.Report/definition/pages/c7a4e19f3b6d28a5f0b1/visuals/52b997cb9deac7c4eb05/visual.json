@@ -33,25 +33,6 @@
             }
           ]
         },
-        "Series": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Dim_SalesChannel"
-                    }
-                  },
-                  "Property": "Sales Channel"
-                }
-              },
-              "queryRef": "Dim_SalesChannel.Sales Channel",
-              "nativeQueryRef": "Sales Channel",
-              "displayName": "Channel"
-            }
-          ]
-        },
         "Y": {
           "projections": [
             {
@@ -207,73 +188,6 @@
                 }
               }
             }
-          },
-          "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "Dim_SalesChannel"
-                          }
-                        },
-                        "Property": "Sales Channel"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Internet'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
-          }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#1F6FD1'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "data": [
-              {
-                "scopeId": {
-                  "Comparison": {
-                    "ComparisonKind": 0,
-                    "Left": {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Entity": "Dim_SalesChannel"
-                          }
-                        },
-                        "Property": "Sales Channel"
-                      }
-                    },
-                    "Right": {
-                      "Literal": {
-                        "Value": "'Reseller'"
-                      }
-                    }
-                  }
-                }
-              }
-            ]
           }
         }
       ],
