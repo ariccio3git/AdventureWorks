@@ -63,7 +63,7 @@ Positions follow the standard zones (§4 of the design standards). Exact geometr
 
 ## 6. Interactions
 
-- Trend and cohort visuals cross-filter the flow visuals (cards and territory table). **Caveat:** the CY and PY calculation items replace every `Dim_Date` filter with the reporting window, so clicking a month on a trend does not change the window-based cards or table. A cohort (First Observed Year) click does filter them. Decide in Step 28.3 whether month-axis interactions are set to none.
+- **As built (28.3):** the territory table cross-filters every visual. The monthly trend and the cohort chart send **no filter** to any visual: every point carries a month, and the CY/PY items replace `Dim_Date` filters, so a click could not change the window-based cards or table. The lifecycle matrix and the value chart cross-filter each other only; snapshot facts do not filter sales (the snapshot-to-customer relationship runs many-to-one), so their selections would not reach the flow visuals. Snapshot visuals respond to Month Ending and Sales Territory only. Cards, strips and status visuals send no filter.
 - Snapshot visuals respond to Month Ending and Sales Territory only. Date-axis clicks don't filter them: interactions are set to none.
 - The territory table cross-filters every visual on the page.
 
@@ -85,7 +85,7 @@ Rules 1–3 are in `config.ComparisonRule`, narrowed to the listed metrics by `c
 |---|---|---|
 | 28.1 | SQL foundation: `vw_Dim_Order`, `vw_Fact_CustomerSnapshot`, `config.CustomerThreshold`, metric catalog rows; validation | **Done** (2026-12-11) |
 | 28.2 | Model: `Dim_Order`, `Fact_CustomerSnapshot`, relationships ([architecture.md](../architecture.md) §5.5); flow, snapshot and presentation measures; field parameters; warning configuration (`82_add_customer_warnings.sql`); DAX reconciled to independent SQL on the original warehouse tables | **Done** (2026-12-11) |
-| 28.3 | Report page per §2–§7 | Pending |
+| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. Awaiting manual Desktop validation |
 | 28.4 | Functional acceptance in Desktop | Pending |
 
 ## 9. Design decisions (approved 2026-12-11)
@@ -98,3 +98,25 @@ Rules 1–3 are in `config.ComparisonRule`, narrowed to the listed metrics by `c
 - Fixed Internet-population value deciles, calculated independently at each snapshot date. Territory filters don't redefine membership. Confirmed in Step 28.2: deciles are ranked by Net Sales To Date only (no Gross Profit decile); the model column is `Net Sales Value Decile`.
 - `Dim_Order` and `Fact_CustomerSnapshot` are approved.
 - Product Category is removed and Sales Channel is fixed to Internet on this page.
+
+## 10. As built (Step 28.3, 2026-12-11)
+
+Page `Customer Analytics` (`d7146237af86ab514a99`), 1600 x 940, 4th visible page, after Channel & Territory Performance. Scope: page-level filter `Dim_SalesChannel[Sales Channel] = Internet`; the Sales Channel slot shows a static "Internet (consumers)" label; Sales Channel and Product Category slicers are omitted, so the page is in neither sync group. Global slicers: Month Ending (Latest), Reporting Period, Calendar, Sales Territory, each in the existing sync group.
+
+| Zone | Visual |
+|---|---|
+| KPI row | Six cards (shape, card with CY, strip with PY, Variance, Variance %) with their own tooltip pages |
+| Middle left | Stacked column, New vs Returning (`New Customers Trend CY`, `Returning Customers Trend CY`), trailing 12 months |
+| Middle right | Stacked column, Active Consumers by First Observed Year (`Active Consumers Trend CY`), trailing 12 months |
+| Bottom left | Lifecycle matrix (Recency Band x Frequency Band), selector `Param_CustomerLifecycleMetric` (default Customers), subtitle `[Customer Snapshot Context]` |
+| Bottom center | Value concentration by `Net Sales Value Decile` (axis titled "Net Sales value decile (1 = highest)"), selector `Param_CustomerValueMetric` (default Share of Observed Net Sales) |
+| Bottom right | Territory table (Group > Country > Region): Active, New, Returning %, Net Sales per customer, each CY and PY |
+
+Deviations from the approved design:
+1. Territory table has CY and PY columns but **no Var / Var %**: no explicit variance measures exist, and variance by calculation item would need a `Calc_Comparison` field on a cross-filtering visual.
+2. The cohort chart does not cross-filter (every segment click carries a month); spec section 6 had it filter the flow visuals.
+3. Trailing 12 months comes from a hidden visual filter `Param_TrendType = Trailing 12 Months` on the trend and cohort charts.
+4. Model additions (needed by the page): 12 presentation measures (`<KPI> Variance Color`, `<KPI> Tooltip Notes` for the six KPIs) and 3 explicit trend measures (`Active Consumers`, `New Customers`, `Returning Customers` `Trend CY` = `Current Year` item) so selectable charts carry no `Calc_Comparison` filter. No tables, columns or relationships changed.
+5. The Month Ending / scope label uses a textbox with white fill and a #E1E5EB outline; its look against the slicers is to be judged in Desktop.
+
+Reset bookmark `f6933235277a6d469a79`: targets the 4 global slicers, both local selectors, trend, cohort, matrix, value chart and territory table; data on, display and current page off; the locked `Executive Overview Selectable` filter is kept; the trend and cohort Trend Type filters are stored in `filters.byExpr`.

@@ -1133,6 +1133,7 @@ table *Measures
 		isHidden
 		displayFolder: Internal
 		lineageTag: ba44fa53-4130-4d79-9872-fb98fef4a8c0
+
 		formatStringDefinition =
 				VAR _text = [Net Sales Variance %]
 				VAR _literal = """" & SUBSTITUTE ( _text, """", "" ) & """"
@@ -1236,6 +1237,24 @@ table *Measures
 		formatString: #,0.00
 		displayFolder: Presentation
 		lineageTag: 51847c6f-06cc-4037-9f94-f9716ce4afd9
+
+	/// Active Consumers for the monthly Current Year trend (Current Year calculation item: keeps the month on the axis, trend range by Trend Type), for Customer Analytics visuals that can be selected and must not carry a Calc_Comparison filter.
+	measure 'Active Consumers Trend CY' = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Current Year" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 39b7a5f1-7fab-4730-871b-0f8576ae627f
+
+	/// New Customers for the monthly Current Year trend (Current Year calculation item: keeps the month on the axis, trend range by Trend Type), for Customer Analytics visuals that can be selected and must not carry a Calc_Comparison filter.
+	measure 'New Customers Trend CY' = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "Current Year" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 7c7a71a7-9053-49fb-9a4f-80ae75674d86
+
+	/// Returning Customers for the monthly Current Year trend (Current Year calculation item: keeps the month on the axis, trend range by Trend Type), for Customer Analytics visuals that can be selected and must not carry a Calc_Comparison filter.
+	measure 'Returning Customers Trend CY' = CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "Current Year" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: a6bef4bb-56b5-4dc1-a088-56f2cc1584d2
 
 	/// Snapshot date in effect: the Effective As Of Date when a customer snapshot exists for it (calendar month-ends from 2011-01-31 to the cutoff); blank otherwise, which blanks every Customer Snapshot measure. Independent of Reporting Period, Calendar and Dim_Date filters.
 	measure 'Customer Snapshot Date' =
@@ -1412,6 +1431,120 @@ table *Measures
 	measure 'Customer Comparability Indicator' = IF ( NOT ISBLANK ( [Customer Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
 		displayFolder: Presentation
 		lineageTag: 6b66cf83-9ab5-4ea0-8ce1-bd1153277dbc
+
+	/// Font color for Active Consumers variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'Active Consumers Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: 02f71fd7-85dc-4351-a350-1f0cd73f30b8
+
+	/// Tooltip text: comparability warnings for Active Consumers in the current context.
+	measure 'Active Consumers Tooltip Notes' =
+			VAR _message = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Active Consumers" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 26817470-72c2-4dc3-a096-2f8a0ab51726
+
+	/// Font color for New Customers variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'New Customers Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: 87dd4ae8-1965-4878-ac4f-6aec3ac4c05e
+
+	/// Tooltip text: comparability warnings for New Customers in the current context.
+	measure 'New Customers Tooltip Notes' =
+			VAR _message = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "New Customers" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 3e857e43-8103-4ac4-b111-a834da3ed864
+
+	/// Font color for Returning Customers variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'Returning Customers Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: 70de4a2d-9372-4e54-a007-341a538df7c9
+
+	/// Tooltip text: comparability warnings for Returning Customers in the current context.
+	measure 'Returning Customers Tooltip Notes' =
+			VAR _message = CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Returning Customers" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 512e3253-ad55-4533-90fe-e18672544764
+
+	/// Font color for Returning Customer Share % variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'Returning Customer Share % Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Returning Customer Share %], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: 47208d1f-ee00-4c60-8874-0be732f54186
+
+	/// Tooltip text: comparability warnings for Returning Customer Share % in the current context.
+	measure 'Returning Customer Share % Tooltip Notes' =
+			VAR _message = CALCULATE ( [Returning Customer Share %], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Returning Customer Share %" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: fa8f0ffd-0ab8-456e-9c9f-ef02cf1319e9
+
+	/// Font color for Orders per Active Customer variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'Orders per Active Customer Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Orders per Active Customer], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: 632cf680-5127-4f6e-9e50-785063c404f5
+
+	/// Tooltip text: comparability warnings for Orders per Active Customer in the current context.
+	measure 'Orders per Active Customer Tooltip Notes' =
+			VAR _message = CALCULATE ( [Orders per Active Customer], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Orders per Active Customer" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 6efde50e-b922-443b-b34e-79d62229dc2c
+
+	/// Font color for Net Sales per Active Customer variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'Net Sales per Active Customer Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Net Sales per Active Customer], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: 6ae22cef-0c88-404b-b4c9-51e60dbbc55e
+
+	/// Tooltip text: comparability warnings for Net Sales per Active Customer in the current context.
+	measure 'Net Sales per Active Customer Tooltip Notes' =
+			VAR _message = CALCULATE ( [Net Sales per Active Customer], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			RETURN
+			    "Net Sales per Active Customer" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		displayFolder: Presentation
+		lineageTag: 7dd82e7e-e84d-403f-9f18-3adb4a77ff06
 
 	column Placeholder
 		dataType: string

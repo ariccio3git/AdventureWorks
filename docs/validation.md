@@ -897,3 +897,23 @@ Technical checks: header geometry identical on the three visible pages; no overl
 | Nothing else (no layout, header, tooltip, bookmark or page-order change) | — |
 
 Technical checks: report validation 0 errors; layout still 2 rows × 1 column, Channel only in Small multiples, navy fill.
+
+### 9.17 Customer Analytics report page, offline validation (Step 28.3, 2026-12-11)
+
+Desktop stayed closed; **no visual or interaction has been seen in Desktop.** Screenshot review is deferred to manual validation (Step 28.4).
+
+| Check | Result |
+|---|---|
+| `powerbi-report-author validate` | 0 errors. Warnings: schema URLs 2.15.0 / 3.4.0 / 2.2.0 unreachable (skipped, pre-existing) |
+| Copy with bookmark schema 2.1.0 and new visuals on 2.9.0 | 0 errors |
+| Field bindings (106 references on the new page, tooltip pages, bookmark) against the TMDL | 106 resolved, 0 unresolved |
+| MCP ConnectFolder parse after adding 15 measures | Loaded, 125 measures; disconnected |
+| `check_model_metadata.ps1` | PASS (159 columns, 78 MDX disabled, 83 dependencies) |
+| Interactions | 380 explicit pairs, 0 unknown ids; 21 DataFilter (territory table, matrix and value chart), rest NoFilter |
+| Reset bookmark | 11 targets, all exist, equal to its visual containers; the button points to it |
+| Sync groups | MonthEnding, ReportingPeriod, CalendarType, SalesTerritory once each; no Channel or Category group |
+| Tooltips | 7 new hidden tooltip pages (6 KPIs and notes), all bound |
+| `Calc_Comparison` use | Only in KPI cards and strips; none in selectable visuals |
+| Navigator | Native page navigator; the page is 4th in pageOrder |
+
+Model changes were parsed offline only; they are engine-validated once Desktop opens the model and a refresh succeeds. New-measure values (the three Trend CY measures) have not been reconciled to SQL yet: they apply the existing validated `Current Year` item. Pre-flight: the Desktop-save differences (line endings, two annotations on `Dim_SalesChannel`, blank lines) were reviewed and left uncommitted.
