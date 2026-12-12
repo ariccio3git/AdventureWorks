@@ -1,0 +1,9 @@
+﻿G4 benchmark 2026-12-11 19:51:46 | localhost:53871 | default selections | cold cache, 5 runs
+Scenario | median ms | min | max | rows
+Matrix 6 periods, 1 KPI: CY PY Var Var% (G3 shape) | 502 | 465 | 605 | 24
+Matrix 6 periods, 1 KPI: Comparison Message only | 268 | 253 | 308 | 6
+Matrix 6 periods, 1 KPI: 4 numeric + Message | 643 | 641 | 674 | 30
+Cards 6 KPIs: CY PY Var Var% (G3 shape) | 2436 | 2425 | 2472 | 4
+Cards 6 KPIs: Comparison Message only | 991 | 975 | 1032 | 1
+Cards 6 KPIs: 4 numeric + Message | 3538 | 3445 | 3774 | 5
+Cards 6 KPIs: all 9 items | 8337 | 8174 | 8354 | 9

@@ -215,7 +215,7 @@ These windows receive the warning. Only prior-year values are involved; no curre
 
 ## 9. Customer metrics (approved 2026-12-11, Step 28)
 
-Scope: **Internet consumers (B2C)**. Reseller accounts belong to the Reseller & Sales Force page. Page behavior: [specs/customer-analytics.md](specs/customer-analytics.md); SQL implementation: [architecture.md](architecture.md) §5.5. Implementation status: SQL foundation deployed and validated (Step 28.1, [validation.md](validation.md) §9.20); measures not yet built.
+Scope: **Internet consumers (B2C)**. Reseller accounts belong to the Reseller & Sales Force page. Page behavior: [specs/customer-analytics.md](specs/customer-analytics.md); SQL implementation: [architecture.md](architecture.md) §5.5. Implementation status: SQL foundation (Step 28.1, [validation.md](validation.md) §9.20) and model measures (Step 28.2, §9.21) built and validated; report page not built.
 
 ### Grain and classification
 
@@ -237,8 +237,12 @@ Scope: **Internet consumers (B2C)**. Reseller accounts belong to the Reseller & 
 | Net Sales per Active Customer | Internet Net Sales ÷ Active Consumers | `#,0.00`, Neutral |
 
 - **New + Returning = Active** in every filter context: each active customer's first observed order is either inside the window or before its start.
+- **Window start** is the first date of the `Dim_Date` range in context: the CY or PY window under `Calc_Comparison`, otherwise the earliest date in the filter (a trend month, for example). The first observed date is a customer attribute held on every order (`Dim_Order[First Observed Order Date]`), so a customer is wholly New or wholly Returning within a window, including on days with several orders.
 - All five are Internet scope, not displaced-posting affected, and composition sensitive. The Internet order composition change (§8) can affect them.
-- Ratios are recalculated from aggregated values at every level.
+- Ratios are recalculated from aggregated values at every level. Orders per Active Customer and Net Sales per Active Customer count Consumer orders and sales only.
+- Explicit `… CY` / `… PY` measures (Active Consumers, New Customers, Returning Customer Share %, Net Sales per Active Customer) exist for visuals that cannot carry a `Calc_Comparison` filter (the territory table). They equal the calculation items.
+- Format: Returning Customer Share % uses `#,0.0%` in the model, the same convention as Gross Margin %; the catalog stores `0.0%`. Both display identically.
+- Net Sales per Active Customer inherits the fixed-decimal (currency) type of Net Sales, so it is exact to 4 decimal places.
 
 ### Point-in-time metrics (month-end snapshot; no CY/PY)
 
@@ -255,13 +259,33 @@ Evaluated at the effective As Of Date (a month-end) over every consumer **observ
 
 Thresholds are maintained in `config.CustomerThreshold`, never in measures.
 
+**Snapshot measures** (display folder Customer Snapshot): Customer Snapshot Date, Observed Customers, Inactive Customers, Inactive Customer Share %, Observed Net Sales to Date, Observed Gross Profit to Date, Observed Net Sales Share %, Observed Gross Profit Share %, Customer Snapshot Context.
+
+- **One snapshot date.** `[Customer Snapshot Date]` is the Effective As Of Date when a snapshot exists for it (calendar month-ends 2011-01-31 to the cutoff), otherwise blank. Every snapshot measure filters to that single date and replaces any other snapshot-date filter, so values are never summed across months. A blank date blanks every snapshot measure; `[Customer Snapshot Context]` states why.
+- **Independent of Reporting Period, Calendar Type and `Dim_Date`.** The snapshot has no relationship to `Dim_Date`, and the measures read only the As Of Date.
+- **Protected from calculation items.** Snapshot measures are not in `config.MetricCatalog`, so every `Calc_Comparison` item passes them through unchanged.
+- **Inactive Customers** returns a real 0 when customers are observed and none is inactive; it is blank only when the date is unsupported.
+- **Value shares** divide by the same measure without the decile, band and cohort filters. The 100% total is therefore the slicer selection (territory, customer). The Gross Profit share is by the **Net Sales** decile: there is no Gross Profit decile.
+
+### Customer warnings (Step 28.2, `sql/config/82_add_customer_warnings.sql`)
+
+All warn only and are Internet scope. Two child tables narrow a rule without changing the shared rule engine: `config.ComparisonRuleMetric` (the rule applies only to the listed metrics) and `config.ComparisonRuleCondition` (window conditions; all must hold). A rule without child rows is unrestricted, so every existing rule is unchanged.
+
+| Rule | Applies when | Metrics | Evidence |
+|---|---|---|---|
+| `CUSTOMER_FIRST_OBSERVED` | Every window | New Customers, Returning Customers, Returning Customer Share % | Records start 2010-12-29; first observed purchase is not confirmed acquisition |
+| `INTERNET_REPEAT_HISTORY` | The CY or PY window starts before 2012-12-28 | Returning Customers, Returning Customer Share % | First repeat Internet order 2012-12-28; none earlier ([data-discovery.md](data-discovery.md) §12) |
+| `INTERNET_ACQUISITION_STEP` | CY reaches 2013-01-28 and PY ends before it | New Customers, Returning Customer Share %, Orders per Active Customer, Net Sales per Active Customer | Daily first observed customers 3–10 to 2013-01-27, then 41 on 2013-01-28 and about 38 a day afterwards |
+
+The existing composition rule (§8) also applies to all six customer KPIs through their catalog flag. **Deployment dependency:** this configuration must be deployed together with the Step 28.2 model. A model without the rule-narrowing logic would show the three messages on every Internet metric.
+
 ### Excluded (approved 2026-12-11)
 
 Cohort retention curves and heatmaps (their pattern is a calendar artifact; see the limitations below), conventional RFM scoring, predictive customer lifetime value and churn prediction.
 
 ### Source limitations specific to customers
 
-- **Returning behavior starts in late 2012.** No customer reorders before 2012. Customers acquired in 2011 and 2012 reorder only from December 2012 onwards (44 repeat orders in 2012, 5,305 in 2013). Returning-customer prior-year values are therefore mostly zero, and variances are N/M.
-- **Acquisition step from February 2013.** New customers rise from about 144–325 a month to about 1,050–1,160 a month. The source doesn't explain this, and it coincides with the order composition change from 2012-12-28.
+- **Returning behavior starts in late 2012.** No customer reorders before 2012. Customers acquired in 2011 and 2012 reorder only from December 2012 onwards (44 repeat orders in 2012, 5,305 in 2013). The first repeat order is dated 2012-12-28. Returning-customer prior-year values are therefore blank for every window ending before then, and their variances are N/A (Not available).
+- **Acquisition step on 2013-01-28** (previously described as "February 2013"). Daily first observed customers run at 3–10 until 2013-01-27, then 41 on 2013-01-28 and about 38 a day afterwards (December 2012 averaged 10.0 a day, January 2013 10.5, February 2013 38.8, March 2013 37.5). Monthly New customers rise from about 144–325 to about 1,050–1,160. The source doesn't explain this, and it follows the order composition change from 2012-12-28.
 - **Frequency inflated in 2013.** All 35 customers with 11 or more orders were first observed in 2013, average about 47 per order, and reflect the composition change.
 - **Unequal observation.** At the cutoff, first observed cohorts have between 0 and 1,065 days of history. Compare to-date values across cohorts only at equal tenure.

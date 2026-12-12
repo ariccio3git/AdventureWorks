@@ -18,6 +18,7 @@
 :r sql/config/70_add_order_value_metric.sql
 :r sql/config/80_create_customer_threshold.sql
 :r sql/config/81_add_customer_metrics.sql
+:r sql/config/82_add_customer_warnings.sql
 :r sql/reporting/vw_Dim_Date.sql
 :r sql/reporting/vw_Dim_Product.sql
 :r sql/reporting/vw_Dim_SalesChannel.sql

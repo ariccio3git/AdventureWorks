@@ -41,9 +41,9 @@ DEFINE
                 FORMAT ( SUMX ( _trend, VAR t = [@t] RETURN CALCULATE ( COUNTROWS ( 'Param_MatrixKPI' ), 'Param_TrendKPI'[Trend KPI Order] = t ) ), "0" ) ),
             ROW ( "Test", "SEL-I3", "Check", "Six KPI cards identical under all 36 matrix x trend selections (differences)", "Expected", "0", "Actual",
                 FORMAT ( _cardDiffs, "0" ) ),
-            ROW ( "Test", "SEL-I4", "Check", "Selector tables have no relationships", "Expected", "5|0", "Actual",
+            ROW ( "Test", "SEL-I4", "Check", "Selector tables have no relationships", "Expected", "8|0", "Actual",
                 VAR r = INFO.VIEW.RELATIONSHIPS ()
-                RETURN COUNTROWS ( r ) & "|" & ( COUNTROWS ( FILTER ( r, [FromTable] IN { "Param_MatrixKPI", "Param_TrendKPI" } || [ToTable] IN { "Param_MatrixKPI", "Param_TrendKPI" } ) ) + 0 ) )
+                RETURN COUNTROWS ( r ) & "|" & ( COUNTROWS ( FILTER ( r, [FromTable] IN { "Param_MatrixKPI", "Param_TrendKPI", "Param_ProductTrendKPI", "Param_ChannelTrendKPI", "Param_CustomerLifecycleMetric", "Param_CustomerValueMetric" } || [ToTable] IN { "Param_MatrixKPI", "Param_TrendKPI", "Param_ProductTrendKPI", "Param_ChannelTrendKPI", "Param_CustomerLifecycleMetric", "Param_CustomerValueMetric" } ) ) + 0 ) )
         )
 EVALUATE
 ADDCOLUMNS ( _tests, "Result", IF ( EXACT ( [Expected], [Actual] ), "PASS", "FAIL" ) )

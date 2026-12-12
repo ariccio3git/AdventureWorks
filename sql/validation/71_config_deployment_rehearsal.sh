@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # 71_config_deployment_rehearsal.sh
-# Rehearses a FRESH configuration deployment (10, 20, 30, 40, 50) using session temp tables in tempdb,
-# so no database or persistent object is created, then proves 30, 40 and 50 refuse an unexpected state.
+# Rehearses a FRESH configuration deployment (10, 20, 30, 40, 50, 60, 70, 80, 81, 82, every migration twice) using
+# session temp tables in tempdb, so no database or persistent object is created, then proves 30, 40, 50 and 82 refuse
+# an unexpected state. Coverage extended 2026-12-11 (Step 28.2); temp tables do not enforce foreign keys (SQL Server
+# skips them with a warning), which the real deployment does.
 # Run from the repository root:  bash sql/validation/71_config_deployment_rehearsal.sh <output-dir>
 set -euo pipefail
 out="$1"
@@ -30,6 +32,10 @@ run() { (cd "$work" && sqlcmd -S localhost -E -C -I -W -s "|" -d tempdb "$@"); }
   to_temp sql/config/40_apply_warning_only_policy.sql
   to_temp sql/config/50_add_metric_channel_scope.sql
   to_temp sql/config/50_add_metric_channel_scope.sql
+  for s in 60_add_product_metrics 70_add_order_value_metric 80_create_customer_threshold 81_add_customer_metrics 82_add_customer_warnings; do
+    to_temp "sql/config/$s.sql"
+    to_temp "sql/config/$s.sql"
+  done
 } > "$work/fresh_deploy.sql"
 to_temp sql/validation/70_config_state.sql > "$work/state.sql"
 cat "$work/fresh_deploy.sql" "$work/state.sql" > "$work/fresh.sql"
@@ -73,3 +79,16 @@ GO
 run -i negative50.sql -o negative_test_50.txt
 cp "$work/negative_test_50.txt" "$out/"
 # Generated scripts are left in $work for inspection.
+
+# 5. Negative test for 82: an unexpected metric on a customer warning; a re-run must fail and change nothing
+{ to_temp sql/config/10_create_config_tables.sql
+  to_temp sql/config/20_seed_config_data.sql
+  to_temp sql/config/50_add_metric_channel_scope.sql
+  to_temp sql/config/81_add_customer_metrics.sql
+  to_temp sql/config/82_add_customer_warnings.sql
+  printf "INSERT INTO #ComparisonRuleMetric (RuleCode, MetricCode) VALUES ('CUSTOMER_FIRST_OBSERVED', 'NET_SALES');\nGO\n"
+  to_temp sql/config/82_add_customer_warnings.sql
+  printf "SELECT CONCAT('after refused customer warnings re-run: rules ', (SELECT COUNT(*) FROM #ComparisonRule), ', rule metrics ', (SELECT COUNT(*) FROM #ComparisonRuleMetric), ', conditions ', (SELECT COUNT(*) FROM #ComparisonRuleCondition));\nGO\n"
+} > "$work/negative82.sql"
+run -i negative82.sql -o negative_test_82.txt
+cp "$work/negative_test_82.txt" "$out/"

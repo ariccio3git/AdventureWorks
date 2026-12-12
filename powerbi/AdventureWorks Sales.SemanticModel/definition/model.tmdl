@@ -13,7 +13,7 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
 
-annotation PBI_QueryOrder = ["Dim_SalesChannel","Dim_SalesTerritory","Dim_Date","Dim_Product","Dim_Customer","Fact_Sales","*Measures","Param_AsOfDate","Config_ReportingCutoff","Config_MetricCatalog","Config_ComparisonRule","Config_SourceDataEvent","Config_CoverageBoundary","Server","Database"]
+annotation PBI_QueryOrder = ["Dim_SalesChannel","Dim_SalesTerritory","Dim_Date","Dim_Product","Dim_Customer","Fact_Sales","Dim_Order","Fact_CustomerSnapshot","*Measures","Param_AsOfDate","Config_ReportingCutoff","Config_MetricCatalog","Config_ComparisonRule","Config_SourceDataEvent","Config_CoverageBoundary","Config_ComparisonRuleMetric","Config_ComparisonRuleCondition","Server","Database"]
 
 ref table Dim_SalesChannel
 ref table Dim_SalesTerritory
@@ -21,6 +21,8 @@ ref table Dim_Date
 ref table Dim_Product
 ref table Dim_Customer
 ref table Fact_Sales
+ref table Dim_Order
+ref table Fact_CustomerSnapshot
 ref table *Measures
 ref table Param_AsOfDate
 ref table Config_ReportingCutoff
@@ -37,6 +39,10 @@ ref table Param_MatrixKPI
 ref table Param_TrendKPI
 ref table Param_ProductTrendKPI
 ref table Param_ChannelTrendKPI
+ref table Config_ComparisonRuleMetric
+ref table Config_ComparisonRuleCondition
+ref table Param_CustomerLifecycleMetric
+ref table Param_CustomerValueMetric
 
 ref cultureInfo en-US
 

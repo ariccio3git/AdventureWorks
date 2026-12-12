@@ -1,0 +1,3 @@
+Model folder: C:\Users\ar3wo\Projects\AdventureWorks\powerbi\AdventureWorks Sales.SemanticModel\definition
+Columns: 159; MDX disabled: 78; dependencies checked: 83
+Result: PASS (no MDX dependency violations)

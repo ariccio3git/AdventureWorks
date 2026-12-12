@@ -22,7 +22,7 @@ IF EXISTS (
       AND o.type IN ('U', 'V', 'P', 'FN', 'IF', 'TF', 'TR', 'SO', 'SN', 'AF', 'FS', 'FT')
       AND CONCAT(s.name, N'.', o.name) NOT IN (
           N'config.ReportingCutoff', N'config.DateSelectionProfile', N'config.CoverageBoundary', N'config.SourceDataEvent',
-          N'config.ComparisonRule', N'config.MetricCatalog', N'config.CustomerThreshold',
+          N'config.ComparisonRule', N'config.MetricCatalog', N'config.CustomerThreshold', N'config.ComparisonRuleMetric', N'config.ComparisonRuleCondition',
           N'reporting.vw_Dim_Date', N'reporting.vw_Dim_Product', N'reporting.vw_Dim_SalesChannel', N'reporting.vw_Dim_SalesTerritory',
           N'reporting.vw_Dim_Customer', N'reporting.vw_Fact_Sales', N'reporting.vw_Param_AsOfDate',
           N'reporting.vw_Dim_Order', N'reporting.vw_Fact_CustomerSnapshot'))

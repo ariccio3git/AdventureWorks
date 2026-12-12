@@ -271,7 +271,7 @@ table Calc_Comparison
 				        )
 				    )
 
-		/// Contextual comparability warnings for the metric, one per line in precedence order; blank when none applies. Driven by Config_ComparisonRule, Config_SourceDataEvent, Config_CoverageBoundary, and the metric channel scope and flags in Config_MetricCatalog. A warning needs its channel in the Dim_SalesChannel selection (not row presence) and in the metric's channel scope. Warnings state potential impact only and never change a value. Rules: metrics.md section 8.
+		/// Contextual comparability warnings for the metric, one per line in precedence order; blank when none applies. Driven by Config_ComparisonRule, Config_SourceDataEvent, Config_CoverageBoundary, the metric channel scope and flags in Config_MetricCatalog, and the optional rule narrowing in Config_ComparisonRuleMetric (metric list) and Config_ComparisonRuleCondition (window conditions; all must hold). A warning needs its channel in the Dim_SalesChannel selection (not row presence) and in the metric's channel scope. Warnings state potential impact only and never change a value. Rules: metrics.md section 8.
 		calculationItem 'Comparison Message' =
 				VAR _measureName = SELECTEDMEASURENAME ()
 				VAR _metric =
@@ -295,6 +295,7 @@ table Calc_Comparison
 				        VAR _metricChannel = MAXX ( _metric, 'Config_MetricCatalog'[Metric Channel Scope] )
 				        VAR _displacedMetric = COUNTROWS ( FILTER ( _metric, 'Config_MetricCatalog'[Is Displaced Posting Affected] ) ) > 0
 				        VAR _compositionMetric = COUNTROWS ( FILTER ( _metric, 'Config_MetricCatalog'[Is Composition Sensitive] ) ) > 0
+				        VAR _metricCode = MAXX ( _metric, 'Config_MetricCatalog'[Metric Code] )
 				        VAR _rules =
 				            CALCULATETABLE (
 				                'Config_ComparisonRule',
@@ -323,6 +324,7 @@ table Calc_Comparison
 				                VAR _periodScope = 'Config_ComparisonRule'[Period Scope]
 				                VAR _calendarScope = 'Config_ComparisonRule'[Calendar Type Scope]
 				                VAR _flag = 'Config_ComparisonRule'[Metric Flag]
+				                VAR _code = 'Config_ComparisonRule'[Rule Code]
 				                RETURN
 				                    // The rule's channel must be selected and must be able to contribute to the metric
 				                    _channel IN _channels
@@ -333,6 +335,36 @@ table Calc_Comparison
 				                            'Config_ComparisonRule'[Metric Scope] = "All"
 				                                || ( _flag = "IsDisplacedPostingAffected" && _displacedMetric )
 				                                || ( _flag = "IsCompositionSensitive" && _compositionMetric )
+				                        )
+				                        // A rule with a metric list applies only to the listed metrics
+				                        && (
+				                            ISEMPTY ( FILTER ( ALL ( 'Config_ComparisonRuleMetric' ), 'Config_ComparisonRuleMetric'[Rule Code] = _code ) )
+				                                || NOT ISEMPTY (
+				                                    FILTER (
+				                                        ALL ( 'Config_ComparisonRuleMetric' ),
+				                                        'Config_ComparisonRuleMetric'[Rule Code] = _code
+				                                            && 'Config_ComparisonRuleMetric'[Metric Code] = _metricCode
+				                                    )
+				                                )
+				                        )
+				                        // Every window condition of the rule must hold
+				                        && ISEMPTY (
+				                            FILTER (
+				                                ALL ( 'Config_ComparisonRuleCondition' ),
+				                                'Config_ComparisonRuleCondition'[Rule Code] = _code
+				                                    && NOT SWITCH (
+				                                        'Config_ComparisonRuleCondition'[Condition Type],
+				                                        // CY or PY starts before the boundary
+				                                        "WindowStartsBefore",
+				                                            _cyStart < 'Config_ComparisonRuleCondition'[Boundary Date]
+				                                                || _pyStart < 'Config_ComparisonRuleCondition'[Boundary Date],
+				                                        // CY reaches the boundary and PY ends before it
+				                                        "WindowsStraddle",
+				                                            _cyEnd >= 'Config_ComparisonRuleCondition'[Boundary Date]
+				                                                && _pyEnd < 'Config_ComparisonRuleCondition'[Boundary Date],
+				                                        FALSE ()
+				                                    )
+				                            )
 				                        )
 				                        && SWITCH (
 				                            'Config_ComparisonRule'[Test Type],

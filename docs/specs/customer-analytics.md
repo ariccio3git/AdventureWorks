@@ -1,6 +1,6 @@
 # Customer Analytics: Page Specification
 
-**Status:** **in progress, not complete.** Design approved 2026-12-11 (Step 28, with the modifications recorded in §9). The SQL foundation is deployed and validated (Step 28.1, [validation.md](../validation.md) §9.20). Semantic model, measures and the report page are not built. Not published.
+**Status:** **in progress, not complete.** Design approved 2026-12-11 (Step 28, with the modifications recorded in §9). The SQL foundation (Step 28.1, [validation.md](../validation.md) §9.20) and the semantic model, measures, field parameters and warning configuration (Step 28.2, §9.21) are built and validated. The report page is not built. Not published.
 
 This spec covers page behavior only. Metric definitions and classification rules are in [metrics.md](../metrics.md) §9. SQL objects and proposed relationships are in [architecture.md](../architecture.md) §5.5. Profiling evidence is in [data-discovery.md](../data-discovery.md) §12. Shared presentation rules are in [report-design-standards.md](../report-design-standards.md).
 
@@ -35,7 +35,9 @@ Six cards, standard layout (CY value; PY, Var, Var % strip; warning tooltip):
 
 Active Consumers · New Customers · Returning Customers · Returning Customer Share % (variance in pp) · Orders per Active Customer · Net Sales per Active Customer.
 
-Definitions: [metrics.md](../metrics.md) §9. For windows starting before December 2012, prior-year Returning values are mostly zero, and their relative variance shows **N/M** by the standard rules.
+Definitions: [metrics.md](../metrics.md) §9. No repeat purchase is recorded before 2012-12-28, so prior-year Returning Customers and Returning Customer Share % are blank for every window that ends before then. Their variance shows **N/A** (Comparison Status "Not available") by the standard rules, never a forced zero.
+
+Measures: `[Active Consumers]`, `[New Customers]`, `[Returning Customers]`, `[Returning Customer Share %]`, `[Orders per Active Customer]`, `[Net Sales per Active Customer]` through `Calc_Comparison`. The territory table uses the explicit `… CY` / `… PY` measures (Presentation folder). The page warning line uses `[Customer Comparability Indicator]` and `[Customer Comparability Notes]`.
 
 ## 4. Visuals
 
@@ -43,8 +45,8 @@ Definitions: [metrics.md](../metrics.md) §9. For windows starting before Decemb
 |---|---|---|---|
 | Middle left | Monthly active customers, stacked New vs Returning, trailing 12 months ending at the effective date | Shows acquisition volume and the rise of returning behavior | Flow (Fact_Sales + Dim_Order) |
 | Middle right | Active customers by first observed year (stacked by cohort year, monthly) | Composition of the active base by cohort, without retention rates | Flow |
-| Bottom left | Lifecycle matrix: Recency band × Frequency band; local selector for Customers, Net Sales To Date or Gross Profit To Date | Shows who is active, who has gone quiet, and how repeat buyers differ | Snapshot at the effective date |
-| Bottom center | Value concentration: Net Sales To Date share by value decile (1–10), with Gross Profit To Date | Shows how concentrated observed value is (decile 1 holds 38.9% at the cutoff) | Snapshot |
+| Bottom left | Lifecycle matrix: Recency band × Frequency band; local selector `Param_CustomerLifecycleMetric` (Customers, Observed Net Sales to Date, Observed Gross Profit to Date) | Shows who is active, who has gone quiet, and how repeat buyers differ | Snapshot at the effective date |
+| Bottom center | Value concentration by `Net Sales Value Decile` (1–10); local selector `Param_CustomerValueMetric` (Share of Observed Net Sales, Share of Observed Gross Profit) | Shows how concentrated observed value is (decile 1 holds 38.9% of Net Sales at the cutoff) | Snapshot |
 | Bottom right | Territory table: Active Consumers, New Customers, Returning Customer Share %, Net Sales per Active Customer, with CY/PY/Var | Shows regional differences | Flow |
 
 Positions follow the standard zones (§4 of the design standards). Exact geometry will be set during the build.
@@ -55,10 +57,13 @@ Positions follow the standard zones (§4 of the design standards). Exact geometr
 - **No future leakage:** snapshot measures select only `[Snapshot Date] = [Effective As Of Date]`. Flow classification uses order-level attributes that depend only on earlier orders.
 - **Terminology:** "first observed purchase", never "acquired" or "acquisition date". "Observed Net Sales to date", never "lifetime value" or "CLV". "Inactive", never "churned" or "lost".
 - **Value deciles** are fixed per snapshot date over the whole Internet population. A territory filter shows that territory's members of each decile, so the decile counts within a territory are not 10% each.
+- **Deciles are ranked by Net Sales only.** SQL calculates one decile per customer and snapshot date, by Net Sales To Date. There is no Gross Profit decile. The Gross Profit option of the value selector therefore shows each **Net Sales** decile's share of observed Gross Profit. The axis title must say "Net Sales value decile" for both options.
+- **Shares** are of the slicer selection (territory): the decile, band and cohort axes never define the 100% total.
+- **Unsupported dates:** snapshot measures are blank unless the Month Ending date is a snapshot month-end (2011-01-31 to the cutoff). `[Customer Snapshot Context]` explains why ("No customer snapshot for …" or "Select one Month Ending date") and is the snapshot subtitle.
 
 ## 6. Interactions
 
-- Trend and cohort visuals cross-filter the flow visuals (cards and territory table).
+- Trend and cohort visuals cross-filter the flow visuals (cards and territory table). **Caveat:** the CY and PY calculation items replace every `Dim_Date` filter with the reporting window, so clicking a month on a trend does not change the window-based cards or table. A cohort (First Observed Year) click does filter them. Decide in Step 28.3 whether month-axis interactions are set to none.
 - Snapshot visuals respond to Month Ending and Sales Territory only. Date-axis clicks don't filter them: interactions are set to none.
 - The territory table cross-filters every visual on the page.
 
@@ -66,23 +71,22 @@ Positions follow the standard zones (§4 of the design standards). Exact geometr
 
 Show these through the standard status line, KPI tooltips and visual subtitles:
 
-1. **First observed purchase only:** history starts in December 2010, so a customer first observed early may have bought before.
-2. **Returning behavior starts in late 2012:** earlier windows have almost no returning customers, which is a source characteristic.
-3. **Acquisition step from February 2013 and the order composition change from 2012-12-28:** counts and per-customer ratios are not like-for-like across that boundary. The existing composition warning applies through the metric catalog.
-4. **Unequal observation:** recent cohorts have little history. Compare to-date values only at equal tenure.
-5. **Inactivity is not churn:** observed purchase gaps are long (median 272 days).
+1. **First observed purchase only** (rule `CUSTOMER_FIRST_OBSERVED`): records start 2010-12-29, so a customer first observed early may have bought before. Every window; New, Returning, Returning Share.
+2. **No repeat purchases before 2012-12-28** (rule `INTERNET_REPEAT_HISTORY`): when the CY or PY window starts before that date. Returning, Returning Share.
+3. **Acquisition step on 2013-01-28** (rule `INTERNET_ACQUISITION_STEP`): recorded first purchases rose from about 10 to about 37 a day, cause not established. When CY reaches that date and PY ends before it. New, Returning Share, Orders and Net Sales per Active Customer. The existing order composition warning (from 2012-12-28) also applies to all six customer KPIs through the metric catalog.
+4. **Unequal observation:** recent cohorts have little history. Compare to-date values only at equal tenure. (Subtitle text; not a rule.)
+5. **Inactivity is not churn:** observed purchase gaps are long (median 272 days). (Subtitle text; not a rule.)
 
-Items 1 and 2 need new configuration entries (`config.SourceDataEvent` or `config.ComparisonRule`). These were outside the Step 28.1 scope and need approval in Step 28.3.
+Rules 1–3 are in `config.ComparisonRule`, narrowed to the listed metrics by `config.ComparisonRuleMetric` and to the window conditions by `config.ComparisonRuleCondition` ([metrics.md](../metrics.md) §9). They warn only; no value is suppressed.
 
 ## 8. Implementation sequence
 
 | Step | Scope | Status |
 |---|---|---|
 | 28.1 | SQL foundation: `vw_Dim_Order`, `vw_Fact_CustomerSnapshot`, `config.CustomerThreshold`, metric catalog rows; validation | **Done** (2026-12-11) |
-| 28.2 | Model: `Dim_Order` and `Fact_CustomerSnapshot` tables, relationships ([architecture.md](../architecture.md) §5.5), refresh | Pending |
-| 28.3 | Measures (flow, snapshot, presentation), warning configuration; DAX reconciled to independent SQL on the original warehouse tables | Pending |
-| 28.4 | Report page per §2–§7 | Pending |
-| 28.5 | Functional acceptance in Desktop | Pending |
+| 28.2 | Model: `Dim_Order`, `Fact_CustomerSnapshot`, relationships ([architecture.md](../architecture.md) §5.5); flow, snapshot and presentation measures; field parameters; warning configuration (`82_add_customer_warnings.sql`); DAX reconciled to independent SQL on the original warehouse tables | **Done** (2026-12-11) |
+| 28.3 | Report page per §2–§7 | Pending |
+| 28.4 | Functional acceptance in Desktop | Pending |
 
 ## 9. Design decisions (approved 2026-12-11)
 
@@ -91,6 +95,6 @@ Items 1 and 2 need new configuration entries (`config.SourceDataEvent` or `confi
 - No arbitrary acquisition evidence start. Use first observed purchase terminology and document the coverage limitations.
 - Recency bands (0–90, 91–180, 181–365, over 365 days), frequency bands (1, 2, 3+) and a configurable 365-day inactivity threshold. Inactivity does not imply churn.
 - Observed Net Sales **and** Gross Profit are both included in customer value analysis.
-- Fixed Internet-population value deciles, calculated independently at each snapshot date. Territory filters don't redefine membership.
+- Fixed Internet-population value deciles, calculated independently at each snapshot date. Territory filters don't redefine membership. Confirmed in Step 28.2: deciles are ranked by Net Sales To Date only (no Gross Profit decile); the model column is `Net Sales Value Decile`.
 - `Dim_Order` and `Fact_CustomerSnapshot` are approved.
 - Product Category is removed and Sales Channel is fixed to Internet on this page.

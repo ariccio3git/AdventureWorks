@@ -19,4 +19,10 @@ PRINT '=== ComparisonRule';
 SELECT RuleCode, RuleName, TestType, ChannelScope, PeriodScope, CalendarTypeScope, MetricScope, MetricFlag, Action, Message, Precedence, ApprovalStatus, ValidationStatus, IsActive, Notes FROM config.ComparisonRule ORDER BY RuleCode;
 PRINT '=== MetricCatalog';
 SELECT * FROM config.MetricCatalog ORDER BY MetricCode;
+PRINT '=== CustomerThreshold';
+SELECT * FROM config.CustomerThreshold ORDER BY ThresholdType, SortOrder;
+PRINT '=== ComparisonRuleMetric';
+SELECT * FROM config.ComparisonRuleMetric ORDER BY RuleCode, MetricCode;
+PRINT '=== ComparisonRuleCondition';
+SELECT * FROM config.ComparisonRuleCondition ORDER BY RuleCode, ConditionType, BoundaryDate;
 GO

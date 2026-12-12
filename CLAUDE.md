@@ -50,6 +50,12 @@ Saving a Desktop window overwrites PBIR and TMDL files with its in-memory copy, 
 - If Desktop is open, reload right after editing (`--reload`; `--reload-with-model` for model changes), and tell the user not to save until the reload succeeds.
 - Never terminate the user's Desktop process.
 
+## Model Metadata Safeguard
+- Offline TMDL parsing (MCP `ConnectFolder`) checks syntax and names, not Desktop engine compatibility.
+- Never set `isAvailableInMdx: false` on a sort-by target or source, a field parameter group-by column or a hierarchy level.
+- After any TMDL edit and before opening Desktop, run `dax/validation/check_model_metadata.ps1`; it must pass.
+- A model change is engine-validated only after Desktop opens it and a refresh succeeds.
+
 ## Validation
 - Before semantic model development, validate source grain, keys, relationships, and data quality.
 - Reconcile important DAX measures to independent SQL on the original warehouse tables, not the reporting views. Follow the gates in `docs/validation.md` and record results there.

@@ -60,6 +60,7 @@ How the Phase 1 solution is validated, layer by layer, and where results are rec
 
 | `sql/validation/50_time_intelligence_reconciliation.sql` | Executed 2026-12-09 | G3 independent reconciliation: CY and PY windows computed with their own date arithmetic, and CY, PY, Var, Var % of the six primary KPIs for every Executive month-end, four non-Executive dates, six periods, both calendar types, three channel scopes and six dimension-filter contexts. Original warehouse tables only. About 3–4 minutes on this machine |
 | `sql/validation/100_customer_foundation_validation.sql` | Executed 2026-12-11 | Customer Analytics SQL foundation CA-CFG, CA-ORD, CA-SEQ, CA-LEAK, CA-SNP, CA-DEC, CA-DET (§9.20). Expected values from original warehouse tables; about 10 s |
+| `sql/validation/101_customer_model_oracle.sql` | Executed 2026-12-11 | Independent oracle for the Step 28.2 customer measures (§9.21): original warehouse tables only, literal windows, bands, deciles and warning boundaries. Run by `run_customer_model_checks.ps1` |
 
 `PRE-*` results validate the design inputs; they do **not** substitute for the matching reporting-layer test. KEY-05 needs two deployments or refreshes: the script records a key fingerprint to compare. CFG-02's twelve dates assume the approved cutoff and Executive profile.
 
@@ -94,6 +95,8 @@ Saved, read-only queries. Run each `EVALUATE` block separately against the open 
 | `dax/validation/run_dax_files.ps1` | Runs whole DAX files and records every value (regression of 01–03, 10, 12) | — |
 | `dax/validation/run_g5c_format_checks.ps1` | G5C grid: displayed text of every comparison and trend item against text re-derived from the raw values | — |
 | `dax/validation/17_presentation_tests.dax` | G5C, self-checking: titles, title independence and pass-through, measure formats against the catalog | Literals from metrics.md §5 and §7 |
+| `dax/validation/run_customer_model_checks.ps1` | Step 28.2 customer measures: windows, flow KPIs, New + Returning = Active, explicit CY/PY, status, customer warnings, same-day orders, snapshot state, bands, deciles, shares, isolation, unsupported dates, field parameters (§9.21) | `sql/validation/101_customer_model_oracle.sql` |
+| `dax/validation/check_model_metadata.ps1` | BPA-02, static TMDL check with no Desktop or database: sort-by targets and sources, field parameter group-by columns and hierarchy levels must not have `isAvailableInMdx = false`, and every referenced column must exist. Run after every TMDL edit and before opening Desktop | — |
 
 The self-checking files read KPI values with `CALCULATE(FORMAT([Measure], …), <filters>)` so the calculation item applies to the KPI itself; a query measure that wraps a KPI is outside `Config_MetricCatalog` and is deliberately not transformed (CTX-02h).
 
@@ -162,6 +165,9 @@ Baselines are recorded before any optimization.
 | PERF-05 | DAX query duration (matrix, KPI cards, trends) | Server timings / trace |
 | PERF-06 | Report visual performance | Performance Analyzer |
 | BPA-01 | Best-practice analysis of the model | Available best-practice tooling; findings fixed or justified in §9 |
+| BPA-02 | Engine metadata dependencies: no sort-by, group-by or hierarchy column has `isAvailableInMdx = false`; each sorted value has exactly one sort value (checked in SQL on the source view) | `dax/validation/check_model_metadata.ps1`; SQL `GROUP BY` on the view |
+
+Offline TMDL parsing (TOM deserialization or MCP `ConnectFolder`) proves syntax and name resolution only. It does not prove the Analysis Services engine in Desktop accepts the model: the engine also requires attribute hierarchies on sort-by, group-by and hierarchy columns, which only BPA-02 checks before Desktop opens the model. Engine compatibility is confirmed only when Desktop opens the project and a refresh succeeds.
 
 ## 9. Results log
 
@@ -271,7 +277,80 @@ Manual Desktop validation after a full refresh **passed**: the `Latest` Month En
 - **Defect found and fixed during validation:** the first run failed CA-SNP-05 with 418 rows of NULL territory. The territory carry-forward window ran after the coverage filter, so the 14 customers whose only earlier orders fall in December 2010 lost their territory. Carry-forward now runs before the filter, and CA-SNP-10 (no NULLs) was added. The re-run passed.
 - **Performance (informal, local):** `vw_Dim_Order` returns 31,455 rows in about 0.1 s; `vw_Fact_CustomerSnapshot` returns 184,651 rows in about 0.3 s.
 - **Not tested:** the fail-loudly paths for missing or overlapping thresholds would need a config change to exercise, so they are verified by inspection only. Model, DAX and report checks belong to later steps.
-- **Known stale baseline (unrelated, not rerun):** G1 test CFG-03b in `10_reporting_validation.sql` expects 9 metric rows. The catalog has held 12 since Steps 7 and 8, and now 17. Refresh that baseline when G1 is next re-run.
+- **Known stale baseline (unrelated, not rerun):** G1 test CFG-03b in `10_reporting_validation.sql` expects 9 metric rows. The catalog has held 12 since Steps 7 and 8, and now 17. Refresh that baseline when G1 is next re-run. *(Fixed in Step 28.2, §9.21.)*
+
+### 9.21 Step 28.2 Customer Analytics semantic model (2026-12-11, Power BI Desktop, localhost)
+
+**Built:**
+- **Tables:** `Dim_Order` (31,455 rows), `Fact_CustomerSnapshot` (184,651), `Config_ComparisonRuleMetric` (9), `Config_ComparisonRuleCondition` (2), and the field parameters `Param_CustomerLifecycleMetric` (3 options) and `Param_CustomerValueMetric` (2).
+- **Relationships:** three, all single-direction and many-to-one ([architecture.md](architecture.md) §5.5).
+- **Measures:** 25 new: 6 flow, 8 explicit CY/PY, 9 snapshot, 2 presentation.
+- **Shared calculation item:** `Comparison Message` now honours the optional rule metric lists and window conditions.
+
+The model now has 28 tables, 110 measures and 8 relationships.
+
+**Deployed** (authorized): `82_add_customer_warnings.sql`. It added 3 rules, 9 rule-metric rows and 2 conditions; a re-run inserted 0. This configuration must be deployed together with this model version (see the deployment runbook, step 4i).
+
+**Refresh:** Desktop full refresh, all 28 partitions Ready with no errors, about 21 s in total (`Fact_CustomerSnapshot` about 17 s). Storage: `Fact_CustomerSnapshot` 1.16 MB of data and 0.69 MB of dictionaries, `Dim_Order` 0.11 MB and 0.06 MB, about 2 MB added in all.
+
+**Load defect found and fixed:** Desktop first refused to open the project.
+- **Cause:** `isAvailableInMdx: false` on the three new hidden sort-by columns (`Order Type Sort`, `Recency Band Sort`, `Frequency Band Sort`). The engine needs an attribute hierarchy on a sort-by column.
+- **Errors seen:** "invalid column ID", then "does not have an attribute hierarchy enabled".
+- **Why the offline check missed it:** offline TMDL parsing (MCP `ConnectFolder`) passed, because it checks names, not engine rules.
+- **Fix:** I removed the flag from those three columns only; they stay hidden. An audit of all 27 sort-by pairs, 6 group-by pairs and 18 hierarchy levels found no other violation. The new BPA-02 check, [check_model_metadata.ps1](../dax/validation/check_model_metadata.ps1), fails on the pre-fix files and passes on the current and committed models ([result](../sql/validation/results/28_2_model_metadata_check_2026-12-11.txt)).
+- **Side changes:** the stale model cache was moved aside and kept outside the repository; this was unrelated. The three sort columns were also moved before the columns they sort.
+
+**Reconciliation:** the independent oracle [101_customer_model_oracle.sql](../sql/validation/101_customer_model_oracle.sql) reads the original warehouse tables only (`FactInternetSales`, `DimSalesTerritory`), with literal windows, bands, decile rule and warning boundaries. The runner [run_customer_model_checks.ps1](../dax/validation/run_customer_model_checks.ps1) compares it with the model. **Result:** [101_customer_model_checks_2026-12-11.txt](../sql/validation/results/101_customer_model_checks_2026-12-11.txt), **892 match, 0 mismatch.**
+
+| Group | Tests | Result |
+|---|---|---|
+| WIN | CY and PY window dates, calendar MTD, YTD, R12M and fiscal YTD at 2012-12-31, 2013-01-31, 2013-06-30 and 2013-11-30 (13 cases) | 52 / 52 |
+| FLOW | Six flow KPIs, CY and PY, every case; plus Australia and United States at the cutoff (calendar YTD) | 180 / 180 |
+| ADD | New + Returning = Active Consumers, CY and PY, every case and territory | 30 / 30 |
+| EXPL | Explicit `… CY` / `… PY` measures = calculation items | 120 / 120 |
+| STAT | Returning Customers and Returning Share status: Not available where PY or CY is blank (every PY window ending before 2012-12-28), otherwise Comparable | 30 / 30 |
+| WARN | The three customer warnings fire exactly where the literal rules say, for the six KPIs; none on Active Consumers | 234 / 234 |
+| SAME | Customer with two orders on the first observed date (2013-03-29): Active 1, New 1, Returning blank, Orders 2; first observed orders to the cutoff = 16,836 customers | 6 / 6 |
+| SNAP | Observed Customers, Inactive Customers, Observed Net Sales and Gross Profit to Date at 2011-01-31, 2012-12-31, 2013-06-30 and 2013-11-30, all territories, Australia and United States. At the cutoff: 16,836 customers, 893 inactive, Net Sales 27,438,622.2107, Gross Profit 11,279,091.5902 | 48 / 48 |
+| BAND | Recency and frequency band counts at the four dates; band totals = Observed Customers (at the cutoff: 5,703 / 4,796 / 5,444 / 893 and 10,890 / 4,826 / 1,120) | 38 / 38 |
+| DEC | Decile counts, Net Sales and Gross Profit at the cutoff, all customers and Australia. Australia's members keep their global deciles (661 in decile 1, 224 in decile 10) | 62 / 62 |
+| SHARE | Net Sales and Gross Profit shares by decile = oracle ratios; each sums to 100% (decile 1: 38.86% of Net Sales, 39.00% of Gross Profit) | 44 / 44 |
+| ISO | Snapshot values unchanged by Reporting Period, Calendar Type, `Dim_Date` year or day filters, and the PY, Var, Trend CY and Comparison Message items; by `Dim_Date` year every row and the total equal the single-date value (no summing across months) | 29 / 29 |
+| UNSUP | Mid-month date, date before the first snapshot, two dates selected: blank values and the explanatory text. First snapshot 2011-01-31: Inactive is a valid 0 | 17 / 17 |
+| PARAM | Field parameter options resolve to the intended measures | 2 / 2 |
+
+- **Tolerance:** 1e-6, except Net Sales per Active Customer at 0.00005 (the G3 amount tolerance). That measure inherits the fixed-decimal (currency) type of Net Sales, so it is exact to 4 decimal places.
+- **Decile basis confirmed:** SQL ranks deciles by Net Sales To Date only. The Gross Profit share is reported by Net Sales decile and labelled as such (column `Net Sales Value Decile`).
+
+**Regression (targeted):**
+
+| Check | Result |
+|---|---|
+| G4 warnings and safeguards, 7,704 cells (the shared Comparison Message changed) | 7,704 / 7,704 each; fired counts identical to the 2026-12-09 baseline ([result](../sql/validation/results/28_2_regression_g4_warnings_2026-12-11.txt)) |
+| G5A trend warnings, 20,076 cells | 20,076 / 20,076; fired counts identical ([result](../sql/validation/results/28_2_regression_trend_warnings_2026-12-11.txt)) |
+| DAX files 01, 10, 12, 15, 16, 17 against the 2026-12-10 baseline | Every value identical except 4 self-checks ([result](../sql/validation/results/28_2_regression_dax_2026-12-11.txt)) |
+| G1 reporting validation, `10_reporting_validation.sql` (config expectations refreshed: CFG-03b, CFG-04b, CFG-05b, CFG-06) | 47 PASS, 0 FAIL |
+| Config deployment rehearsal (`71_config_deployment_rehearsal.sh`, now covering 60 to 82 twice each, plus a refusal test for 82) | Pass; rehearsed state = live state except the superseded ASOF-03 test cutoff row (live only, expected) |
+
+The 4 self-checks:
+- **SEL-I4:** expected 5 relationships. Step 28.2 adds 3 by design, so the expectation is now 8, and the test covers all six selector tables. It passes after the update.
+- **FMT-M1, FMT-M2 and TTL-C2** were already failing before Step 28.2. Their expectations predate later committed work:
+  - Gross Margin % has used `#,0.0%` against the catalog's `0.0%` since before this step.
+  - `#,0.00` metrics were approved with the Product Performance and Channel & Territory Performance pages (Average Selling Price, Gross Profit per Unit, Average Order Value). That breaks the test's rule that absolute metrics use `#,0`.
+  - The title text changed in b260f78.
+
+  Step 28.2 adds the same pattern twice: `Returning Customer Share %` (`#,0.0%`, following Gross Margin %) and the two `#,0.00` customer ratios. These three tests were not changed; refreshing them is a separate follow-up.
+
+**Performance:** the G4 benchmark, cold cache, median of 5 ([result](../sql/validation/results/28_2_g4_benchmark_2026-12-11.txt)), compared with 2026-12-09:
+- **Numeric items:** +7% to +22%, which includes drift unrelated to this step.
+- **Comparison Message only:** +109 ms on the matrix (159 → 268 ms) and +204 ms on six cards (787 → 991 ms). This is attributable to the per-rule metric-list and condition lookups (14 rules).
+- **Grid runtimes:** unchanged (G4 129 s, trends 128 s).
+
+Recorded, not optimized.
+
+**Not tested:**
+- Report visuals and interactions (Step 28.3).
+- G3 time intelligence and trend value reconciliation were not rerun. Existing measure definitions are unchanged, which is confirmed by an insertion-only TMDL diff and identical DAX regression values.
 
 ## 10. Approved exceptions
 

@@ -1,0 +1,146 @@
+/// Point-in-time Internet customer state: one row per consumer per calendar month-end (2011-01-31 to the reporting cutoff), only for consumers observed by that date, 184,651 rows. Semi-additive: never aggregate across snapshot dates. Not related to Dim_Date; the Customer Snapshot measures select the single snapshot at the Effective As Of Date. To-date values use only orders on or before the snapshot date. Source: reporting.vw_Fact_CustomerSnapshot. Rules: metrics.md section 9.
+table Fact_CustomerSnapshot
+	lineageTag: 9601c626-313f-480b-8196-5960983f0218
+
+	/// Calendar month-end of the snapshot. Hidden: measures select it from the Effective As Of Date; never use it on an axis to sum states across months.
+	column 'Snapshot Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
+		lineageTag: 2bf63f25-4b70-49c3-9bba-ecfe17365a51
+		summarizeBy: none
+		sourceColumn: Snapshot Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Foreign key to Dim_Customer (consumer, type-qualified).
+	column 'Customer Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: 3cdcade4-3ebb-4dde-b79a-fd2d1828ae08
+		summarizeBy: none
+		sourceColumn: Customer Key
+
+	/// Foreign key to Dim_SalesTerritory: territory of the customer's latest order on or before the snapshot date. Filters select members; they never change the value decile.
+	column 'Sales Territory Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: d16dadcc-15b8-4371-b21b-0bc976cb84bf
+		summarizeBy: none
+		sourceColumn: Sales Territory Key
+
+	/// Calendar year of the customer's first recorded order (cohort of first observed purchase).
+	column 'First Observed Year'
+		dataType: int64
+		formatString: 0
+		lineageTag: 99d2f507-279b-4b05-bbea-f4cf3b4a176e
+		summarizeBy: none
+		sourceColumn: First Observed Year
+
+	/// Distinct orders recorded on or before the snapshot date.
+	column 'Orders To Date'
+		dataType: int64
+		isHidden
+		formatString: #,0
+		isAvailableInMdx: false
+		lineageTag: 8487ab46-4dc7-4ff7-972c-3c4288697b9e
+		summarizeBy: none
+		sourceColumn: Orders To Date
+
+	/// Cumulative recorded Net Sales on or before the snapshot date. Observed, not predictive customer lifetime value.
+	column 'Net Sales To Date'
+		dataType: decimal
+		isHidden
+		formatString: #,0
+		isAvailableInMdx: false
+		lineageTag: fc15c9cf-5c4e-48b8-8540-b0f7a9be71c7
+		summarizeBy: none
+		sourceColumn: Net Sales To Date
+
+	/// Cumulative recorded Gross Profit (standard cost) on or before the snapshot date. Observed, not predictive.
+	column 'Gross Profit To Date'
+		dataType: decimal
+		isHidden
+		formatString: #,0
+		isAvailableInMdx: false
+		lineageTag: 3adacbc7-ea9f-4e61-a6d6-cf901471c64e
+		summarizeBy: none
+		sourceColumn: Gross Profit To Date
+
+	/// Days from the last order on or before the snapshot date to the snapshot date.
+	column 'Days Since Last Order'
+		dataType: int64
+		isHidden
+		formatString: #,0
+		isAvailableInMdx: false
+		lineageTag: 75f3ea66-9472-42d7-a503-011cd4a312ab
+		summarizeBy: none
+		sourceColumn: Days Since Last Order
+
+	/// Sort order of Recency Band.
+	column 'Recency Band Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a03e04e5-658e-4c2f-add5-990dc83a6bff
+		summarizeBy: none
+		sourceColumn: Recency Band Sort
+
+	/// Days since last order: 0-90, 91-180, 181-365 or Over 365 days (config.CustomerThreshold).
+	column 'Recency Band'
+		dataType: string
+		lineageTag: 3c294188-8b68-4769-8f52-52441fc58140
+		summarizeBy: none
+		sourceColumn: Recency Band
+		sortByColumn: 'Recency Band Sort'
+
+	/// Sort order of Frequency Band.
+	column 'Frequency Band Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: a535feab-4ef5-4f75-94b6-8b06564afaa8
+		summarizeBy: none
+		sourceColumn: Frequency Band Sort
+
+	/// Orders to date: 1 order, 2 orders or 3+ orders (config.CustomerThreshold).
+	column 'Frequency Band'
+		dataType: string
+		lineageTag: ed99f78d-aac5-4f9c-9e03-3f5de7aa6bdc
+		summarizeBy: none
+		sourceColumn: Frequency Band
+		sortByColumn: 'Frequency Band Sort'
+
+	/// True when the customer has no order for more than 365 days at the snapshot date (configurable). Descriptive: inactivity is not churn.
+	column 'Is Inactive'
+		dataType: boolean
+		isHidden
+		isAvailableInMdx: false
+		lineageTag: d8c4238a-c8a7-4c10-90c0-f12ef5920a53
+		summarizeBy: none
+		sourceColumn: Is Inactive
+
+	/// Value decile by observed Net Sales to date, 1 (highest) to 10, over the whole observed Internet population at the snapshot date (ties broken by Customer Key). Based on Net Sales only; Gross Profit has no separate decile. Fixed per snapshot date: filters select members and never reassign deciles.
+	column 'Net Sales Value Decile'
+		dataType: int64
+		formatString: 0
+		lineageTag: 9a8767b5-80c0-41d7-b49e-820497d2b5f0
+		summarizeBy: none
+		sourceColumn: Value Decile
+
+	partition Fact_CustomerSnapshot = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "reporting", Item = "vw_Fact_CustomerSnapshot"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"Snapshot Date", "Customer Key", "Sales Territory Key", "First Observed Year", "Orders To Date", "Net Sales To Date", "Gross Profit To Date", "Days Since Last Order", "Recency Band", "Recency Band Sort", "Frequency Band", "Frequency Band Sort", "Is Inactive", "Value Decile"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"Snapshot Date", type date}, {"Customer Key", Int64.Type}, {"Sales Territory Key", Int64.Type}, {"First Observed Year", Int64.Type}, {"Orders To Date", Int64.Type}, {"Net Sales To Date", Currency.Type}, {"Gross Profit To Date", Currency.Type}, {"Days Since Last Order", Int64.Type}, {"Recency Band", type text}, {"Recency Band Sort", Int64.Type}, {"Frequency Band", type text}, {"Frequency Band Sort", Int64.Type}, {"Is Inactive", type logical}, {"Value Decile", Int64.Type}})
+				in
+				    Typed
+

@@ -1139,6 +1139,280 @@ table *Measures
 				RETURN
 				    IF ( ISBLANK ( _text ), "#,0", _literal & ";" & _literal & ";" & _literal )
 
+	/// Distinct consumers active in the filter context whose first observed Internet order falls on or after the start of the context's date range (the reporting window under Calc_Comparison; the earliest Dim_Date date in context otherwise). New + Returning = Active Consumers in every filter context. First observed purchase, not confirmed acquisition. Definition: metrics.md section 9.
+	measure 'New Customers' =
+			VAR _windowStart = MIN ( 'Dim_Date'[Date] )
+			RETURN
+			    CALCULATE (
+			        [Active Consumers],
+			        KEEPFILTERS ( 'Dim_Order'[First Observed Order Date] >= _windowStart )
+			    )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: 0f12bc85-d725-4667-9eba-9f7768015bb7
+
+	/// Distinct consumers active in the filter context whose first observed Internet order is before the start of the context's date range (the reporting window under Calc_Comparison). No repeat Internet purchases are recorded before 2012-12-28. Definition: metrics.md section 9.
+	measure 'Returning Customers' =
+			VAR _windowStart = MIN ( 'Dim_Date'[Date] )
+			RETURN
+			    CALCULATE (
+			        [Active Consumers],
+			        KEEPFILTERS ( 'Dim_Order'[First Observed Order Date] < _windowStart )
+			    )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: f39f05f8-c28d-4492-8b1f-6a861d89d6fc
+
+	/// Returning Customers divided by Active Consumers, recalculated at every level. Blank when there are no active consumers. Variance in percentage points. Definition: metrics.md section 9.
+	measure 'Returning Customer Share %' = DIVIDE ( [Returning Customers], [Active Consumers] )
+		formatString: #,0.0%
+		displayFolder: Customers
+		lineageTag: 9cb5f6b7-844c-4c3f-a224-93440733782d
+
+	/// Internet (consumer) Orders divided by Active Consumers: purchase frequency in the filter context, a ratio of aggregated values. Affected by the Internet order composition change from 2012-12-28. Definition: metrics.md section 9.
+	measure 'Orders per Active Customer' =
+			DIVIDE (
+			    CALCULATE ( [Orders], KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Consumer" ) ),
+			    [Active Consumers]
+			)
+		formatString: #,0.00
+		displayFolder: Customers
+		lineageTag: 7652fba8-068a-4ecf-8966-cd6190591200
+
+	/// Internet (consumer) Net Sales divided by Active Consumers in the filter context, a ratio of aggregated values. Not customer lifetime value. Definition: metrics.md section 9.
+	measure 'Net Sales per Active Customer' =
+			DIVIDE (
+			    CALCULATE ( [Net Sales], KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Consumer" ) ),
+			    [Active Consumers]
+			)
+		formatString: #,0.00
+		displayFolder: Customers
+		lineageTag: 51f14fe0-b890-4f5a-9b88-bcd74683c385
+
+	/// Active Consumers for the current-year window (CY calculation item), for cross-filtering visuals that cannot use a Calc_Comparison filter: the Customer Analytics territory table.
+	measure 'Active Consumers CY' = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 096f8e37-e22f-45d1-84d2-0e71525a7bf8
+
+	/// Active Consumers for the prior-year window (PY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
+	measure 'Active Consumers PY' = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 7c85a895-f089-4e30-912d-ed7f7d82eef8
+
+	/// New Customers for the current-year window (CY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
+	measure 'New Customers CY' = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 065fc592-ceca-4e65-a260-9072bb404291
+
+	/// New Customers for the prior-year window (PY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
+	measure 'New Customers PY' = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 6f06739d-4c52-4283-9eef-318fdb1171e3
+
+	/// Returning Customer Share % for the current-year window (CY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
+	measure 'Returning Customer Share % CY' = CALCULATE ( [Returning Customer Share %], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0.0%
+		displayFolder: Presentation
+		lineageTag: 68297105-9fd2-4fe1-953c-c3f2e26ab834
+
+	/// Returning Customer Share % for the prior-year window (PY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
+	measure 'Returning Customer Share % PY' = CALCULATE ( [Returning Customer Share %], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0.0%
+		displayFolder: Presentation
+		lineageTag: e0ecfaed-d78f-4468-aedd-9f07cd184485
+
+	/// Net Sales per Active Customer for the current-year window (CY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
+	measure 'Net Sales per Active Customer CY' = CALCULATE ( [Net Sales per Active Customer], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0.00
+		displayFolder: Presentation
+		lineageTag: a12e4eed-30ce-4097-920a-47b1b04b8e1a
+
+	/// Net Sales per Active Customer for the prior-year window (PY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
+	measure 'Net Sales per Active Customer PY' = CALCULATE ( [Net Sales per Active Customer], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0.00
+		displayFolder: Presentation
+		lineageTag: 51847c6f-06cc-4037-9f94-f9716ce4afd9
+
+	/// Snapshot date in effect: the Effective As Of Date when a customer snapshot exists for it (calendar month-ends from 2011-01-31 to the cutoff); blank otherwise, which blanks every Customer Snapshot measure. Independent of Reporting Period, Calendar and Dim_Date filters.
+	measure 'Customer Snapshot Date' =
+			VAR _asOf = [Effective As Of Date]
+			RETURN
+			    IF ( NOT ISBLANK ( _asOf ) && _asOf IN ALL ( 'Fact_CustomerSnapshot'[Snapshot Date] ), _asOf )
+		formatString: yyyy-mm-dd
+		displayFolder: Customer Snapshot
+		lineageTag: 994a0cf4-7ab7-41f5-bc79-6b62a076acc4
+
+	/// Consumers observed by the snapshot date (first recorded order on or before it) in the filter context, at the single Customer Snapshot Date. Never summed across months. Blank for an unsupported date or when no customer matches. Not in Config_MetricCatalog, so Calc_Comparison passes it through unchanged. Definition: metrics.md section 9.
+	measure 'Observed Customers' =
+			VAR _snapshot = [Customer Snapshot Date]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _snapshot ),
+			        CALCULATE (
+			            COUNTROWS ( 'Fact_CustomerSnapshot' ),
+			            REMOVEFILTERS ( 'Fact_CustomerSnapshot'[Snapshot Date] ),
+			            'Fact_CustomerSnapshot'[Snapshot Date] = _snapshot
+			        )
+			    )
+		formatString: #,0
+		displayFolder: Customer Snapshot
+		lineageTag: 04177823-f0e6-4544-9e89-e5993a3196fe
+
+	/// Observed customers with no order for more than 365 days at the snapshot date (configurable threshold). Inactivity is descriptive and does not imply churn. Zero is a valid result when customers are observed; blank for an unsupported date. Definition: metrics.md section 9.
+	measure 'Inactive Customers' =
+			VAR _observed = [Observed Customers]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _observed ),
+			        CALCULATE ( [Observed Customers], KEEPFILTERS ( 'Fact_CustomerSnapshot'[Is Inactive] = TRUE () ) ) + 0
+			    )
+		formatString: #,0
+		displayFolder: Customer Snapshot
+		lineageTag: 69c4b55a-9bdf-4f41-9e28-cb31e844b2ae
+
+	/// Inactive Customers divided by Observed Customers at the snapshot date. Definition: metrics.md section 9.
+	measure 'Inactive Customer Share %' = DIVIDE ( [Inactive Customers], [Observed Customers] )
+		formatString: #,0.0%
+		displayFolder: Customer Snapshot
+		lineageTag: f431b521-fd33-48f1-86d1-36edefa2c7ba
+
+	/// Cumulative recorded Net Sales of the observed customers through the snapshot date. Observed history, not predictive customer lifetime value. Never summed across months. Definition: metrics.md section 9.
+	measure 'Observed Net Sales to Date' =
+			VAR _snapshot = [Customer Snapshot Date]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _snapshot ),
+			        CALCULATE (
+			            SUM ( 'Fact_CustomerSnapshot'[Net Sales To Date] ),
+			            REMOVEFILTERS ( 'Fact_CustomerSnapshot'[Snapshot Date] ),
+			            'Fact_CustomerSnapshot'[Snapshot Date] = _snapshot
+			        )
+			    )
+		formatString: #,0
+		displayFolder: Customer Snapshot
+		lineageTag: 558ba23e-6284-46cb-8e68-08a7acbcfa02
+
+	/// Cumulative recorded Gross Profit (standard cost) of the observed customers through the snapshot date. Observed history, not predictive. Never summed across months. Definition: metrics.md section 9.
+	measure 'Observed Gross Profit to Date' =
+			VAR _snapshot = [Customer Snapshot Date]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _snapshot ),
+			        CALCULATE (
+			            SUM ( 'Fact_CustomerSnapshot'[Gross Profit To Date] ),
+			            REMOVEFILTERS ( 'Fact_CustomerSnapshot'[Snapshot Date] ),
+			            'Fact_CustomerSnapshot'[Snapshot Date] = _snapshot
+			        )
+			    )
+		formatString: #,0
+		displayFolder: Customer Snapshot
+		lineageTag: e7ffb52d-0a04-491a-a100-ab6ca2a848ec
+
+	/// Share of observed Net Sales to date held by the customers in the current segment (value decile, recency, frequency or first observed year) within the slicer selection (territory, customer). The segment axes do not define the 100% total. Value concentration uses the Net Sales Value Decile. Definition: metrics.md section 9.
+	measure 'Observed Net Sales Share %' =
+			VAR _total =
+			    CALCULATE (
+			        [Observed Net Sales to Date],
+			        REMOVEFILTERS (
+			            'Fact_CustomerSnapshot'[Net Sales Value Decile],
+			            'Fact_CustomerSnapshot'[Recency Band],
+			            'Fact_CustomerSnapshot'[Recency Band Sort],
+			            'Fact_CustomerSnapshot'[Frequency Band],
+			            'Fact_CustomerSnapshot'[Frequency Band Sort],
+			            'Fact_CustomerSnapshot'[First Observed Year]
+			        )
+			    )
+			RETURN
+			    DIVIDE ( [Observed Net Sales to Date], _total )
+		formatString: #,0.0%
+		displayFolder: Customer Snapshot
+		lineageTag: 3eac31e7-6753-4b76-99bb-d250665e4053
+
+	/// Share of observed Gross Profit to date held by the customers in the current segment, same total as Observed Net Sales Share %. On the value concentration visual the segments are Net Sales deciles: Gross Profit has no decile of its own. Definition: metrics.md section 9.
+	measure 'Observed Gross Profit Share %' =
+			VAR _total =
+			    CALCULATE (
+			        [Observed Gross Profit to Date],
+			        REMOVEFILTERS (
+			            'Fact_CustomerSnapshot'[Net Sales Value Decile],
+			            'Fact_CustomerSnapshot'[Recency Band],
+			            'Fact_CustomerSnapshot'[Recency Band Sort],
+			            'Fact_CustomerSnapshot'[Frequency Band],
+			            'Fact_CustomerSnapshot'[Frequency Band Sort],
+			            'Fact_CustomerSnapshot'[First Observed Year]
+			        )
+			    )
+			RETURN
+			    DIVIDE ( [Observed Gross Profit to Date], _total )
+		formatString: #,0.0%
+		displayFolder: Customer Snapshot
+		lineageTag: c9ae9247-7281-4689-bd56-85362ce41cee
+
+	/// Subtitle text for the Customer Snapshot visuals: the date the state refers to, or why no snapshot is available for the selected date.
+	measure 'Customer Snapshot Context' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _snapshot = [Customer Snapshot Date]
+			VAR _first = MINX ( ALL ( 'Fact_CustomerSnapshot'[Snapshot Date] ), 'Fact_CustomerSnapshot'[Snapshot Date] )
+			VAR _last = MAXX ( ALL ( 'Fact_CustomerSnapshot'[Snapshot Date] ), 'Fact_CustomerSnapshot'[Snapshot Date] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _asOf ), "Select one Month Ending date",
+			        ISBLANK ( _snapshot ),
+			            "No customer snapshot for " & FORMAT ( _asOf, "yyyy-mm-dd" ) & ": snapshots exist for month-ends "
+			                & FORMAT ( _first, "yyyy-mm-dd" ) & " to " & FORMAT ( _last, "yyyy-mm-dd" ),
+			        "Customers observed as of " & FORMAT ( _snapshot, "mmmm d, yyyy" )
+			    )
+		displayFolder: Customer Snapshot
+		lineageTag: 6d76beb5-b24e-4246-9eae-541d594af0e3
+
+	/// Consolidated comparability warnings for the six Customer Analytics KPIs, each listed once with the metrics it affects.
+	measure 'Customer Comparability Notes' =
+			VAR _all =
+			    {
+			        ( 1, "Active Consumers", CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 2, "New Customers", CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 3, "Returning Customers", CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 4, "Returning Share", CALCULATE ( [Returning Customer Share %], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 5, "Orders per Customer", CALCULATE ( [Orders per Active Customer], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 6, "Net Sales per Customer", CALCULATE ( [Net Sales per Active Customer], 'Calc_Comparison'[Comparison] = "Comparison Message" ) )
+			    }
+			VAR _lines =
+			    GENERATE (
+			        FILTER ( _all, NOT ISBLANK ( [Value3] ) ),
+			        VAR _path = SUBSTITUTE ( [Value3], UNICHAR ( 10 ), "|" )
+			        RETURN
+			            SELECTCOLUMNS ( GENERATESERIES ( 1, PATHLENGTH ( _path ) ), "@Position", [Value], "@Line", PATHITEM ( _path, [Value] ) )
+			    )
+			VAR _distinct =
+			    ADDCOLUMNS (
+			        DISTINCT ( SELECTCOLUMNS ( _lines, "@Message", [@Line] ) ),
+			        "@Order", VAR _m = [@Message] RETURN MINX ( FILTER ( _lines, [@Line] = _m ), [@Position] * 10 + [Value1] ),
+			        "@Metrics",
+			            VAR _m = [@Message]
+			            VAR _same = FILTER ( _lines, [@Line] = _m )
+			            RETURN
+			                IF ( COUNTROWS ( _same ) = 6, "All six KPIs", CONCATENATEX ( _same, [Value2], ", ", [Value1], ASC ) )
+			    )
+			RETURN
+			    CONCATENATEX (
+			        _distinct,
+			        UNICHAR ( 8226 ) & " " & [@Message] & " (" & [@Metrics] & ")",
+			        UNICHAR ( 10 ),
+			        [@Order], ASC
+			    )
+		displayFolder: Presentation
+		lineageTag: 865f81dc-1a32-4452-9c13-4e68ed9b3795
+
+	/// One consolidated warning indicator for the Customer Analytics KPIs; blank when no warning applies.
+	measure 'Customer Comparability Indicator' = IF ( NOT ISBLANK ( [Customer Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
+		displayFolder: Presentation
+		lineageTag: 6b66cf83-9ab5-4ea0-8ce1-bd1153277dbc
+
 	column Placeholder
 		dataType: string
 		isHidden

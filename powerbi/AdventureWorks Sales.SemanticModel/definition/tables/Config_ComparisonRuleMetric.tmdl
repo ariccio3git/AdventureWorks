@@ -1,0 +1,34 @@
+/// Metric lists that narrow a comparability rule (config.ComparisonRuleMetric): a rule with rows here applies only to the listed metrics; a rule without rows is unrestricted. Read by Calc_Comparison[Comparison Message]. Rules: metrics.md sections 8 and 9.
+table Config_ComparisonRuleMetric
+	isHidden
+	lineageTag: 1874f9fb-1ba6-4a11-a1f6-44cf849bf96e
+
+	/// Rule code (Config_ComparisonRule[Rule Code]).
+	column 'Rule Code'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		lineageTag: 4a97a7af-d333-41b4-805a-9146d82fecae
+		summarizeBy: none
+		sourceColumn: RuleCode
+
+	/// Metric code (Config_MetricCatalog[Metric Code]) the rule applies to.
+	column 'Metric Code'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		lineageTag: d8b938cd-72be-4061-ae95-e68dbce0867e
+		summarizeBy: none
+		sourceColumn: MetricCode
+
+	partition Config_ComparisonRuleMetric = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "config", Item = "ComparisonRuleMetric"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"RuleCode", "MetricCode"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"RuleCode", type text}, {"MetricCode", type text}})
+				in
+				    Typed
+

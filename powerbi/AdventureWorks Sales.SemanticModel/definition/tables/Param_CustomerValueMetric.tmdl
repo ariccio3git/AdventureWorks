@@ -1,0 +1,47 @@
+/// Native field parameter: metric selector for the Customer Analytics value concentration visual (by Net Sales Value Decile at the Month Ending date). Disconnected; filters nothing. Both options are shares by the Net Sales decile; Gross Profit has no decile of its own. The report slicer must be single-select with the Net Sales share saved as the default.
+table Param_CustomerValueMetric
+	lineageTag: 9baf5d45-3962-417e-9753-3d0db09613f9
+
+	/// Sort order of the value metric options.
+	column 'Value Metric Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bf914860-85d3-4d96-91d9-9373d64834e3
+		summarizeBy: none
+		sourceColumn: [Value3]
+
+	/// Field reference of each value metric option (field parameter metadata).
+	column 'Value Metric Fields'
+		dataType: string
+		isHidden
+		lineageTag: 91dc6c00-63d0-417d-838f-ed9ac3fe1981
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Value Metric Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	/// Metric shown in the value concentration visual: share of observed Net Sales or of observed Gross Profit, by Net Sales Value Decile. Single selection in the report; default Net Sales share.
+	column 'Value Metric'
+		dataType: string
+		lineageTag: 816a9c9a-df1c-48b9-8811-dc5c297b6e18
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Value Metric Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Value Metric Fields'
+
+	partition Param_CustomerValueMetric = calculated
+		mode: import
+		source =
+				{
+				    ("Share of Observed Net Sales", NAMEOF('*Measures'[Observed Net Sales Share %]), 0),
+				    ("Share of Observed Gross Profit", NAMEOF('*Measures'[Observed Gross Profit Share %]), 1)
+				}
+

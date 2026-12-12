@@ -150,7 +150,7 @@ Business rules: [metrics.md](metrics.md) §9. Page: [specs/customer-analytics.md
 - **Bands and thresholds** are configuration (`sql/config/80_create_customer_threshold.sql`); the five flow metrics are registered in `config.MetricCatalog` (`81_add_customer_metrics.sql`). Point-in-time snapshot measures have no CY/PY and are not registered.
 - **Power Query:** ingestion and data types only, as elsewhere.
 
-**Proposed model relationships (Step 28.2; not yet built):**
+**Model relationships (built in Step 28.2, 2026-12-11; all active, many-to-one):**
 
 | From (many) | To (one) | Direction | Note |
 |---|---|---|---|
@@ -158,7 +158,7 @@ Business rules: [metrics.md](metrics.md) §9. Page: [specs/customer-analytics.md
 | `Fact_CustomerSnapshot[Customer Key]` | `Dim_Customer[Customer Key]` | Single | Customer and country filters |
 | `Fact_CustomerSnapshot[Sales Territory Key]` | `Dim_SalesTerritory[Sales Territory Key]` | Single | Territory filter selects members; it never changes the stored decile |
 
-- **Ambiguity review:** `Dim_Order[Customer Key]`, `[Sales Channel Key]` and its dates are attributes, **not** relationship keys. Relating them would create a second path from `Dim_Customer`, `Dim_SalesChannel` or `Dim_Date` to `Fact_Sales`. The two facts share `Dim_Customer` and `Dim_SalesTerritory` through single-direction relationships, with no fact-to-fact or bidirectional relationship, so every filter path is unique.
+- **Ambiguity review:** `Dim_Order[Customer Key]`, `[Sales Channel Key]` and its dates are attributes, **not** relationship keys, and the model does not load them (Step 28.2 loads Order Key, Order Sequence, Is First Observed Order, First Observed Order Date, First Observed Year, Order Type and its sort). Relating them would create a second path from `Dim_Customer`, `Dim_SalesChannel` or `Dim_Date` to `Fact_Sales`. The two facts share `Dim_Customer` and `Dim_SalesTerritory` through single-direction relationships, with no fact-to-fact or bidirectional relationship, so every filter path is unique.
 - `Fact_CustomerSnapshot` has **no** relationship to `Dim_Date` or `Param_AsOfDate`. Measures select `[Snapshot Date] = [Effective As Of Date]`, so a calendar axis can't sum snapshots across dates, and the Month Ending slicer drives it as on the other pages.
 - `Dim_Customer` has no channel or product relationship to the snapshot. On the Customer Analytics page, Sales Channel is fixed to Internet and Product Category is removed (spec §2).
 
@@ -204,7 +204,10 @@ Key validation (details in [validation.md](validation.md)): stability across ref
 | `Param_MatrixKPI`, `Param_TrendKPI` | KPI option | — | Two independent field parameters over the six primary KPIs: performance matrix and historical trend (§7.7) | Model (field parameter) |
 | `Param_ProductTrendKPI` | KPI option | — | Field parameter over the six Product Performance KPIs: that page's trend | Model (field parameter) |
 | `Calc_Comparison` | — | — | Calculation group (§9.2) | Model |
-| `Config_ReportingCutoff`, `Config_CoverageBoundary`, `Config_SourceDataEvent`, `Config_ComparisonRule`, `Config_MetricCatalog` | As SQL | — | Hidden; read by DAX | `config.*` |
+| `Config_ReportingCutoff`, `Config_CoverageBoundary`, `Config_SourceDataEvent`, `Config_ComparisonRule`, `Config_MetricCatalog`, `Config_ComparisonRuleMetric`, `Config_ComparisonRuleCondition` | As SQL | — | Hidden; read by DAX | `config.*` |
+| `Dim_Order` | Channel-qualified sales order | Order Key | Order Key, Order Sequence, Is First Observed Order, First Observed Order Date (hidden); First Observed Year, Order Type (sorted by hidden Order Type Sort) | `vw_Dim_Order` (Step 28.2) |
+| `Fact_CustomerSnapshot` | Internet consumer × calendar month-end | None loaded | Snapshot Date, Customer Key, Sales Territory Key and the to-date values (hidden, behind measures); First Observed Year, Recency Band, Frequency Band (sorted by hidden sort columns), Net Sales Value Decile | `vw_Fact_CustomerSnapshot` (Step 28.2) |
+| `Param_CustomerLifecycleMetric`, `Param_CustomerValueMetric` | Metric option | — | Field parameters for the Customer Analytics lifecycle matrix and value concentration visual | Model (field parameter) |
 
 - **Product:** join on Product Key only; never look up versions by date (discovery §7 issue 1).
 - **Independent dimensions retained (approved 2026-12-09 consolidation review):** `Dim_SalesChannel` and `Dim_SalesTerritory` stay separate from `Dim_Customer`, with their foreign keys in `Fact_Sales`; flattening was evaluated and rejected. Customer Type (who the buyer is) and Sales Channel (how the order was placed) correspond one-to-one in the current source, because each fact table carries one purchasing-entity type, but they are different business concepts and both are kept. The sales territory recorded on each transaction is preserved; it matches the customer's geography territory on every line today [V] (discovery §5), which is not guaranteed in future sources.
@@ -236,6 +239,8 @@ Calculation group: Calc_Comparison      Measures: *Measures
 Hidden metadata: Config_ReportingCutoff · Config_CoverageBoundary · Config_SourceDataEvent · Config_ComparisonRule · Config_MetricCatalog
 ```
 
+**Customer Analytics additions (Step 28.2, 2026-12-11):** `Dim_Order` → `Fact_Sales` (Order Key); `Dim_Customer` → `Fact_CustomerSnapshot` (Customer Key); `Dim_SalesTerritory` → `Fact_CustomerSnapshot` (Sales Territory Key). All single-direction, many-to-one and active, for 8 relationships in total. `Fact_CustomerSnapshot` is deliberately **not** related to `Dim_Date`: snapshot measures select one date, `[Customer Snapshot Date]`, explicitly (§5.5). Further disconnected tables: `Param_ProductTrendKPI`, `Param_ChannelTrendKPI`, `Param_CustomerLifecycleMetric` and `Param_CustomerValueMetric`. Further hidden metadata: `Config_ComparisonRuleMetric` and `Config_ComparisonRuleCondition`.
+
 ### 7.3 Storage, refresh and performance
 
 | Topic | Decision |
@@ -243,7 +248,7 @@ Hidden metadata: Config_ReportingCutoff · Config_CoverageBoundary · Config_Sou
 | Storage mode | Import |
 | Refresh | Manual or on demand. A refresh is required after any approved configuration change |
 | Power Query | Parameters for server and database; navigation to `vw_` views and `Config_` tables; data types; minimal necessary transformations; full query folding expected |
-| Model settings | Auto date/time disabled; implicit measures discouraged; unnecessary columns excluded; technical columns hidden; `isAvailableInMdx = false` on hidden, unreferenced columns |
+| Model settings | Auto date/time disabled; implicit measures discouraged; unnecessary columns excluded; technical columns hidden; `isAvailableInMdx = false` on hidden, unreferenced columns only: never on a sort-by target or source, a field parameter group-by column or a hierarchy level (the engine needs their attribute hierarchies; checked by `dax/validation/check_model_metadata.ps1`) |
 | Data types | Int64 keys; Date for dates; Fixed Decimal for amounts; Int64 for quantities |
 | **[Deferred]** | Aggregation tables, incremental refresh, DirectQuery, composite models |
 | Baselines first | SQL, refresh, VertiPaq and DAX performance baselines are recorded before any further optimization ([validation.md](validation.md) §7) |
@@ -521,7 +526,7 @@ Business rules are in [metrics.md](metrics.md) §7–§8. **Policy: variance tra
 
 | Area | Standard |
 |---|---|
-| Display folders | Sales · Profitability · Volume · Customers · Reporting Date · Comparability · Display · Internal (hidden helpers) |
+| Display folders | Sales · Profitability · Volume · Customers · Customer Snapshot · Reporting Date · Comparability · Display · Presentation · Internal (hidden helpers) |
 | Visibility | Keys, raw numeric columns, sort and sequence columns, and `Config_` tables hidden |
 | Sorting | Month and fiscal period by number; Reporting Period, Calendar Type, Trend Type, Sales Channel by Sales Channel Key, and category by sort columns |
 | Descriptions | Every visible table, column and measure has a business description citing [metrics.md](metrics.md); profit measures state "standard-cost based"; monetary values carry no currency symbol or code |
@@ -554,7 +559,7 @@ Milestones 1–6 delivered Executive Overview; milestone 7 onward adds pages to 
 
 | 7 | **Product Performance page**, page navigation, two per-unit metrics | 6 | Proposal approval | New functionality only ([validation.md](validation.md) §9.12) |
 | 8 | **Channel & Territory Performance page**, Average Order Value | 7 | Design approval (2026-12-11) | New functionality only ([validation.md](validation.md) §9.16) |
-| 9 | **Customer Analytics page** (Internet consumers, B2C). **In progress:** 28.1 SQL foundation done; 28.2 model, 28.3 measures and warnings, 28.4 page, 28.5 acceptance remain | 8 | Design approval (2026-12-11); separate SQL deployment authorization (given for 28.1) | 28.1: [validation.md](validation.md) §9.20 |
+| 9 | **Customer Analytics page** (Internet consumers, B2C). **In progress:** 28.1 SQL foundation done; 28.2 model, measures, field parameters and warnings done; 28.3 page and 28.4 acceptance remain | 8 | Design approval (2026-12-11); separate SQL deployment authorization (given for 28.1 and 28.2) | 28.1: [validation.md](validation.md) §9.20; 28.2: §9.21 |
 | 10 | **Reseller & Sales Force Analytics page** (B2B reseller accounts, sales force) | 9 | Design approval | [Pending] |
 | 11 | **Order & Fulfillment Analytics page**, subject to feasibility (due and ship dates) | 10 | Feasibility review, then design approval | [Pending] |
 

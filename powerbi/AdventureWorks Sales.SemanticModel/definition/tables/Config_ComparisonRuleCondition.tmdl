@@ -1,0 +1,46 @@
+/// Date conditions that narrow a comparability rule (config.ComparisonRuleCondition): a rule with rows here applies only when every condition holds. WindowStartsBefore: the CY or PY window starts before the boundary. WindowsStraddle: the CY window ends on or after the boundary and the PY window ends before it. Boundaries are source findings. Read by Calc_Comparison[Comparison Message]. Rules: metrics.md sections 8 and 9.
+table Config_ComparisonRuleCondition
+	isHidden
+	lineageTag: 8eff2f6e-2341-4059-a534-823d0e680a38
+
+	/// Rule code (Config_ComparisonRule[Rule Code]).
+	column 'Rule Code'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		lineageTag: a1a2f822-6da4-4b44-92a6-174a780fd3a2
+		summarizeBy: none
+		sourceColumn: RuleCode
+
+	/// WindowStartsBefore or WindowsStraddle.
+	column 'Condition Type'
+		dataType: string
+		isHidden
+		isAvailableInMdx: false
+		lineageTag: f5ffa984-c47e-468e-b08e-59d845585e9b
+		summarizeBy: none
+		sourceColumn: ConditionType
+
+	/// Boundary date of the condition (validated source finding).
+	column 'Boundary Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
+		lineageTag: 94b07bc1-1790-4192-b7e2-9a622fdb97bd
+		summarizeBy: none
+		sourceColumn: BoundaryDate
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Config_ComparisonRuleCondition = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "config", Item = "ComparisonRuleCondition"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"RuleCode", "ConditionType", "BoundaryDate"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"RuleCode", type text}, {"ConditionType", type text}, {"BoundaryDate", type date}})
+				in
+				    Typed
+

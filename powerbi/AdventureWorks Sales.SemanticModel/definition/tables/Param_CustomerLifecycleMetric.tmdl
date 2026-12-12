@@ -1,0 +1,48 @@
+/// Native field parameter: metric selector for the Customer Analytics lifecycle matrix (Recency Band x Frequency Band at the Month Ending date). Disconnected; filters nothing. The report slicer must be single-select with Customers saved as the default.
+table Param_CustomerLifecycleMetric
+	lineageTag: 3844d89b-72fa-45f5-8533-e3f5f1605cf7
+
+	/// Sort order of the lifecycle metric options.
+	column 'Lifecycle Metric Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 49f294c2-e341-4c41-a705-7a802eca27f4
+		summarizeBy: none
+		sourceColumn: [Value3]
+
+	/// Field reference of each lifecycle metric option (field parameter metadata).
+	column 'Lifecycle Metric Fields'
+		dataType: string
+		isHidden
+		lineageTag: a2805d25-8b08-44c9-8c03-714fcf241a2d
+		summarizeBy: none
+		sourceColumn: [Value2]
+		sortByColumn: 'Lifecycle Metric Order'
+
+		extendedProperty ParameterMetadata =
+				{
+				  "version": 3,
+				  "kind": 2
+				}
+
+	/// Metric shown in the Customer Analytics lifecycle matrix: Customers, Observed Net Sales to Date or Observed Gross Profit to Date. Single selection in the report; default Customers.
+	column 'Lifecycle Metric'
+		dataType: string
+		lineageTag: 9809c4ff-5971-4983-85d2-a433a454276b
+		summarizeBy: none
+		sourceColumn: [Value1]
+		sortByColumn: 'Lifecycle Metric Order'
+
+		relatedColumnDetails
+			groupByColumn: 'Lifecycle Metric Fields'
+
+	partition Param_CustomerLifecycleMetric = calculated
+		mode: import
+		source =
+				{
+				    ("Customers", NAMEOF('*Measures'[Observed Customers]), 0),
+				    ("Observed Net Sales to Date", NAMEOF('*Measures'[Observed Net Sales to Date]), 1),
+				    ("Observed Gross Profit to Date", NAMEOF('*Measures'[Observed Gross Profit to Date]), 2)
+				}
+

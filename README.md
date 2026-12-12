@@ -18,7 +18,7 @@ Report roadmap (pages of one multi-page report, approved 2026-12-11):
 1. Executive Overview: complete
 2. Product Performance: complete
 3. Channel & Territory Performance: complete
-4. Customer Analytics: next, in progress (SQL foundation built)
+4. Customer Analytics: next, in progress (SQL foundation and semantic model built; report page pending)
 5. Reseller & Sales Force Analytics
 6. Order & Fulfillment Analytics: subject to feasibility
 

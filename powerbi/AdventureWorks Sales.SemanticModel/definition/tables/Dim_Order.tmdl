@@ -1,0 +1,81 @@
+/// Sales order dimension (Internet and Reseller), one row per channel-qualified order, 31,455 rows. Filters Fact_Sales order lines through Order Key. Order sequence and first observed purchase per purchasing entity, using only the entity's orders on or before each order (no future leakage). Customer and channel keys are deliberately not loaded, to keep one filter path to Fact_Sales. Source: reporting.vw_Dim_Order. Rules: metrics.md section 9.
+table Dim_Order
+	lineageTag: 4d6019d5-480a-48d4-84eb-946a327f3545
+
+	/// Channel-qualified order identifier (Internet even, Reseller odd), same encoding as Fact_Sales[Order Key]; relationship key.
+	column 'Order Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: 3f3c6024-aa3e-4395-a1e9-ea7a05a958b5
+		summarizeBy: none
+		sourceColumn: Order Key
+
+	/// Position of the order in its purchasing entity's history, ordered by order date then order number (same-day orders are deterministic). 1 = first observed purchase.
+	column 'Order Sequence'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: ff151236-939a-4b83-9fb9-f46de5e01587
+		summarizeBy: none
+		sourceColumn: Order Sequence
+
+	/// True for the purchasing entity's first recorded order (Order Sequence 1). First observed purchase, not confirmed acquisition.
+	column 'Is First Observed Order'
+		dataType: boolean
+		isHidden
+		isAvailableInMdx: false
+		lineageTag: aa11ad0a-9afe-4857-889c-2d7ec97df446
+		summarizeBy: none
+		sourceColumn: Is First Observed Order
+
+	/// Date of the purchasing entity's first recorded order; the same on every order of the entity and never later than the order. New and Returning Customers compare it with the window start.
+	column 'First Observed Order Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
+		lineageTag: 281905f2-972a-45c6-92e5-005446381d71
+		summarizeBy: none
+		sourceColumn: First Observed Order Date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Calendar year of the purchasing entity's first recorded order (cohort of first observed purchase). Not an acquisition year: records start on 2010-12-29.
+	column 'First Observed Year'
+		dataType: int64
+		formatString: 0
+		lineageTag: fd1050e0-1984-4745-b391-9e69c03b04f2
+		summarizeBy: none
+		sourceColumn: First Observed Year
+
+	/// Sort order of Order Type.
+	column 'Order Type Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f45d4f96-3f9a-4295-a05f-7c7f889c7a3d
+		summarizeBy: none
+		sourceColumn: Order Type Sort
+
+	/// First observed order, Repeat within 365 days, or Repeat after 365 days (days since the entity's prior order; threshold from config.CustomerThreshold).
+	column 'Order Type'
+		dataType: string
+		lineageTag: 447701af-77b4-44ee-a043-ceda67f497fb
+		summarizeBy: none
+		sourceColumn: Order Type
+		sortByColumn: 'Order Type Sort'
+
+	partition Dim_Order = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "reporting", Item = "vw_Dim_Order"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"Order Key", "Order Sequence", "Is First Observed Order", "First Observed Order Date", "First Observed Year", "Order Type", "Order Type Sort"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"Order Key", Int64.Type}, {"Order Sequence", Int64.Type}, {"Is First Observed Order", type logical}, {"First Observed Order Date", type date}, {"First Observed Year", Int64.Type}, {"Order Type", type text}, {"Order Type Sort", Int64.Type}})
+				in
+				    Typed
+
