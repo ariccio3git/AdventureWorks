@@ -48,3 +48,4 @@ table Param_ChannelTrendKPI
 				    ("Active Customers", NAMEOF('*Measures'[Active Customers]), 4),
 				    ("Average Order Value", NAMEOF('*Measures'[Average Order Value]), 5)
 				}
+

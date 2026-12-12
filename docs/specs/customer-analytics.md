@@ -35,7 +35,7 @@ Six cards, standard layout (CY value; PY, Var, Var % strip; warning tooltip):
 
 Active Consumers · New Customers · Returning Customers · Returning Customer Share % (variance in pp) · Orders per Active Customer · Net Sales per Active Customer.
 
-Definitions: [metrics.md](../metrics.md) §9. No repeat purchase is recorded before 2012-12-28, so prior-year Returning Customers and Returning Customer Share % are blank for every window that ends before then. Their variance shows **N/A** (Comparison Status "Not available") by the standard rules, never a forced zero.
+Definitions: [metrics.md](../metrics.md) §9. No repeat purchase is recorded before 2012-12-28, so prior-year Returning Customers and Returning Customer Share % are **0** (0.0%) for every window that ends before then, because consumers were active but none was returning (Step 28.4a; previously blank). Returning Customers variance % shows **N/M** (Comparison Status "Not meaningful"); the share variance is shown in pp.
 
 Measures: `[Active Consumers]`, `[New Customers]`, `[Returning Customers]`, `[Returning Customer Share %]`, `[Orders per Active Customer]`, `[Net Sales per Active Customer]` through `Calc_Comparison`. The territory table uses the explicit `… CY` / `… PY` measures (Presentation folder). The page warning line uses `[Customer Comparability Indicator]` and `[Customer Comparability Notes]`.
 
@@ -85,8 +85,9 @@ Rules 1–3 are in `config.ComparisonRule`, narrowed to the listed metrics by `c
 |---|---|---|
 | 28.1 | SQL foundation: `vw_Dim_Order`, `vw_Fact_CustomerSnapshot`, `config.CustomerThreshold`, metric catalog rows; validation | **Done** (2026-12-11) |
 | 28.2 | Model: `Dim_Order`, `Fact_CustomerSnapshot`, relationships ([architecture.md](../architecture.md) §5.5); flow, snapshot and presentation measures; field parameters; warning configuration (`82_add_customer_warnings.sql`); DAX reconciled to independent SQL on the original warehouse tables | **Done** (2026-12-11) |
-| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. 28.4a to 28.4g refinements applied; awaiting manual revalidation |
-| 28.4 | Functional acceptance in Desktop | Pending |
+| 28.3 | Report page per §2–§7 | **Done** (2026-12-11); page `d7146237af86ab514a99` |
+| 28.4 | Functional acceptance in Desktop, refinements 28.4a–28.4g (§11–§17) | **Done** (2026-12-12); 28.4g manual check 7 of 7 passed; design approved and frozen |
+| 28.5 | Final live validation against the original warehouse (§18) | **Done** (2026-12-12). **Customer Analytics is complete.** |
 
 ## 9. Design decisions (approved 2026-12-11)
 
@@ -180,3 +181,21 @@ Desktop showed that the visual-level automatic display units of 28.4e did not ap
 ## 17. Step 28.4g format string syntax (2026-12-12)
 
 Desktop rendered the 28.4f millions format `#,0.00,,"M"` as `1,719,521.45,,M`: in Power BI custom formats (.NET-style) a scaling comma divides by 1,000 only when it sits **immediately left of the decimal point**; after the decimals it is literal. Corrected formats in `[Lifecycle Net Sales]` and `[Lifecycle Gross Profit]`: millions `#,0,,.00"M"`, thousands `#,0,."K"`, otherwise `#,0`. The millions branch starts at 999,500 so a value that rounds to 1,000K shows as 1.00M. The visual's Display units are explicitly None for both monetary measures (and None for Customers), so no extra scaling is applied. Values, totals, heatmap, tooltip and shared measures are unchanged.
+
+## 18. Final validation and completion (Step 28.5, 2026-12-12)
+
+Manual acceptance: 28.4g passed all 7 checks. The design is approved and frozen. Live validation used the Desktop model (28 tables, 133 measures, 8 relationships), as-of dates 2013-11-30 (cutoff) and 2013-06-30, and all territories and Australia. Results: [validation.md](../validation.md) §9.25. All material checks passed.
+
+Final report behavior:
+
+- **KPI cards and territory table:** CY vs PY through `Calc_Comparison` and the explicit `… CY` / `… PY` measures. Returning Customers is 0, not blank, when consumers are active but none is returning.
+- **New and Returning Customers trend:** trailing 12 months to the Month Ending date. Each month: New + Returning = Active Consumers.
+- **Customer Mix (100% stacked):** Active Consumers per month by first observed year. Cohorts sum to the month's Active Consumers and shares to 100% in every populated month.
+- **Recency by Frequency matrix:** selector Customers / Net Sales / Gross Profit; heatmap over the visible cells (lightest #EEF4FC, darkest #5B9BE0); totals uncoloured. Net Sales and Gross Profit show K/M through dynamic format strings and equal the Observed measures exactly.
+- **Customer Concentration:** the Net Sales value decile fixes group membership, also when Gross Profit % is selected. A territory selection shows that territory's customers in each group.
+- **Tooltips:** `Customer Value Group Notes` and `Lifecycle Cell Notes` are populated for groups, cells, row and column totals and the grand total.
+- **Snapshot visuals:** follow only Month Ending and territory/customer filters. Reporting Period and Calendar do not affect them.
+
+Source limitations (unchanged; [metrics.md](../metrics.md) §9): first observed purchase is not confirmed acquisition (records start 2010-12-29); no repeat Internet purchases before 2012-12-28; acquisition step on 2013-01-28; 2013 frequency inflated by the order composition change; unequal observation across cohorts.
+
+Deferred to final project cleanup: the three stale expectations in the DAX self-check scripts identified earlier. They do not affect the validated measures.

@@ -61,6 +61,7 @@ How the Phase 1 solution is validated, layer by layer, and where results are rec
 | `sql/validation/50_time_intelligence_reconciliation.sql` | Executed 2026-12-09 | G3 independent reconciliation: CY and PY windows computed with their own date arithmetic, and CY, PY, Var, Var % of the six primary KPIs for every Executive month-end, four non-Executive dates, six periods, both calendar types, three channel scopes and six dimension-filter contexts. Original warehouse tables only. About 3–4 minutes on this machine |
 | `sql/validation/100_customer_foundation_validation.sql` | Executed 2026-12-11 | Customer Analytics SQL foundation CA-CFG, CA-ORD, CA-SEQ, CA-LEAK, CA-SNP, CA-DEC, CA-DET (§9.20). Expected values from original warehouse tables; about 10 s |
 | `sql/validation/101_customer_model_oracle.sql` | Executed 2026-12-11 | Independent oracle for the Step 28.2 customer measures (§9.21): original warehouse tables only, literal windows, bands, deciles and warning boundaries. Run by `run_customer_model_checks.ps1` |
+| `sql/validation/102_customer_completion_oracle.sql` | Executed 2026-12-12 | Independent oracle for the Step 28.5 page checks (§9.25): monthly Active / New / Returning for the trailing 12 months, Active by first observed year, and lifecycle cells with totals; original warehouse tables only |
 
 `PRE-*` results validate the design inputs; they do **not** substitute for the matching reporting-layer test. KEY-05 needs two deployments or refreshes: the script records a key fingerprint to compare. CFG-02's twelve dates assume the approved cutoff and Executive profile.
 
@@ -96,6 +97,8 @@ Saved, read-only queries. Run each `EVALUATE` block separately against the open 
 | `dax/validation/run_g5c_format_checks.ps1` | G5C grid: displayed text of every comparison and trend item against text re-derived from the raw values | — |
 | `dax/validation/17_presentation_tests.dax` | G5C, self-checking: titles, title independence and pass-through, measure formats against the catalog | Literals from metrics.md §5 and §7 |
 | `dax/validation/run_customer_model_checks.ps1` | Step 28.2 customer measures: windows, flow KPIs, New + Returning = Active, explicit CY/PY, status, customer warnings, same-day orders, snapshot state, bands, deciles, shares, isolation, unsupported dates, field parameters (§9.21) | `sql/validation/101_customer_model_oracle.sql` |
+| `dax/validation/run_customer_completion_checks.ps1` | Step 28.5 page checks against `102_customer_completion_oracle.sql`: trend months, cohort counts and shares, fixed Net Sales deciles under both value selections, lifecycle cells and totals, Lifecycle measures = Observed measures, tooltip notes |
+| `dax/validation/run_heatmap_checks.ps1` | Step 28.4d/28.5: heatmap colour per matrix cell for each lifecycle metric and territory context: exact expected colour on the linear scale, endpoints, monotonic darkening, blank totals |
 | `dax/validation/check_model_metadata.ps1` | BPA-02, static TMDL check with no Desktop or database: sort-by targets and sources, field parameter group-by columns and hierarchy levels must not have `isAvailableInMdx = false`, and every referenced column must exist. Run after every TMDL edit and before opening Desktop | — |
 
 The self-checking files read KPI values with `CALCULATE(FORMAT([Measure], …), <filters>)` so the calculation item applies to the KPI itself; a query measure that wraps a KPI is outside `Config_MetricCatalog` and is deliberately not transformed (CTX-02h).
@@ -1017,3 +1020,31 @@ Desktop was closed. The strings were **formatted with the .NET custom-format eng
 | 0 / -2,030,000 / -714,000 | 0 / -2.03M / -714K |
 
 Also: formats read back from the TMDL file; MCP offline parse (133 measures, both expressions Ready); metadata safeguard PASS; report validation 0 errors; matrix column formatting has Display units None for the three measures. **Pending in Desktop:** actual rendering in the matrix, no horizontal scrollbar for all three metrics, totals, heatmap, tooltip and Reset.
+
+### 9.25 Customer Analytics final validation and completion (Step 28.5, 2026-12-12)
+
+Manual acceptance: the Step 28.4g Desktop check passed 7 of 7. The design is frozen. Live checks ran against the open Desktop model (localhost, refreshed, not saved). INFO.VIEW: **28 tables, 133 measures, 8 relationships**; Approved Reporting Cutoff and Effective As Of Date are 2013-11-30. No refresh was repeated. Oracles read only `AdventureWorksDW2025` original tables.
+
+| # | Check | Script / result file | Result |
+|---|---|---|---|
+| 1 | Step 28.2 customer measures, including the 28.4a Returning blank-to-zero change. The oracle now expects 0 Returning (and 0 share) where consumers are active and none is returning; New Customers still blank-when-zero. The first run showed exactly 31 expected blank-vs-0 differences (PY Returning, PY Returning Share, the same-day case) and no others | `run_customer_model_checks.ps1`, `results/101_customer_model_checks_2026-12-12.txt` | **PASS 892/892** (WIN 52, FLOW 180, ADD 30, EXPL 120, STAT 30, WARN 234, SAME 6, SNAP 48, BAND 38, DEC 62, SHARE 44, ISO 29, UNSUP 17, PARAM 2) |
+| 2 | Trend: New / Returning / Active Consumers Trend CY per month, trailing 12 months, 2013-11-30 and 2013-06-30, all territories and Australia. The populated months are exactly the 12 window months; New + Returning = Active each month | `run_customer_completion_checks.ps1` + `102_customer_completion_oracle.sql`, `results/28_5_customer_completion_checks_2026-12-12.txt` | **PASS** TREND 148, ADD 48 |
+| 3 | Customer Mix: Active per month by `Dim_Order[First Observed Year]`; Customer Mix Month Total = month Active; share = cohort / total; shares sum to 100% in every populated month | same | **PASS** COHORT 508 |
+| 4 | Customer Concentration: under Net Sales % and Gross Profit %, identical deciles, customer counts, both shares and Net Sales To Date ranges. Both shares sum to 100%. Adjacent deciles do not overlap in Net Sales To Date (membership fixed by Net Sales) | same | **PASS** DEC 252 |
+| 5 | Heatmap, Customers / Net Sales / Gross Profit × all territories and Australia (cutoff): every cell colour equals the linear-scale value; highest cell #5B9BE0 and lowest #EEF4FC (Customers: 3,946 and 106); colours darken with value; grand total uncoloured. The earlier "distinct colours = distinct values" check was replaced: near-equal values (4,918,755 and 4,924,705) correctly share one 8-bit colour | `run_heatmap_checks.ps1`, `results/28_4_heatmap_checks_2026-12-12.txt` | **PASS 43/43** |
+| 6 | Tooltip notes: `Customer Value Group Notes` populated for every decile under both selections; `Lifecycle Cell Notes` populated for every cell, row and column total and the grand total. Representative text (deciles 1, 5, 10; cell 0–90 days × 3+ orders, row total, column total, grand total) is logged in the result file; its figures match the oracle (e.g. grand total at the cutoff: 16,836 customers, Net Sales 27,438,622, Gross Profit 11,279,092) | same | **PASS** NOTE 150 |
+| 7 | Lifecycle cells and totals equal the oracle (customers, Net Sales, Gross Profit to Date); `Lifecycle Net Sales` / `Lifecycle Gross Profit` equal the Observed measures with zero tolerance in every cell and total, under each lifecycle selection; `Lifecycle Selected Value` follows the selection | same | **PASS** CELL 222, LIFE 630 |
+| 8 | Metadata safeguard (159 columns, 78 with MDX disabled, 83 dependencies); snapshot isolation (17 measures, 0 violations) | `check_model_metadata.ps1`, `check_snapshot_isolation.js` | **PASS** |
+
+Completion checks total: **1,958 matched, 0 mismatched.**
+
+**Desktop serialization differences.** These were reviewed with `git diff --ignore-space-at-eol`:
+- 42 report files (pages, visuals) differ only in line endings and a missing final newline. That is formatting only: Desktop writes them that way.
+- `Dim_SalesChannel.tmdl` gained the Desktop annotations `PBI_NavigationStepName` and `PBI_ResultType`, which are Power Query metadata with no semantic effect.
+- `Param_ChannelTrendKPI.tmdl` gained a trailing blank line.
+
+Desktop held unsaved changes (the refresh), so no PBIR/TMDL file was edited or reverted. All 44 files are committed as Desktop serializes them, which keeps later Desktop saves from re-creating the differences.
+
+**Deferred:** three stale expectations in the older DAX self-check files, identified earlier, are left for final project cleanup. They do not involve the Customer Analytics measures.
+
+**Customer Analytics is complete.**

@@ -13,7 +13,7 @@ One multi-page report on the shared `AdventureWorks Sales` semantic model (appro
 | 1 | Executive Overview | Complete |
 | 2 | Product Performance | Complete |
 | 3 | Channel & Territory Performance | Complete |
-| 4 | Customer Analytics | Next; in progress (SQL foundation only) |
+| 4 | Customer Analytics | Complete (2026-12-12) |
 | 5 | Reseller & Sales Force Analytics | Planned |
 | 6 | Order & Fulfillment Analytics | Planned, subject to feasibility |
 
@@ -210,3 +210,13 @@ Visuals that evaluate comparison windows must not be sliced by `Dim_Date` attrib
 - Subtitle (9 pt, gray) = comparison basis, label meaning, calculation method or behavior (for example `Current vs prior year; label shows Variance %`). Keep it to one line at the visual's width.
 - Dynamic titles state the selected KPI, trend type and period (`Monthly Net Sales Trend, FY2013`).
 - Do not mention retired designs (small multiples, per-channel panels) in titles or subtitles.
+
+## 14. Development lessons (Customer Analytics, 2026-12-12)
+
+The rules these lessons led to are in CLAUDE.md (Model Metadata Safeguard, Desktop File Safeguard); this section records why.
+
+- **Sort-by columns need attribute hierarchies.** In Step 28.2, the hidden sort-by columns `Order Type Sort`, `Recency Band Sort` and `Frequency Band Sort` had `isAvailableInMdx: false`. Desktop failed with "invalid column ID", then "does not have an attribute hierarchy enabled" ([validation.md](validation.md) §9.21). Hiding a column is fine; disabling its attribute hierarchy is not, when it is a sort-by target or source, a field-parameter group-by column or a hierarchy level.
+- **Offline parsing is not Desktop compatibility.** The MCP folder parse accepted the model above, but Desktop rejected it. A model change counts as validated only after Desktop opens it and a refresh succeeds. Treat the offline parse and `check_model_metadata.ps1` as pre-checks ([validation.md](validation.md) §8, BPA-02).
+- **Heatmap scale range comes from the visual's cells, not `ALLSELECTED`.** In a matrix cell, `ALLSELECTED` over the row and column band columns did not return the set of visible cells, so every cell scaled against itself and showed one colour. Build the range with `CALCULATETABLE ( ADDCOLUMNS ( SUMMARIZE ( fact, row band, column band ), … ), REMOVEFILTERS ( row band, row sort, column band, column sort ) )`. This keeps slicer and territory filters, so the scale follows the selection. Guard totals with `ISINSCOPE`. Check every cell's exact expected colour, not distinct-colour counts: near-equal values can share one 8-bit colour.
+- **PBIR selector z-order.** A selector placed over a chart must have a higher `z` than the chart (here 95000/96000; page navigator 100000), or it renders behind the chart and cannot be clicked. Dropdown slicers need at least 48 px height.
+- **Numeric dynamic format strings and comma scaling.** Visual-level automatic display units did not apply to a matrix whose values come from a field parameter. Use a measure with a dynamic format string that keeps the value numeric (no `FORMAT()`), and set the visual's display units to None. A scaling comma divides by 1,000 only when it is **immediately left of the decimal point** (or at the end with no decimals): `#,0,,.00"M"` and `#,0,."K"` are correct, while `#,0.00,,"M"` prints the commas literally. Switch to millions at 999,500 so 1,000K never appears.

@@ -1,0 +1,45 @@
+﻿ok   Customers / all populated cells: 10
+ok   Customers / all every populated cell has a colour
+ok   Customers / all every cell colour equals the linear scale value
+ok   Customers / all colours darken with value (10 colours for 10 values; equal colours only where values are within one 8-bit step)
+ok   Customers / all highest cell (3946) is #5B9BE0
+ok   Customers / all lowest cell (106) is #EEF4FC
+ok   Customers all territories: max 3946 (expect 3946), min 106 (expect 106)
+ok   Customers / all grand total has no colour
+ok   Net Sales / all populated cells: 10
+ok   Net Sales / all every populated cell has a colour
+ok   Net Sales / all every cell colour equals the linear scale value
+ok   Net Sales / all colours darken with value (9 colours for 10 values; equal colours only where values are within one 8-bit step)
+ok   Net Sales / all highest cell (5023952.5908) is #5B9BE0
+ok   Net Sales / all lowest cell (577339.6006) is #EEF4FC
+ok   Net Sales / all grand total has no colour
+ok   Gross Profit / all populated cells: 10
+ok   Gross Profit / all every populated cell has a colour
+ok   Gross Profit / all every cell colour equals the linear scale value
+ok   Gross Profit / all colours darken with value (10 colours for 10 values; equal colours only where values are within one 8-bit step)
+ok   Gross Profit / all highest cell (2032189.1879) is #5B9BE0
+ok   Gross Profit / all lowest cell (250316.6779) is #EEF4FC
+ok   Gross Profit / all grand total has no colour
+ok   Customers / Australia populated cells: 10
+ok   Customers / Australia every populated cell has a colour
+ok   Customers / Australia every cell colour equals the linear scale value
+ok   Customers / Australia colours darken with value (10 colours for 10 values; equal colours only where values are within one 8-bit step)
+ok   Customers / Australia highest cell (704) is #5B9BE0
+ok   Customers / Australia lowest cell (27) is #EEF4FC
+ok   Customers / Australia grand total has no colour
+ok   Net Sales / Australia populated cells: 10
+ok   Net Sales / Australia every populated cell has a colour
+ok   Net Sales / Australia every cell colour equals the linear scale value
+ok   Net Sales / Australia colours darken with value (9 colours for 10 values; equal colours only where values are within one 8-bit step)
+ok   Net Sales / Australia highest cell (2047759.8812) is #5B9BE0
+ok   Net Sales / Australia lowest cell (57140.26) is #EEF4FC
+ok   Net Sales / Australia grand total has no colour
+ok   Gross Profit / Australia populated cells: 10
+ok   Gross Profit / Australia every populated cell has a colour
+ok   Gross Profit / Australia every cell colour equals the linear scale value
+ok   Gross Profit / Australia colours darken with value (9 colours for 10 values; equal colours only where values are within one 8-bit step)
+ok   Gross Profit / Australia highest cell (795449.1655) is #5B9BE0
+ok   Gross Profit / Australia lowest cell (23898.1758) is #EEF4FC
+ok   Gross Profit / Australia grand total has no colour
+
+43 checks, 0 failed

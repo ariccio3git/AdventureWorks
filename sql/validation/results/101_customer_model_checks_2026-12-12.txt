@@ -1,0 +1,17 @@
+﻿Customer model checks 2026-12-12 09:55:31 | localhost:58762 | 40 s | oracle values: 601
+WIN    match   52  mismatch 0
+FLOW   match  180  mismatch 0
+ADD    match   30  mismatch 0
+EXPL   match  120  mismatch 0
+STAT   match   30  mismatch 0
+WARN   match  234  mismatch 0
+SAME   match    6  mismatch 0
+SNAP   match   48  mismatch 0
+BAND   match   38  mismatch 0
+DEC    match   62  mismatch 0
+SHARE  match   44  mismatch 0
+ISO    match   29  mismatch 0
+UNSUP  match   17  mismatch 0
+PARAM  match    2  mismatch 0
+TOTAL  match 892  mismatch 0
+OVERALL: PASS

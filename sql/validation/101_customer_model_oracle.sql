@@ -81,8 +81,9 @@ FROM agg
 CROSS APPLY (VALUES
     ('Active Consumers', CAST(Active AS varchar(60))),
     ('New Customers', CAST(NULLIF(New, 0) AS varchar(60))),
-    ('Returning Customers', CAST(NULLIF(Returning, 0) AS varchar(60))),
-    ('Returning Customer Share %', CONVERT(varchar(60), CAST(NULLIF(Returning, 0) AS float) / Active, 3)),
+    -- Step 28.4a: Returning Customers is 0 (not blank) when consumers are active but none is returning
+    ('Returning Customers', CAST(Returning AS varchar(60))),
+    ('Returning Customer Share %', CONVERT(varchar(60), CAST(Returning AS float) / Active, 3)),
     ('Orders per Active Customer', CONVERT(varchar(60), CAST(Orders AS float) / Active, 3)),
     ('Net Sales per Active Customer', CONVERT(varchar(60), CAST(NetSales AS float) / Active, 3))
 ) AS m(Name, V);

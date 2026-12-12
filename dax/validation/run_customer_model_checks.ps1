@@ -127,7 +127,7 @@ $r = (Invoke-Dax ("EVALUATE CALCULATETABLE ( ROW ( `"a`", CALCULATE ( [Active Co
     "TREATAS ( { $(DaxDate $sd) }, 'Param_AsOfDate'[As Of Date] ), TREATAS ( { `"Daily`" }, 'Param_ReportingPeriod'[Reporting Period] ), TREATAS ( { $sk }, 'Dim_Customer'[Customer Key] ) )"))[0]
 Test-Equal 'SAME' "customer $sk on $sd Active" 1 $r['[a]']
 Test-Equal 'SAME' "customer $sk on $sd New" 1 $r['[n]']
-Test-Equal 'SAME' "customer $sk on $sd Returning" $null $r['[r]']
+Test-Equal 'SAME' "customer $sk on $sd Returning" 0 $r['[r]']
 Test-Equal 'SAME' "customer $sk on $sd Orders" (Get-Exp 'SAME|orders') $r['[o]']
 Test-Equal 'SAME' "customer $sk on $sd first observed orders" 1 $r['[f]']
 $r = (Invoke-Dax "EVALUATE ROW ( `"c`", COUNTROWS ( FILTER ( 'Dim_Order', 'Dim_Order'[Is First Observed Order] && MOD ( 'Dim_Order'[Order Key], 2 ) = 0 && 'Dim_Order'[First Observed Order Date] <= DATE ( 2013, 11, 30 ) ) ) )")[0]

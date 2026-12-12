@@ -18,7 +18,7 @@ Report roadmap (pages of one multi-page report, approved 2026-12-11):
 1. Executive Overview: complete
 2. Product Performance: complete
 3. Channel & Territory Performance: complete
-4. Customer Analytics: next, in progress (SQL foundation and semantic model built; report page pending)
+4. Customer Analytics: complete (2026-12-12)
 5. Reseller & Sales Force Analytics
 6. Order & Fulfillment Analytics: subject to feasibility
 
@@ -40,7 +40,7 @@ Because AdventureWorks contains historical sample data, "today" is defined by a 
 
 | Phase | Scope | Source | Status |
 |---|---|---|---|
-| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory complete; Customer Analytics in progress; Reseller & Sales Force and Order & Fulfillment planned |
+| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory, Customer Analytics complete; Reseller & Sales Force and Order & Fulfillment planned |
 | 2 | Analytics engineering and ETL | `AdventureWorks2025` | Planned |
 | 3 | Azure or Microsoft Fabric integration | To be determined | Under consideration |
 
@@ -81,6 +81,7 @@ Folders will appear in the repository as content is added.
 - Reporting date, time intelligence, comparability warnings, historical trends and KPI selectors (milestones 3–5)
 - Executive Overview report and acceptance testing (milestone 6; results and accepted limitations in [validation.md](docs/validation.md) §9.10–§9.11)
 - [Product Performance](docs/specs/product-performance.md) and [Channel & Territory Performance](docs/specs/channel-territory-performance.md) pages (milestones 7–8; [validation.md](docs/validation.md) §9.12–§9.19)
+- [Customer Analytics](docs/specs/customer-analytics.md) page for Internet consumers: customer SQL foundation, month-end snapshot, flow and snapshot measures reconciled to the original warehouse (milestone 9; [validation.md](docs/validation.md) §9.20–§9.25)
 
 **Deferred**
 

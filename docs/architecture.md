@@ -51,8 +51,8 @@ AdventureWorks_Reporting
 AdventureWorks Sales semantic model (Import, PBIP/TMDL)
         │  live connection
         ▼
-One multi-page report: Executive Overview, Product Performance, Channel & Territory (complete);
-Customer Analytics (in progress); Reseller & Sales Force, Order & Fulfillment (planned)
+One multi-page report: Executive Overview, Product Performance, Channel & Territory,
+Customer Analytics (complete); Reseller & Sales Force, Order & Fulfillment (planned)
 ```
 
 | Principle | Decision |
@@ -559,11 +559,13 @@ Milestones 1–6 delivered Executive Overview; milestone 7 onward adds pages to 
 
 | 7 | **Product Performance page**, page navigation, two per-unit metrics | 6 | Proposal approval | New functionality only ([validation.md](validation.md) §9.12) |
 | 8 | **Channel & Territory Performance page**, Average Order Value | 7 | Design approval (2026-12-11) | New functionality only ([validation.md](validation.md) §9.16) |
-| 9 | **Customer Analytics page** (Internet consumers, B2C). **In progress:** 28.1 SQL foundation done; 28.2 model, measures, field parameters and warnings done; 28.3 page and 28.4 acceptance remain | 8 | Design approval (2026-12-11); separate SQL deployment authorization (given for 28.1 and 28.2) | 28.1: [validation.md](validation.md) §9.20; 28.2: §9.21 |
+| 9 | **Customer Analytics page** (Internet consumers, B2C). **Complete (2026-12-12):** 28.1 SQL foundation; 28.2 model, measures, field parameters and warnings; 28.3 page; 28.4a–g refinements; 28.5 final validation | 8 | Design approval (2026-12-11); separate SQL deployment authorization (given for 28.1 and 28.2) | 28.1: [validation.md](validation.md) §9.20; 28.2: §9.21; 28.3–28.4: §9.17–§9.24 (Customer Analytics block); 28.5: §9.25 |
 | 10 | **Reseller & Sales Force Analytics page** (B2B reseller accounts, sales force) | 9 | Design approval | [Pending] |
 | 11 | **Order & Fulfillment Analytics page**, subject to feasibility (due and ship dates) | 10 | Feasibility review, then design approval | [Pending] |
 
-**Approved report roadmap (2026-12-11):** 1 Executive Overview (complete), 2 Product Performance (complete), 3 Channel & Territory Performance (complete), 4 Customer Analytics (next; in progress), 5 Reseller & Sales Force Analytics, 6 Order & Fulfillment Analytics (subject to feasibility). The standalone Internet Sales Performance and Reseller Sales Performance pages are **eliminated** because they overlap the existing pages; their deferred decisions (§13) move to the pages that now need them.
+**Approved report roadmap (2026-12-11):** 1 Executive Overview (complete), 2 Product Performance (complete), 3 Channel & Territory Performance (complete), 4 Customer Analytics (complete 2026-12-12), 5 Reseller & Sales Force Analytics, 6 Order & Fulfillment Analytics (subject to feasibility). The standalone Internet Sales Performance and Reseller Sales Performance pages are **eliminated** because they overlap the existing pages; their deferred decisions (§13) move to the pages that now need them.
+
+Milestone 9 final state (validated 2026-12-12): **28 tables, 133 measures, 8 relationships.** Customer flow measures (Active, New, Returning, shares and per-customer ratios) run on `Fact_Sales` through `Dim_Order` and use `Calc_Comparison`; trend measures (`… Trend CY`) feed the monthly charts. Point-in-time measures read `Fact_CustomerSnapshot`, which relates only to `Dim_Customer` and `Dim_SalesTerritory`. The snapshot is therefore isolated from `Dim_Date`, Reporting Period, Calendar Type and the calculation items, and evaluates one snapshot date, the effective As Of Date. Presentation measures added for the page: KPI variance colours and tooltip notes, `Customer Value Group Notes`, `Lifecycle Cell Notes`, `Lifecycle Heatmap Color` (with hidden `Lifecycle Selected Value`), `Customer Mix Share %` / `Customer Mix Month Total`, and `Lifecycle Net Sales` / `Lifecycle Gross Profit`. The last two equal the Observed measures and carry dynamic K/M format strings for the matrix. Field parameters: `Param_CustomerLifecycleMetric`, `Param_CustomerValueMetric`. Development lessons from this page: [report-design-standards.md](report-design-standards.md) §14.
 
 Milestone 7 added: `config.MetricCatalog` rows for Average Selling Price and Gross Profit per Unit (`sql/config/60_add_product_metrics.sql`); those two measures, Net Sales Change, Net Sales Share % and Product Status; hidden helpers for change validity and product ranking; presentation measures for the page; and `Param_ProductTrendKPI`. Existing measures, calculation items and relationships are unchanged.
 

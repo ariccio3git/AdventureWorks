@@ -215,7 +215,7 @@ These windows receive the warning. Only prior-year values are involved; no curre
 
 ## 9. Customer metrics (approved 2026-12-11, Step 28)
 
-Scope: **Internet consumers (B2C)**. Reseller accounts belong to the Reseller & Sales Force page. Page behavior: [specs/customer-analytics.md](specs/customer-analytics.md); SQL implementation: [architecture.md](architecture.md) §5.5. Implementation status: SQL foundation (Step 28.1, [validation.md](validation.md) §9.20) and model measures (Step 28.2, §9.21) built and validated; report page not built.
+Scope: **Internet consumers (B2C)**. Reseller accounts belong to the Reseller & Sales Force page. Page behavior: [specs/customer-analytics.md](specs/customer-analytics.md); SQL implementation: [architecture.md](architecture.md) §5.5. Implementation status: **complete (2026-12-12).** SQL foundation (Step 28.1, [validation.md](validation.md) §9.20), model measures (Step 28.2, §9.21) and report page (Steps 28.3–28.4) are built. Final validation against the original warehouse is in §9.25 (Step 28.5).
 
 ### Grain and classification
 
@@ -243,6 +243,8 @@ Scope: **Internet consumers (B2C)**. Reseller accounts belong to the Reseller & 
 - Explicit `… CY` / `… PY` measures (Active Consumers, New Customers, Returning Customer Share %, Net Sales per Active Customer) exist for visuals that cannot carry a `Calc_Comparison` filter (the territory table). They equal the calculation items.
 - Format: Returning Customer Share % uses `#,0.0%` in the model, the same convention as Gross Margin %; the catalog stores `0.0%`. Both display identically.
 - Net Sales per Active Customer inherits the fixed-decimal (currency) type of Net Sales, so it is exact to 4 decimal places.
+- **Returning Customers is 0, not blank, when consumers are active but none is returning** (Step 28.4a). It is blank only when Active Consumers is blank. Returning Customer Share % is then 0.0%. A PY of 0 gives Returning Customers the Comparison Status "Not meaningful" (Var % N/M); Returning Customer Share % stays Comparable (variance in pp).
+- **Trend measures** `Active Consumers Trend CY`, `New Customers Trend CY` and `Returning Customers Trend CY` apply the `Current Year` trend item, so each month of the trailing 12 months is its own window. A month's New + Returning = Active.
 
 ### Point-in-time metrics (month-end snapshot; no CY/PY)
 
@@ -265,6 +267,7 @@ Thresholds are maintained in `config.CustomerThreshold`, never in measures.
 - **Independent of Reporting Period, Calendar Type and `Dim_Date`.** The snapshot has no relationship to `Dim_Date`, and the measures read only the As Of Date.
 - **Protected from calculation items.** Snapshot measures are not in `config.MetricCatalog`, so every `Calc_Comparison` item passes them through unchanged.
 - **Inactive Customers** returns a real 0 when customers are observed and none is inactive; it is blank only when the date is unsupported.
+- **Customer Analytics presentation measures:** `Lifecycle Net Sales` and `Lifecycle Gross Profit` return exactly `[Observed Net Sales to Date]` and `[Observed Gross Profit to Date]`. They add only a dynamic format string for the lifecycle matrix: millions `#,0,,.00"M"` from 999,500, thousands `#,0,."K"` from 1,000, otherwise `#,0`. `Customer Mix Share %` is a cohort's share of its month's Active Consumers (`Customer Mix Month Total`).
 - **Value shares** divide by the same measure without the decile, band and cohort filters. The 100% total is therefore the slicer selection (territory, customer). The Gross Profit share is by the **Net Sales** decile: there is no Gross Profit decile.
 
 ### Customer warnings (Step 28.2, `sql/config/82_add_customer_warnings.sql`)
@@ -285,7 +288,7 @@ Cohort retention curves and heatmaps (their pattern is a calendar artifact; see 
 
 ### Source limitations specific to customers
 
-- **Returning behavior starts in late 2012.** No customer reorders before 2012. Customers acquired in 2011 and 2012 reorder only from December 2012 onwards (44 repeat orders in 2012, 5,305 in 2013). The first repeat order is dated 2012-12-28. Returning-customer prior-year values are therefore blank for every window ending before then, and their variances are N/A (Not available).
+- **Returning behavior starts in late 2012.** No customer reorders before 2012. Customers acquired in 2011 and 2012 reorder only from December 2012 onwards (44 repeat orders in 2012, 5,305 in 2013). The first repeat order is dated 2012-12-28. Returning-customer prior-year values are therefore 0 (0.0% for the share) for every window ending before then. The Returning Customers variance % is N/M (Not meaningful), and the share variance is shown in pp.
 - **Acquisition step on 2013-01-28** (previously described as "February 2013"). Daily first observed customers run at 3–10 until 2013-01-27, then 41 on 2013-01-28 and about 38 a day afterwards (December 2012 averaged 10.0 a day, January 2013 10.5, February 2013 38.8, March 2013 37.5). Monthly New customers rise from about 144–325 to about 1,050–1,160. The source doesn't explain this, and it follows the order composition change from 2012-12-28.
 - **Frequency inflated in 2013.** All 35 customers with 11 or more orders were first observed in 2013, average about 47 per order, and reflect the composition change.
 - **Unequal observation.** At the cutoff, first observed cohorts have between 0 and 1,065 days of history. Compare to-date values across cohorts only at equal tenure.
