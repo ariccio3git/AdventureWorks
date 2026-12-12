@@ -1531,7 +1531,7 @@ table *Measures
 		displayFolder: Customer Snapshot
 		lineageTag: e44a7fae-cc91-452e-8d22-f5bf126fd70b
 
-	/// Matrix display of Net Sales to date. Same value as [Observed Net Sales to Date] (numeric, so totals, sorting and the heatmap are unchanged); only the display format differs: whole numbers below 1,000, K for thousands, M with two decimals for millions. Used by the Customer Analytics lifecycle matrix only; the shared measure keeps its own format.
+	/// Matrix display of Net Sales to date. Same value as [Observed Net Sales to Date] (numeric, so totals, sorting and the heatmap are unchanged); only the display format differs: whole numbers below 1,000, K for thousands, M with two decimals from 999,500 (so 999,600 shows 1.00M, not 1,000K); scaling commas sit left of the decimal point (.NET-style custom format). Used by the Customer Analytics lifecycle matrix only; the shared measure keeps its own format.
 	measure 'Lifecycle Net Sales' = [Observed Net Sales to Date]
 		displayFolder: Customer Snapshot
 		lineageTag: 89ed5ea8-0939-42d4-96fa-482b728b7a03
@@ -1542,12 +1542,12 @@ table *Measures
 				    SWITCH (
 				        TRUE (),
 				        ISBLANK ( _v ), "#,0",
-				        ABS ( _v ) >= 1000000, "#,0.00,,""M""",
-				        ABS ( _v ) >= 1000, "#,0,""K""",
+				        ABS ( _v ) >= 999500, "#,0,,.00""M""",
+				        ABS ( _v ) >= 1000, "#,0,.""K""",
 				        "#,0"
 				    )
 
-	/// Matrix display of Gross Profit to date. Same value as [Observed Gross Profit to Date] (numeric, so totals, sorting and the heatmap are unchanged); only the display format differs: whole numbers below 1,000, K for thousands, M with two decimals for millions. Used by the Customer Analytics lifecycle matrix only; the shared measure keeps its own format.
+	/// Matrix display of Gross Profit to date. Same value as [Observed Gross Profit to Date] (numeric, so totals, sorting and the heatmap are unchanged); only the display format differs: whole numbers below 1,000, K for thousands, M with two decimals from 999,500 (so 999,600 shows 1.00M, not 1,000K); scaling commas sit left of the decimal point (.NET-style custom format). Used by the Customer Analytics lifecycle matrix only; the shared measure keeps its own format.
 	measure 'Lifecycle Gross Profit' = [Observed Gross Profit to Date]
 		displayFolder: Customer Snapshot
 		lineageTag: d778acc5-01e0-4dc1-b484-74bffd73f18f
@@ -1558,8 +1558,8 @@ table *Measures
 				    SWITCH (
 				        TRUE (),
 				        ISBLANK ( _v ), "#,0",
-				        ABS ( _v ) >= 1000000, "#,0.00,,""M""",
-				        ABS ( _v ) >= 1000, "#,0,""K""",
+				        ABS ( _v ) >= 999500, "#,0,,.00""M""",
+				        ABS ( _v ) >= 1000, "#,0,.""K""",
 				        "#,0"
 				    )
 

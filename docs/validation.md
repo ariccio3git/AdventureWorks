@@ -1003,3 +1003,17 @@ Desktop was closed for the edits. Rendering is unverified until manual revalidat
 | Dynamic format strings | MCP offline parse: both expressions load, state Ready; 133 measures |
 | Metadata safeguard, isolation scan | PASS; 17 measures scanned, 0 violations |
 | Pending in Desktop | K and M rendering per cell (714K, 2.03M, 11.28M, values below 1,000), no horizontal scrollbar for all three metrics, totals, heatmap colours, tooltip exact values, selector default and Reset |
+
+### 9.24 Dynamic format strings, offline validation (Step 28.4g, 2026-12-12)
+
+Desktop was closed. The strings were **formatted with the .NET custom-format engine** (the same rules reproduced the Desktop error exactly: the old string gave `1,719,521.45M`-style output with literal commas), not with Desktop itself.
+
+| Value | Result |
+|---|---|
+| 713,741.1 / 250,000 / 473,000 | 714K / 250K / 473K |
+| 1,719,521.45 / 4,918,754.74 / 14,867,412.17 / 11,280,000 | 1.72M / 4.92M / 14.87M / 11.28M |
+| 999.4 / 999.6 | 999 / 1,000 |
+| 999,499 / 999,500 / 999,600 | 999K / 1.00M / 1.00M |
+| 0 / -2,030,000 / -714,000 | 0 / -2.03M / -714K |
+
+Also: formats read back from the TMDL file; MCP offline parse (133 measures, both expressions Ready); metadata safeguard PASS; report validation 0 errors; matrix column formatting has Display units None for the three measures. **Pending in Desktop:** actual rendering in the matrix, no horizontal scrollbar for all three metrics, totals, heatmap, tooltip and Reset.

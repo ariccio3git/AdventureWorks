@@ -85,7 +85,7 @@ Rules 1–3 are in `config.ComparisonRule`, narrowed to the listed metrics by `c
 |---|---|---|
 | 28.1 | SQL foundation: `vw_Dim_Order`, `vw_Fact_CustomerSnapshot`, `config.CustomerThreshold`, metric catalog rows; validation | **Done** (2026-12-11) |
 | 28.2 | Model: `Dim_Order`, `Fact_CustomerSnapshot`, relationships ([architecture.md](../architecture.md) §5.5); flow, snapshot and presentation measures; field parameters; warning configuration (`82_add_customer_warnings.sql`); DAX reconciled to independent SQL on the original warehouse tables | **Done** (2026-12-11) |
-| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. 28.4a to 28.4f refinements applied; awaiting manual revalidation |
+| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. 28.4a to 28.4g refinements applied; awaiting manual revalidation |
 | 28.4 | Functional acceptance in Desktop | Pending |
 
 ## 9. Design decisions (approved 2026-12-11)
@@ -176,3 +176,7 @@ Desktop showed that the visual-level automatic display units of 28.4e did not ap
 - **Matrix.** Heatmap fill, font colour and column formatting are bound to the new measure names; the visual-level display-unit and decimal settings are removed for the two monetary measures (alignment stays right). `[Lifecycle Heatmap Color]` and `[Lifecycle Selected Value]` choose the metric by the parameter order and the Observed measures, so they need no change.
 - **Tooltip.** `Tooltip Lifecycle Cell` still shows exact, uncompacted values from the Observed measures.
 - Geometry, selectors, legend and interactions are unchanged. Note: different cells in one column can show K and M together (for example 714K beside 2.03M).
+
+## 17. Step 28.4g format string syntax (2026-12-12)
+
+Desktop rendered the 28.4f millions format `#,0.00,,"M"` as `1,719,521.45,,M`: in Power BI custom formats (.NET-style) a scaling comma divides by 1,000 only when it sits **immediately left of the decimal point**; after the decimals it is literal. Corrected formats in `[Lifecycle Net Sales]` and `[Lifecycle Gross Profit]`: millions `#,0,,.00"M"`, thousands `#,0,."K"`, otherwise `#,0`. The millions branch starts at 999,500 so a value that rounds to 1,000K shows as 1.00M. The visual's Display units are explicitly None for both monetary measures (and None for Customers), so no extra scaling is applied. Values, totals, heatmap, tooltip and shared measures are unchanged.
