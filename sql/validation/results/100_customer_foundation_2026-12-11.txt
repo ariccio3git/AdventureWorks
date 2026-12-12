@@ -1,0 +1,40 @@
+TestId|Check|Expected|Actual|Result
+------|-----|--------|------|------
+CA-CFG-01|Active CustomerThreshold rows (recency / frequency / inactivity)|4 / 3 / 1|4 / 3 / 1|PASS
+CA-CFG-02|Active thresholds vs approved values|0-90|91-180|181-365|366+|F1-1|F2-2|F3+|I366+|0-90|91-180|181-365|366+|F1-1|F2-2|F3+|I366+|PASS
+CA-CFG-03|Band gaps, overlaps or misplaced open ends|0|0|PASS
+CA-CFG-04|Customer metric catalog rows (code=format/direction/unit/rel/displaced/composition/scope)|NET_SALES_PER_ACTIVE_CUSTOMER=#,0.00/Neutral/Absolute/1/0/1/Internet; NEW_CUSTOMERS=#,0/Increase/Absolute/1/0/1/Internet; ORDERS_PER_ACTIVE_CUSTOMER=#,0.00/Neutral/Absolute/1/0/1/Internet; RETURNING_CUSTOMER_SHARE=0.0%/Neutral/PercentagePoints/0/0/1/Intern|NET_SALES_PER_ACTIVE_CUSTOMER=#,0.00/Neutral/Absolute/1/0/1/Internet; NEW_CUSTOMERS=#,0/Increase/Absolute/1/0/1/Internet; ORDERS_PER_ACTIVE_CUSTOMER=#,0.00/Neutral/Absolute/1/0/1/Internet; RETURNING_CUSTOMER_SHARE=0.0%/Neutral/PercentagePoints/0/0/1/Intern|PASS
+CA-CFG-05|Total metric catalog rows (12 existing + 5)|17|17|PASS
+CA-ORD-01|Source orders with more than one date or entity (precondition)|0|0|PASS
+CA-ORD-02|Rows: source channel-qualified orders vs vw_Dim_Order|31455|31455|PASS
+CA-ORD-03|Duplicate Order Key in vw_Dim_Order|0|0|PASS
+CA-ORD-04|Order numbers in both channels (source)|0|0|PASS
+CA-ORD-05|Order Key parity wrong for channel, or key <> source number encoding|0|0|PASS
+CA-ORD-06|Fact_Sales Order Keys missing from vw_Dim_Order / Dim_Order keys without lines|0 / 0|0 / 0|PASS
+CA-ORD-07|Entity key or order date differs from source order|0|0|PASS
+CA-SEQ-01|Order Sequence / Prior Order Date / First Observed Order Date mismatches vs correlated recomputation|0 / 0 / 0|0 / 0 / 0|PASS
+CA-SEQ-02|First observed orders: consumers / resellers (source distinct entities)|18484 / 635|18484 / 635|PASS
+CA-SEQ-03|Sequence gaps or duplicates per entity (max sequence = order count, distinct)|0|0|PASS
+CA-SEQ-04|Consumer first observed date vs DimCustomer.DateFirstPurchase (mismatches)|0|0|PASS
+CA-SEQ-05|Same-day multi-order groups (entity, date) sequenced by order number: count / out of order|53 / 0|53 / 0|PASS
+CA-SEQ-06|Order Type counts: first / repeat <=365 days / repeat >365 days (source recomputation)|19119 / 8850 / 3486|19119 / 8850 / 3486|PASS
+CA-SEQ-07|Internet first observed customers by month: months differing from DimCustomer.DateFirstPurchase|0|0|PASS
+CA-LEAK-01|Dim_Order rows on/before T differing from a recomputation on source truncated at T (4 dates)|0|0|PASS
+CA-LEAK-02|Dim_Order rows whose first observed or prior date is after the order date|0|0|PASS
+CA-ORD-08|Orders after the cutoff kept in vw_Dim_Order (Internet / Reseller): all transactions retained|NULL|3063 / 0|INFO
+CA-SNP-01|Snapshot rows (customer x month-end, first order on or before month-end)|184651|184651|PASS
+CA-SNP-02|Duplicate (Customer Key, Snapshot Date)|0|0|PASS
+CA-SNP-03|Snapshot dates: count / first / last / non-month-ends|35 / 2011-01-31 / 2013-11-30 / 0|35 / 2011-01-31 / 2013-11-30 / 0|PASS
+CA-SNP-04|Rows observed before first order / last order after snapshot / non-consumer keys / after cutoff|0 / 0 / 0 / 0|0 / 0 / 0 / 0|PASS
+CA-SNP-05|Row differences (both directions): orders, net sales, gross profit, first/last order, days, territory to date|0 / 0|0 / 0|PASS
+CA-SNP-06|At cutoff: customers / orders / net sales / gross profit (source, orders on or before cutoff)|16836 / 24596 / 27438622.2107 / 11279091.5902|16836 / 24596 / 27438622.2107 / 11279091.5902|PASS
+CA-SNP-07|Month-ends where customer count or order total differs from source|0|0|PASS
+CA-SNP-08|Band and flag mismatches vs approved literal bounds: recency / frequency / inactive / first-in-month|0 / 0 / 0 / 0|0 / 0 / 0 / 0|PASS
+CA-SNP-10|Snapshot rows with a NULL in any column|0|0|PASS
+CA-SNP-09|Customers with more than one Internet territory (source precondition for territory carry-forward)|0|0|PASS
+CA-DEC-01|Decile mismatches vs arithmetic NTILE recomputation (all snapshot dates)|0|0|PASS
+CA-DEC-02|Decile ordering violations (a lower decile number with lower net sales), all dates|0|0|PASS
+CA-DEC-03|Snapshot dates with deciles not 1..10 or sizes differing by more than 1|0|0|PASS
+CA-DEC-04|Ties in net sales to date straddling a decile boundary (broken by Customer Key)|NULL|189|INFO
+CA-DEC-05|At cutoff: decile 1 share of net sales to date (%) / decile 1 customers|NULL|38.9 / 1684|INFO
+CA-DET-01|Second evaluation of both views identical (row checksum aggregate)|equal|equal|PASS

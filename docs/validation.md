@@ -59,6 +59,7 @@ How the Phase 1 solution is validated, layer by layer, and where results are rec
 | `sql/validation/40_model_reconciliation.sql` | Executed 2026-12-09 | G2 independent reconciliation: all nine base measures in 8 filter contexts plus empty contexts, and non-additive distinct counts, computed from the original warehouse tables only (not the views). Compared with DAX results in §9.2 |
 
 | `sql/validation/50_time_intelligence_reconciliation.sql` | Executed 2026-12-09 | G3 independent reconciliation: CY and PY windows computed with their own date arithmetic, and CY, PY, Var, Var % of the six primary KPIs for every Executive month-end, four non-Executive dates, six periods, both calendar types, three channel scopes and six dimension-filter contexts. Original warehouse tables only. About 3–4 minutes on this machine |
+| `sql/validation/100_customer_foundation_validation.sql` | Executed 2026-12-11 | Customer Analytics SQL foundation CA-CFG, CA-ORD, CA-SEQ, CA-LEAK, CA-SNP, CA-DEC, CA-DET (§9.20). Expected values from original warehouse tables; about 10 s |
 
 `PRE-*` results validate the design inputs; they do **not** substitute for the matching reporting-layer test. KEY-05 needs two deployments or refreshes: the script records a key fingerprint to compare. CFG-02's twelve dates assume the approved cutoff and Executive profile.
 
@@ -249,6 +250,28 @@ Actual plans: `vw_Fact_Sales` scans both fact tables (clustered index scan ×2, 
 ### 9.19 Channel & Territory Performance: final manual validation (2026-12-11)
 
 Manual Desktop validation after a full refresh **passed**: the `Latest` Month Ending selection (and historical months), time intelligence, slicer synchronization on all three pages, Reset Filters (restores Latest), visual titles and subtitles, the combined-channel trend, strict single-select Month Ending, and bottom-row layering. Final repository check: PBIR validation 0 errors and TMDL loads (22 tables, 86 measures). Serialization-only changes from the final Desktop save (measure and column reordering, line endings) were discarded. No reconciliation suite was rerun. The page is **complete**; not published.
+
+### 9.20 Step 28.1 Customer Analytics SQL foundation (2026-12-11, localhost, SQL Server 2025, `AdventureWorks_Reporting`)
+
+**Deployed** (authorized): `80_create_customer_threshold.sql` (8 rows), `81_add_customer_metrics.sql` (5 rows), `vw_Dim_Order`, `vw_Fact_CustomerSnapshot`. Re-running both config scripts inserted 0 rows. No existing object, row or view was changed. The `02_create_schemas.sql` inventory guard, `deploy_all.sql` and the runbook now list the new objects; this is an additive change, required so a later full redeployment doesn't stop on the new objects.
+
+**Script:** [100_customer_foundation_validation.sql](../sql/validation/100_customer_foundation_validation.sql). Expected values come from the original warehouse tables by methods different from the views. **Result:** [100_customer_foundation_2026-12-11.txt](../sql/validation/results/100_customer_foundation_2026-12-11.txt), **35 PASS, 0 FAIL, 3 INFO.**
+
+| Area | Tests | Result |
+|---|---|---|
+| Configuration | CA-CFG-01..05: active bands match the approved values; no gap, overlap or misplaced open end; five metric rows exact; catalog 17 rows | Pass |
+| Order grain and keys | CA-ORD-01..07: one entity and date per source order; 31,455 rows = source orders; Order Key unique, parity and encoding correct, no order number in both channels; every `vw_Fact_Sales` Order Key in `vw_Dim_Order` and the reverse; entity and date match source | Pass |
+| Sequencing | CA-SEQ-01..07: sequence, prior date and first observed date match a correlated-count recomputation (no window functions); 18,484 + 635 first orders; no gaps or duplicates; first observed date = `DateFirstPurchase`; 53 same-day groups ordered by order number; Order Type counts 19,119 / 8,850 / 3,486; monthly first-observed counts = `DateFirstPurchase` | Pass |
+| Historical leakage | CA-LEAK-01: `vw_Dim_Order` rows on or before T equal a recomputation on the source truncated at T (2011-12-31, 2012-12-31, 2013-06-30, cutoff). CA-LEAK-02: no first or prior date after the order date. CA-SNP-05 is also the snapshot leakage test (its expected values use only orders on or before each month-end) | Pass |
+| Snapshot | CA-SNP-01..10: 184,651 rows = independent customer × month-end count; unique grain; 35 month-ends from 2011-01-31 to 2013-11-30; no row before a customer's first order, after the cutoff, or for a reseller key; **row-level comparison in both directions** of orders, Net Sales, Gross Profit, first and last order, days since last and first order, territory: 0 differences; at the cutoff 16,836 customers, 24,596 orders, Net Sales 27,438,622.2107, Gross Profit 11,279,091.5902 = source; every month-end's customer and order totals = source; bands and flags = literal approved bounds; no NULLs | Pass |
+| Value deciles | CA-DEC-01..03: all 184,651 deciles equal an arithmetic NTILE recomputation (rank by Net Sales To Date descending, then Customer Key); no ordering violations; deciles 1–10 present at every date with sizes differing by at most 1 | Pass |
+| Determinism | CA-DET-01: a second evaluation of both views gives identical checksums | Pass |
+| INFO | CA-ORD-08: 3,063 Internet orders after the cutoff kept in `vw_Dim_Order` (by design: all transactions retained). CA-DEC-04: 189 tied Net Sales values straddle a decile boundary, broken by Customer Key. CA-DEC-05: decile 1 holds 38.9% of Net Sales to date at the cutoff (1,684 customers) | — |
+
+- **Defect found and fixed during validation:** the first run failed CA-SNP-05 with 418 rows of NULL territory. The territory carry-forward window ran after the coverage filter, so the 14 customers whose only earlier orders fall in December 2010 lost their territory. Carry-forward now runs before the filter, and CA-SNP-10 (no NULLs) was added. The re-run passed.
+- **Performance (informal, local):** `vw_Dim_Order` returns 31,455 rows in about 0.1 s; `vw_Fact_CustomerSnapshot` returns 184,651 rows in about 0.3 s.
+- **Not tested:** the fail-loudly paths for missing or overlapping thresholds would need a config change to exercise, so they are verified by inspection only. Model, DAX and report checks belong to later steps.
+- **Known stale baseline (unrelated, not rerun):** G1 test CFG-03b in `10_reporting_validation.sql` expects 9 metric rows. The catalog has held 12 since Steps 7 and 8, and now 17. Refresh that baseline when G1 is next re-run.
 
 ## 10. Approved exceptions
 

@@ -13,16 +13,18 @@ An AI-assisted enterprise business intelligence portfolio built on Microsoft's p
 - Deliver an **Executive Overview** as the first report, answering: *"Where is the business at today?"*
 - Establish a reusable enterprise reporting foundation: one shared semantic model serving multiple purpose-built reports.
 
-Planned report sequence, with Executive Overview the only current priority:
+Report roadmap (pages of one multi-page report, approved 2026-12-11):
 
-1. Executive Overview
-2. Internet Sales Performance
-3. Reseller Sales Performance
-4. Customer Analytics
-5. Product Performance
-6. Channel & Territory Performance
+1. Executive Overview: complete
+2. Product Performance: complete
+3. Channel & Territory Performance: complete
+4. Customer Analytics: next, in progress (SQL foundation built)
+5. Reseller & Sales Force Analytics
+6. Order & Fulfillment Analytics: subject to feasibility
 
-Because AdventureWorks contains historical sample data, "today" is defined by a documented, approved As Of Date (2013-11-30) rather than the calendar date. Executive reporting is selected by month end; daily date selection is planned for internet sales.
+Standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the pages above.
+
+Because AdventureWorks contains historical sample data, "today" is defined by a documented, approved As Of Date (2013-11-30) rather than the calendar date. Reporting dates are selected by month end.
 
 ## Technology Stack
 
@@ -38,7 +40,7 @@ Because AdventureWorks contains historical sample data, "today" is defined by a 
 
 | Phase | Scope | Source | Status |
 |---|---|---|---|
-| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory complete; further reports planned |
+| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory complete; Customer Analytics in progress; Reseller & Sales Force and Order & Fulfillment planned |
 | 2 | Analytics engineering and ETL | `AdventureWorks2025` | Planned |
 | 3 | Azure or Microsoft Fabric integration | To be determined | Under consideration |
 

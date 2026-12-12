@@ -10,12 +10,14 @@ One multi-page report on the shared `AdventureWorks Sales` semantic model (appro
 
 | Order | Visible page | Status |
 |---|---|---|
-| 1 | Executive Overview | Built |
+| 1 | Executive Overview | Complete |
 | 2 | Product Performance | Complete |
-| 3 | Channel & Territory Performance | Built; functional validation pending |
-| 4 | Internet Sales Performance | Planned |
-| 5 | Reseller Sales Performance | Planned |
-| 6 | Customer Analytics | Planned |
+| 3 | Channel & Territory Performance | Complete |
+| 4 | Customer Analytics | Next; in progress (SQL foundation only) |
+| 5 | Reseller & Sales Force Analytics | Planned |
+| 6 | Order & Fulfillment Analytics | Planned, subject to feasibility |
+
+Approved roadmap 2026-12-11. The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages.
 
 Tooltip pages are hidden. Every visible page has a native **page navigator** across the top (24, 6, 1552 × 32; current page filled primary), which lists new pages automatically.
 
@@ -88,7 +90,7 @@ Global slicers, in this order and position on every page:
 
 - **Month Ending rule for every page, including future pages:** `strictSingleSelect = true` (no Select all, never empty), sync group `MonthEnding`, the field `Param_AsOfDate[As Of Label]` (sorted by As Of Date, descending): the cutoff row is labelled **Latest** and every other month-end shows `yyyy-mm-dd`; a **saved selection** of `'Latest'` (`objects.general.filter`), and the page Reset Filters bookmark stores the same selection (`merge.general.filter`). `Latest` is a stable key built from the SQL-backed `Is Reporting Cutoff` flag, so it follows the approved cutoff with no slicer or bookmark change. The Reporting Context Title still shows the actual date. Measures that read the date must treat a filter on `As Of Label` as a selection (`[Effective As Of Date]` does). Measures keep their defensive logic for invalid or empty date contexts.
 - Global slicers are **synchronized** across pages (sync groups `MonthEnding`, `ReportingPeriod`, `CalendarType`, `SalesChannel`, `SalesTerritory`, `ProductCategory`). Local selectors are never synchronized.
-- A locked, hidden filter on `Param_AsOfDate[Executive Overview Selectable] = True` restricts selectable dates. It is currently report-level; a page with a different date profile (Internet Sales, daily) requires moving it to page level.
+- A locked, hidden filter on `Param_AsOfDate[Executive Overview Selectable] = True` restricts selectable dates. It is currently report-level; a future page with a different date profile requires moving it to page level. Customer Analytics uses the same month-end profile.
 - **Local selectors** (KPI, trend type) are headerless single-select dropdowns, 48 high, directly above the visual they control. Field-parameter slicers must be single-select and saved with a value, because they have no model default.
 
 ## 6. KPI cards

@@ -16,6 +16,8 @@
 :r sql/config/50_add_metric_channel_scope.sql
 :r sql/config/60_add_product_metrics.sql
 :r sql/config/70_add_order_value_metric.sql
+:r sql/config/80_create_customer_threshold.sql
+:r sql/config/81_add_customer_metrics.sql
 :r sql/reporting/vw_Dim_Date.sql
 :r sql/reporting/vw_Dim_Product.sql
 :r sql/reporting/vw_Dim_SalesChannel.sql
@@ -23,3 +25,5 @@
 :r sql/reporting/vw_Dim_Customer.sql
 :r sql/reporting/vw_Fact_Sales.sql
 :r sql/reporting/vw_Param_AsOfDate.sql
+:r sql/reporting/vw_Dim_Order.sql
+:r sql/reporting/vw_Fact_CustomerSnapshot.sql

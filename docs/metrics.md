@@ -66,9 +66,11 @@ Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approv
 
 | Report | Date selection | Earliest | Partial months |
 |---|---|---|:-:|
-| Executive Overview | Month-end only | 2012-12-31 | No |
-| Reseller Sales Performance (future) | Month-end only | Deferred to report design | No |
-| Internet Sales Performance (future) | Daily | Deferred to report design | Yes |
+| Executive Overview (also Product Performance, Channel & Territory Performance) | Month-end only | 2012-12-31 | No |
+| Customer Analytics | Month-end only (Executive Overview profile) | 2012-12-31 | No |
+| Reseller & Sales Force Analytics (future) | Deferred to report design | Deferred to report design | Deferred |
+
+The standalone Internet Sales Performance (daily selection) and Reseller Sales Performance pages were eliminated on 2026-12-11 (roadmap: [architecture.md](architecture.md) §12).
 
 - The semantic model keeps **daily** transaction detail and a daily Date dimension.
 - Month-end selection does not prove that the source is complete ([data-discovery.md](data-discovery.md) §11.7).
@@ -87,7 +89,7 @@ Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approv
 
 ## 5. Reporting periods and prior-year alignment
 
-Current year (CY) periods end on the effective date and **never include later transactions**. Executive Overview, Internet Sales Performance and Reseller Sales Performance each offer all six periods. **Date selection granularity (§4) and reporting period granularity are independent:** a month-end report still offers Daily and WTD, relative to the selected month-end.
+Current year (CY) periods end on the effective date and **never include later transactions**. Every page offers all six periods. **Date selection granularity (§4) and reporting period granularity are independent:** a month-end report still offers Daily and WTD, relative to the selected month-end.
 
 Reseller orders are recorded on only one or two dates a month, so reseller Daily and WTD are often blank ([data-discovery.md](data-discovery.md) §11.1). The source does not establish why; do not assume that sales accumulate during the month before being recorded.
 
@@ -97,7 +99,7 @@ Applies to MTD, QTD, YTD, R12M and historical trends:
 
 - A **completed month** (effective date is a month-end) compares with the equivalent prior-year **month-end**, including leap years: 2013-02-28 compares with 2012-02-29.
 - A **partial month**, only in reports that allow one (§4), compares equivalent elapsed dates.
-- At month-ends, R12M is twelve whole months for CY and for PY. Partial-month R12M boundaries are deferred to the Internet Sales Performance design.
+- At month-ends, R12M is twelve whole months for CY and for PY. Partial-month R12M boundaries are deferred: no planned page allows partial months.
 
 | Period | CY range | Prior year (PY) alignment | At 2013-11-30 (Fiscal): CY / PY |
 |---|---|---|---|
@@ -210,3 +212,56 @@ These windows receive the warning. Only prior-year values are involved; no curre
 | Cumulative calendar YTD trend points (PY) | February, April, June and July 2011 |
 | Cumulative fiscal YTD trend points (PY) | Every month, July 2011 to June 2012 |
 | Daily, WTD, MTD, QTD, calendar YTD | None |
+
+## 9. Customer metrics (approved 2026-12-11, Step 28)
+
+Scope: **Internet consumers (B2C)**. Reseller accounts belong to the Reseller & Sales Force page. Page behavior: [specs/customer-analytics.md](specs/customer-analytics.md); SQL implementation: [architecture.md](architecture.md) §5.5. Implementation status: SQL foundation deployed and validated (Step 28.1, [validation.md](validation.md) §9.20); measures not yet built.
+
+### Grain and classification
+
+- **Customer:** a consumer, identified by the type-qualified Customer Key (§2).
+- **Order:** a distinct sales order (one customer, one date [V]).
+- **Order sequence:** a customer's orders ranked by order date, then order number. This makes same-day orders deterministic.
+- **First observed purchase:** a customer's order with sequence 1, the earliest recorded order. This is **not confirmed acquisition**. Recorded history starts on 2010-12-29, and accepted coverage on 2011-01-01. A customer first observed early in coverage may have bought before it. `DimCustomer.DateFirstPurchase` equals the first observed order for every customer, but it comes from the same data, so it is not independent evidence. No evidence-start date is applied (decision 2026-12-11). The limitation is documented, not hidden.
+- **No future leakage:** a classification as of date D uses only orders on or before D. Order-level attributes depend only on the customer's earlier orders. Point-in-time state comes only from the month-end snapshot.
+
+### Flow metrics (Reporting Period windows, CY/PY, registered in `config.MetricCatalog`)
+
+| Metric | Definition | Format, favorable direction |
+|---|---|---|
+| Active Consumers (existing, §2) | Distinct consumers with an Internet order in the window | `#,0`, Increase |
+| New Customers | Distinct consumers whose first observed order falls in the window | `#,0`, Increase |
+| Returning Customers | Distinct consumers with an order in the window and a first observed order before the window start | `#,0`, Increase |
+| Returning Customer Share % | Returning Customers ÷ Active Consumers | `0.0%`, Neutral, variance in pp |
+| Orders per Active Customer | Internet Orders ÷ Active Consumers | `#,0.00`, Neutral |
+| Net Sales per Active Customer | Internet Net Sales ÷ Active Consumers | `#,0.00`, Neutral |
+
+- **New + Returning = Active** in every filter context: each active customer's first observed order is either inside the window or before its start.
+- All five are Internet scope, not displaced-posting affected, and composition sensitive. The Internet order composition change (§8) can affect them.
+- Ratios are recalculated from aggregated values at every level.
+
+### Point-in-time metrics (month-end snapshot; no CY/PY)
+
+Evaluated at the effective As Of Date (a month-end) over every consumer **observed by that date**, i.e. with a first order on or before it.
+
+| Item | Definition |
+|---|---|
+| Orders / Net Sales / Gross Profit To Date | Cumulative recorded values through the snapshot date. **Observed**, not predictive: not customer lifetime value |
+| Days Since Last Order | Snapshot date − last order date on or before it |
+| Recency band | 0–90, 91–180, 181–365, over 365 days since last order |
+| Frequency band | 1, 2, 3+ orders to date |
+| Inactive | No order for more than 365 days (configurable). **Descriptive only: inactivity is not churn.** Observed gaps between consecutive orders have a median of 272 days and a 90th percentile of 691 days |
+| Value decile | 1 (highest) to 10, by Net Sales To Date over the **whole observed Internet population** at each snapshot date, calculated independently per date. Ties are broken by Customer Key. Territory and other filters select members; they never redefine membership |
+
+Thresholds are maintained in `config.CustomerThreshold`, never in measures.
+
+### Excluded (approved 2026-12-11)
+
+Cohort retention curves and heatmaps (their pattern is a calendar artifact; see the limitations below), conventional RFM scoring, predictive customer lifetime value and churn prediction.
+
+### Source limitations specific to customers
+
+- **Returning behavior starts in late 2012.** No customer reorders before 2012. Customers acquired in 2011 and 2012 reorder only from December 2012 onwards (44 repeat orders in 2012, 5,305 in 2013). Returning-customer prior-year values are therefore mostly zero, and variances are N/M.
+- **Acquisition step from February 2013.** New customers rise from about 144–325 a month to about 1,050–1,160 a month. The source doesn't explain this, and it coincides with the order composition change from 2012-12-28.
+- **Frequency inflated in 2013.** All 35 customers with 11 or more orders were first observed in 2013, average about 47 per order, and reflect the composition change.
+- **Unequal observation.** At the cutoff, first observed cohorts have between 0 and 1,065 days of history. Compare to-date values across cohorts only at equal tenure.

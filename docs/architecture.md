@@ -1,6 +1,6 @@
 # Phase 1 Technical Architecture
 
-**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. **Milestone 2 is implemented and gate G2 has passed** (2026-12-09, [validation.md](validation.md) §9.2): the `AdventureWorks Sales` semantic model (core tables, relationships, base measures) is saved as a PBIP project under `powerbi/` (§7.4). **Milestone 3 is implemented and gate G3 is complete on the model side** (ASOF-03 passed 2026-12-10); report-side checks remain under RPT-01 (2026-12-09, [validation.md](validation.md) §9.3): reporting configuration, `Param_` tables, Effective As Of Date, reporting windows and `Calc_Comparison` CY, PY, Var, Var % (§7.5). Milestone 5 (trends, KPI selectors, formats; §7.6–§7.8) is implemented and gate G5 is complete on the model side; report-side acceptance tests remain open (2026-12-10, [validation.md](validation.md) §9.9). **Milestone 6 is complete:** the Executive Overview report in `Executive Overview.Report` passed final acceptance testing (2026-12-10, [validation.md](validation.md) §9.11). It is not published. **Milestone 7 is complete** (2026-12-10): the report became one multi-page report and the Product Performance page passed manual validation ([specs/product-performance.md](specs/product-performance.md), [validation.md](validation.md) §9.12–9.15). **Milestone 8 is complete** (2026-12-11): the Channel & Territory Performance page passed manual validation ([specs/channel-territory-performance.md](specs/channel-territory-performance.md), [validation.md](validation.md) §9.16–9.19). The SQL deployment sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
+**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. **Milestone 2 is implemented and gate G2 has passed** (2026-12-09, [validation.md](validation.md) §9.2): the `AdventureWorks Sales` semantic model (core tables, relationships, base measures) is saved as a PBIP project under `powerbi/` (§7.4). **Milestone 3 is implemented and gate G3 is complete on the model side** (ASOF-03 passed 2026-12-10); report-side checks remain under RPT-01 (2026-12-09, [validation.md](validation.md) §9.3): reporting configuration, `Param_` tables, Effective As Of Date, reporting windows and `Calc_Comparison` CY, PY, Var, Var % (§7.5). Milestone 5 (trends, KPI selectors, formats; §7.6–§7.8) is implemented and gate G5 is complete on the model side; report-side acceptance tests remain open (2026-12-10, [validation.md](validation.md) §9.9). **Milestone 6 is complete:** the Executive Overview report in `Executive Overview.Report` passed final acceptance testing (2026-12-10, [validation.md](validation.md) §9.11). It is not published. **Milestone 7 is complete** (2026-12-10): the report became one multi-page report and the Product Performance page passed manual validation ([specs/product-performance.md](specs/product-performance.md), [validation.md](validation.md) §9.12–9.15). **Milestone 8 is complete** (2026-12-11): the Channel & Territory Performance page passed manual validation ([specs/channel-territory-performance.md](specs/channel-territory-performance.md), [validation.md](validation.md) §9.16–9.19). **Milestone 9 (Customer Analytics) is in progress:** its SQL foundation (§5.5) is deployed locally and validated (Step 28.1, 2026-12-11, [validation.md](validation.md) §9.20); model and page work have not started. The SQL deployment sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
 
 **Where things live**
 
@@ -8,7 +8,7 @@
 |---|---|
 | Source structure, data quality, evidence and SQL | [data-discovery.md](data-discovery.md) (§ references marked "discovery" point there) |
 | Metric definitions, calendar, dates, periods, variance and comparability **business rules** | [metrics.md](metrics.md) |
-| Page behavior | [specs/executive-overview.md](specs/executive-overview.md), [specs/product-performance.md](specs/product-performance.md) |
+| Page behavior | [specs/executive-overview.md](specs/executive-overview.md), [specs/product-performance.md](specs/product-performance.md), [specs/channel-territory-performance.md](specs/channel-territory-performance.md), [specs/customer-analytics.md](specs/customer-analytics.md) |
 | Shared report presentation standards | [report-design-standards.md](report-design-standards.md) |
 | Validation framework, tests and results | [validation.md](validation.md) |
 | Technical architecture and implementation roadmap | This document |
@@ -51,8 +51,8 @@ AdventureWorks_Reporting
 AdventureWorks Sales semantic model (Import, PBIP/TMDL)
         │  live connection
         ▼
-One multi-page report: Executive Overview, Product Performance (built);
-Internet Sales, Reseller Sales, Customer Analytics (planned); Channel & Territory complete
+One multi-page report: Executive Overview, Product Performance, Channel & Territory (complete);
+Customer Analytics (in progress); Reseller & Sales Force, Order & Fulfillment (planned)
 ```
 
 | Principle | Decision |
@@ -132,6 +132,35 @@ Technical keys and helper columns are hidden. Measures are organized in display 
 | `config.SourceDataEvent` | Table | Known event | Verified source anomalies and changes, with qualified attributions |
 | `config.ComparisonRule` | Table | Rule | Approved comparability rules, scope, action, message, precedence |
 | `config.MetricCatalog` | Table | Metric | Metric code, measure name, format, favorable direction, variance unit, rule sensitivities |
+| `reporting.vw_Dim_Order` | View | Channel-qualified sales order | Order sequencing per purchasing entity (§5.5) |
+| `reporting.vw_Fact_CustomerSnapshot` | View | Internet consumer × calendar month-end | Point-in-time customer state (§5.5) |
+| `config.CustomerThreshold` | Table | Band or threshold | Recency, frequency and inactivity bounds (inclusive; NULL upper bound is open-ended) |
+
+### 5.5 Customer Analytics foundation (Step 28.1, deployed 2026-12-11)
+
+Business rules: [metrics.md](metrics.md) §9. Page: [specs/customer-analytics.md](specs/customer-analytics.md).
+
+| Object | Logic (SQL window functions) | Leakage guarantee |
+|---|---|---|
+| `vw_Dim_Order` (31,455 rows) | Order headers from both facts, grouped by order number, entity and date (a violation duplicates the key and fails the grain test and model relationship). Per type-qualified `Customer Key`: `ROW_NUMBER` (Order Sequence), `LAG` (Prior Order Date), `FIRST_VALUE … ROWS UNBOUNDED PRECEDING` (First Observed Order Date), ordered by order date then `SalesOrderNumber` (deterministic for same-day orders). Order Type uses the active Inactivity threshold. `Order Key` uses the `vw_Fact_Sales` encoding | Every column depends only on the entity's orders on or before the row's date, so later orders never change a row. Independent of the reporting cutoff; all transactions retained |
+| `vw_Fact_CustomerSnapshot` (184,651 rows) | Customer × month-end spine from each customer's first order month to the active cutoff; running `SUM`/`MIN`/`MAX … ROWS UNBOUNDED PRECEDING` for orders, Net Sales, Gross Profit, first and last order; territory carried forward with a running `COUNT` group plus `MAX` per group; `NTILE(10)` value decile per snapshot date over the whole observed Internet population, ordered by Net Sales To Date descending then Customer Key | To-date values use only orders on or before the snapshot date; orders after the cutoff are excluded; customers appear only from their first observed month-end |
+
+- **Date coverage:** 35 month-ends, 2011-01-31 (end of the month of the active Internet coverage start) to 2013-11-30 (the active cutoff). Both bounds come from `config`, not literals. No active cutoff or coverage row: no rows. Orders on 2010-12-29 to 2010-12-31 count towards the to-date values.
+- **Fail loudly:** a band value matching zero or more than one active `config.CustomerThreshold` row, or a missing Inactivity row, raises a conversion error instead of returning a wrong band.
+- **Bands and thresholds** are configuration (`sql/config/80_create_customer_threshold.sql`); the five flow metrics are registered in `config.MetricCatalog` (`81_add_customer_metrics.sql`). Point-in-time snapshot measures have no CY/PY and are not registered.
+- **Power Query:** ingestion and data types only, as elsewhere.
+
+**Proposed model relationships (Step 28.2; not yet built):**
+
+| From (many) | To (one) | Direction | Note |
+|---|---|---|---|
+| `Fact_Sales[Order Key]` | `Dim_Order[Order Key]` | Single, dimension filters fact | Order attributes filter order lines; every existing slicer, measure and total stays valid |
+| `Fact_CustomerSnapshot[Customer Key]` | `Dim_Customer[Customer Key]` | Single | Customer and country filters |
+| `Fact_CustomerSnapshot[Sales Territory Key]` | `Dim_SalesTerritory[Sales Territory Key]` | Single | Territory filter selects members; it never changes the stored decile |
+
+- **Ambiguity review:** `Dim_Order[Customer Key]`, `[Sales Channel Key]` and its dates are attributes, **not** relationship keys. Relating them would create a second path from `Dim_Customer`, `Dim_SalesChannel` or `Dim_Date` to `Fact_Sales`. The two facts share `Dim_Customer` and `Dim_SalesTerritory` through single-direction relationships, with no fact-to-fact or bidirectional relationship, so every filter path is unique.
+- `Fact_CustomerSnapshot` has **no** relationship to `Dim_Date` or `Param_AsOfDate`. Measures select `[Snapshot Date] = [Effective As Of Date]`, so a calendar axis can't sum snapshots across dates, and the Month Ending slicer drives it as on the other pages.
+- `Dim_Customer` has no channel or product relationship to the snapshot. On the Customer Analytics page, Sales Channel is fixed to Internet and Product Category is removed (spec §2).
 
 ## 6. Identifier strategy
 
@@ -525,6 +554,11 @@ Milestones 1–6 delivered Executive Overview; milestone 7 onward adds pages to 
 
 | 7 | **Product Performance page**, page navigation, two per-unit metrics | 6 | Proposal approval | New functionality only ([validation.md](validation.md) §9.12) |
 | 8 | **Channel & Territory Performance page**, Average Order Value | 7 | Design approval (2026-12-11) | New functionality only ([validation.md](validation.md) §9.16) |
+| 9 | **Customer Analytics page** (Internet consumers, B2C). **In progress:** 28.1 SQL foundation done; 28.2 model, 28.3 measures and warnings, 28.4 page, 28.5 acceptance remain | 8 | Design approval (2026-12-11); separate SQL deployment authorization (given for 28.1) | 28.1: [validation.md](validation.md) §9.20 |
+| 10 | **Reseller & Sales Force Analytics page** (B2B reseller accounts, sales force) | 9 | Design approval | [Pending] |
+| 11 | **Order & Fulfillment Analytics page**, subject to feasibility (due and ship dates) | 10 | Feasibility review, then design approval | [Pending] |
+
+**Approved report roadmap (2026-12-11):** 1 Executive Overview (complete), 2 Product Performance (complete), 3 Channel & Territory Performance (complete), 4 Customer Analytics (next; in progress), 5 Reseller & Sales Force Analytics, 6 Order & Fulfillment Analytics (subject to feasibility). The standalone Internet Sales Performance and Reseller Sales Performance pages are **eliminated** because they overlap the existing pages; their deferred decisions (§13) move to the pages that now need them.
 
 Milestone 7 added: `config.MetricCatalog` rows for Average Selling Price and Gross Profit per Unit (`sql/config/60_add_product_metrics.sql`); those two measures, Net Sales Change, Net Sales Share % and Product Status; hidden helpers for change validity and product ranking; presentation measures for the page; and `Param_ProductTrendKPI`. Existing measures, calculation items and relationships are unchanged.
 
@@ -543,8 +577,8 @@ Milestone 6 added display-only objects: presentation measures (`Presentation` fo
 | DAX user-defined functions | **Resolved (2026-12-09):** not adopted; requires compatibility level 1702+, model stays at 1606; hidden helper measures used (§7.5) | G3 |
 | `*Measures` table name | **Resolved (2026-12-09):** accepted by the modeling tools, DAX (`'*Measures'`), TMDL export (file `%2AMeasures.tmdl`), PBIP reload and Desktop | G2 |
 | Matrix KPI and trend metric: shared or independent selection | **Resolved (2026-12-09):** independent, two field parameters (§7.7) | G5B |
-| Earliest selectable dates for Reseller and Internet Sales | **[Deferred]** | Those report designs |
-| Partial-month R12M boundaries | **[Deferred]** | Internet Sales design |
+| Earliest selectable dates for Reseller and Internet Sales | **Superseded (2026-12-11):** both pages were eliminated. Customer Analytics uses the Executive Overview month-end profile; Reseller & Sales Force decides its own | Reseller & Sales Force design |
+| Partial-month R12M boundaries | **[Deferred]**, no planned page allows partial months (Internet Sales Performance was eliminated) | A future daily-selection page, if any |
 
 ## 14. Limitations to carry into implementation
 

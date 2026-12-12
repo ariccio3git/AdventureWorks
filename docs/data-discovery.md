@@ -518,6 +518,21 @@ SELECT 'Last in Nov 2013', c.ch,
 FROM (VALUES ('Internet'),('Reseller')) c(ch);
 ```
 
+## 12. Customer Analytics profiling (Step 28, 2026-12-11)
+
+Read-only profiling of `FactInternetSales` and `DimCustomer` for the Customer Analytics design ([specs/customer-analytics.md](specs/customer-analytics.md)). Figures run to the 2013-11-30 cutoff unless stated. Business rules: [metrics.md](metrics.md) §9. Reproduced by [100_customer_foundation_validation.sql](../sql/validation/100_customer_foundation_validation.sql) where marked CA-*.
+
+- **[V] Scale:** 18,484 consumers, all with sales. 16,836 consumers and 24,596 orders fall on or before the cutoff. 2,905 consumers and 3,063 orders fall after it (December 2013 to January 2014) (CA-SNP-06, CA-ORD-08).
+- **[V] Grain:** every order has exactly one customer and one date (CA-ORD-01). Each consumer has one territory (CA-SNP-09). 53 entity-date groups across both channels hold more than one order and are sequenced by order number (CA-SEQ-05).
+- **[V] First purchase:** `DimCustomer.DateFirstPurchase` equals the first recorded order for every consumer (CA-SEQ-04). It comes from the same data and doesn't independently confirm acquisition.
+- **Orders per consumer to the cutoff:** 1 order: 10,890 (64.7%); 2: 4,826; 3: 946; 4–7: 139; 11–25: 35. All 35 customers with 11 or more orders were first observed in 2013 and average about 47 per order, which matches the order composition change (§11.2).
+- **Returning behavior begins in late 2012:** returning customers per month are 0 until November 2012, 43 in December 2012, and 903 in November 2013. Customers first observed in 2011–2012 reorder almost only in 2013 (44 repeat orders in 2012, 5,305 in 2013). The minimum time to a second order is 383 days for the 2011 cohort. Cohort retention rates therefore follow the calendar, not customer behavior.
+- **Acquisition step:** first observed customers run at about 144–325 a month from January 2011 to January 2013, then about 1,050–1,160 a month from February 2013. The source doesn't explain the step.
+- **Purchase intervals:** gaps between consecutive orders have a median of 272 days, P75 522 and P90 691. Median time to a second order by first observed year: 650 days (2011), 357 (2012), 80 (2013).
+- **Recency at the cutoff:** 0–90 days 5,703; 91–180 days 4,796; 181–365 days 5,444; over 365 days 893.
+- **Value concentration at the cutoff:** decile 1 holds 38.9% of observed Net Sales (CA-DEC-05), and the top 30% hold 81.3%. Median observed Net Sales per customer is 554. No customer has negative Gross Profit.
+- **Cohort maturity:** at the cutoff, observation ranges from 0 to 1,065 days. Early cohorts are small (14 customers in December 2010, 438 in Q1 2011).
+
 ## Appendix: reproduction queries
 
 Run against `AdventureWorksDW2025` with Windows Authentication. All are `SELECT` statements. With the ODBC Driver 18 `sqlcmd`, add `-C` to accept the local server certificate.

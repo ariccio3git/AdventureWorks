@@ -16,11 +16,15 @@
 | 4d | `sql/config/50_add_metric_channel_scope.sql` | reporting DB | Adds the metric channel scope (Active Consumers = Internet, Active Resellers = Reseller, others = All); no change when already applied |
 | 4e | `sql/config/60_add_product_metrics.sql` | reporting DB | Inserts the Average Selling Price and Gross Profit per Unit metric rows (2026-12-10); no change when already applied |
 | 4f | `sql/config/70_add_order_value_metric.sql` | reporting DB | Inserts the Average Order Value metric row (2026-12-11); no change when already applied |
+| 4g | `sql/config/80_create_customer_threshold.sql` | reporting DB | Creates `config.CustomerThreshold` if absent and inserts the approved recency, frequency and inactivity rows (2026-12-11); no change when already applied |
+| 4h | `sql/config/81_add_customer_metrics.sql` | reporting DB | Inserts the five Customer Analytics metric rows (2026-12-11); no change when already applied |
 | 5 | `sql/reporting/vw_Dim_Date.sql`, `vw_Dim_Product`, `vw_Dim_SalesChannel`, `vw_Dim_SalesTerritory`, `vw_Dim_Customer`, `vw_Fact_Sales` | reporting DB | `CREATE OR ALTER VIEW` |
 | 6 | `sql/reporting/vw_Param_AsOfDate.sql` | reporting DB | `CREATE OR ALTER VIEW` (depends on `vw_Dim_Date` and `config`) |
+| 6b | `sql/reporting/vw_Dim_Order.sql`, then `vw_Fact_CustomerSnapshot.sql` | reporting DB | `CREATE OR ALTER VIEW` (Customer Analytics, 2026-12-11; depend on `config.CustomerThreshold`; the snapshot also on `vw_Dim_Date`, the active cutoff and Internet coverage) |
 | 7 | `sql/validation/10_reporting_validation.sql`, then `20_performance_baseline.sql` | reporting DB | Read-only gate G1 checks |
+| 7b | `sql/validation/100_customer_foundation_validation.sql` | reporting DB | Read-only Customer Analytics SQL checks (CA-*) |
 
-`sqlcmd -S localhost -E -C -b -I -i sql/deployment/deploy_all.sql` runs steps 1–6 (including 4b to 4e) in order and stops at the first error. **Always pass `-I`** (QUOTED_IDENTIFIER ON): `sqlcmd` defaults to OFF, which filtered indexes and views reject. The scripts also set it themselves.
+`sqlcmd -S localhost -E -C -b -I -i sql/deployment/deploy_all.sql` runs steps 1–6b (including 4b to 4h) in order and stops at the first error. **Always pass `-I`** (QUOTED_IDENTIFIER ON): `sqlcmd` defaults to OFF, which filtered indexes and views reject. The scripts also set it themselves.
 
 ## After changing configuration data
 The model loads the `config` tables by import. After any change to `config.MetricCatalog`, rules, events, coverage boundaries or the reporting cutoff (for example a new metric row), run a **full refresh** of the model in Power BI Desktop (Refresh, not only reopening the project: a reopened project can hold the previous data). Before the refresh, a new metric is not eligible for the comparison calculation group and shows unmodified, all-history values with identical CY, PY and variance cells. Published datasets need a dataset refresh as well.
@@ -28,7 +32,7 @@ The model loads the `config` tables by import. After any change to `config.Metri
 ## Safety properties
 - Every script after step 1 starts with `USE [AdventureWorks_Reporting]`, then verifies `DB_NAME()`. On a mismatch it raises an error and sets `NOEXEC ON`, so no later batch runs. In SSMS, reconnect after such a failure.
 - No script contains `DROP`, `TRUNCATE`, `DELETE` or `MERGE`. Tables and schemas are created only if absent; seed rows are inserted only if their natural key is absent. Only migration scripts (steps 4b, 4c, 4d) contain `UPDATE`, and only for rows still in their expected prior state.
-- **Upgrading an existing deployment:** run steps 3, 4, 4b, 4c, 4d and 4e. A fresh deployment runs the same scripts, so both reach the same configuration (rehearsal: `sql/validation/71_config_deployment_rehearsal.sh`).
+- **Upgrading an existing deployment:** run steps 3, 4, 4b to 4h, then the views (5, 6, 6b). A fresh deployment runs the same scripts, so both reach the same configuration (rehearsal: `sql/validation/71_config_deployment_rehearsal.sh`, which covers steps 3 to 4d; steps 4e to 4h are verified by their own idempotent re-runs).
 - Step 2 stops if the database already holds user objects outside the planned inventory. Step 4 stops if an existing config row with a seed key differs in any value, or an active cutoff differs from the seed (conflicts are reported, never overwritten or ignored). The seed is the initial seed: it tolerates the changes made by steps 4b to 4d, which verify them themselves; any other later config change (for example a new cutoff) makes a re-run report a conflict by design.
 - `vw_Fact_Sales` extracts the Order Key only from an order number that is exactly `SO` + 5 digits; any other value (wrong prefix or length, non-digits, NULL) raises a conversion error naming the value, so a refresh cannot silently produce a wrong key.
 - A change to an existing table or to configuration data is a new reviewed script (for example, a new cutoff is an `INSERT` plus a documented deactivation of the previous row), never an edit to these.
