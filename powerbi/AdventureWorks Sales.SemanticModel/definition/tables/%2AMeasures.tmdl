@@ -1516,6 +1516,21 @@ table *Measures
 		displayFolder: Presentation
 		lineageTag: 47865467-472b-4330-96fb-49c8d9f53fd9
 
+	/// Tooltip text for the Recency by Frequency matrix: the exact (uncompacted) Customers, Net Sales and Gross Profit to date of the hovered cell, row or total, at the Month Ending snapshot. Blank when there is no snapshot.
+	measure 'Lifecycle Cell Notes' =
+			VAR _customers = [Observed Customers]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _customers ),
+			        "Recency: " & COALESCE ( SELECTEDVALUE ( 'Fact_CustomerSnapshot'[Recency Band] ), "All" ) & UNICHAR ( 10 )
+			            & "Frequency: " & COALESCE ( SELECTEDVALUE ( 'Fact_CustomerSnapshot'[Frequency Band] ), "All" ) & UNICHAR ( 10 )
+			            & "Customers: " & FORMAT ( _customers, "#,0" ) & UNICHAR ( 10 )
+			            & "Net Sales to date: " & FORMAT ( [Observed Net Sales to Date], "#,0" ) & UNICHAR ( 10 )
+			            & "Gross Profit to date: " & FORMAT ( [Observed Gross Profit to Date], "#,0" )
+			    )
+		displayFolder: Customer Snapshot
+		lineageTag: e44a7fae-cc91-452e-8d22-f5bf126fd70b
+
 	/// Font color for Active Consumers variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Active Consumers Variance Color' =
 			IF (

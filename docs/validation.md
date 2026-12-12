@@ -977,3 +977,16 @@ Desktop stayed closed. **Live DAX validation is pending** (needs Desktop).
 | Metadata safeguard, MCP offline parse | PASS; 130 measures load |
 | Snapshot isolation scan | 14 measures, 0 violations |
 | **Pending in Desktop** | Run `dax/validation/run_heatmap_checks.ps1 -Port <port>`: distinct colours for each of Customers, Net Sales, Gross Profit (all territories and Australia); highest cell #5B9BE0, lowest #EEF4FC; Customers max 3,946 and min 106; grand total uncoloured. Visual check of the legend and the selectors |
+
+### 9.22 Matrix formatting and geometry, offline validation (Step 28.4e, 2026-12-12)
+
+Desktop stayed closed. Scrollbar behaviour, K/M rendering and contrast are unverified until manual revalidation.
+
+| Check | Result |
+|---|---|
+| Report validation | 0 errors (unreachable schema URLs skipped, as before); 46 visuals; 111 field references resolved; 384 interactions unchanged; Reset bookmark 11 targets present; no `Calc_Comparison` on selectable visuals |
+| Geometry | Matrix 24-404, value chart 416-796, territory table 808-1576; gutters 12 / 12; selectors inside their visuals (right edge 398 and 790, chart edges 404 and 796), z 95000 / 96000; legend 30-376, contiguous steps |
+| Matrix formatting | Customers: display units none, 0 decimals; Net Sales and Gross Profit: auto units, 1 decimal; all right-aligned; heatmap fill and dark font bound for all three measures |
+| Tooltip | Matrix tooltip page registered (9 tooltip pages) and bound to `Lifecycle Cell Notes` and `Customer Snapshot Context` |
+| Metadata safeguard, MCP offline parse | PASS; 131 measures load. Snapshot isolation scan: 15 measures, 0 violations |
+| Pending in Desktop | No horizontal scrollbar for Customers, Net Sales and Gross Profit; K/M display; exact values in the tooltip; font contrast on the darkest cell |

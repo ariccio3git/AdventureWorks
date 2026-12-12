@@ -85,7 +85,7 @@ Rules 1–3 are in `config.ComparisonRule`, narrowed to the listed metrics by `c
 |---|---|---|
 | 28.1 | SQL foundation: `vw_Dim_Order`, `vw_Fact_CustomerSnapshot`, `config.CustomerThreshold`, metric catalog rows; validation | **Done** (2026-12-11) |
 | 28.2 | Model: `Dim_Order`, `Fact_CustomerSnapshot`, relationships ([architecture.md](../architecture.md) §5.5); flow, snapshot and presentation measures; field parameters; warning configuration (`82_add_customer_warnings.sql`); DAX reconciled to independent SQL on the original warehouse tables | **Done** (2026-12-11) |
-| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. 28.4a to 28.4d refinements applied; awaiting manual revalidation |
+| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. 28.4a to 28.4e refinements applied; awaiting manual revalidation |
 | 28.4 | Functional acceptance in Desktop | Pending |
 
 ## 9. Design decisions (approved 2026-12-11)
@@ -156,3 +156,13 @@ Desktop review of 28.4c: the selectors sat behind their visuals and the heatmap 
 - **Selector z-order.** The lifecycle and value selectors are now at z 95000 and 96000 (every data visual is at or below 91000; the navigator stays at 100000). Position (238 / 650, y 654, 140 x 48), interactions and defaults are unchanged.
 - **Heatmap.** `[Lifecycle Heatmap Color]` found the lowest and highest cell with `ALLSELECTED` over the two band columns; in the matrix cell context that did not give the range of the cells, so every cell scaled against itself. It now builds the cells with `SUMMARIZE` over the two band columns inside `CALCULATETABLE`, removing the filters on the Recency and Frequency bands and their sort columns (the same pattern as the validated share measures) and keeping Month Ending, territory and the other cross-filters. Populated cells only, so blank cells are ignored; totals stay uncoloured. Endpoints #EEF4FC (lowest) and #5B9BE0 (highest). Expected at the default cutoff, Customers: 3,946 darkest, 106 lightest. **The cause is inferred, not observed: the corrected measure is checked live by `dax/validation/run_heatmap_checks.ps1` after Desktop reopens.**
 - **Legend.** Ten native visuals under the matrix, inside its layout area: "Lower value", eight rectangles (#EEF4FC to #5B9BE0, same endpoints and linear steps as the measure), "Higher value". The matrix is 236 px high (y 654-890); the legend is at y 900-922, x 30-344. It states relative size only, not good or bad behaviour.
+
+## 15. Step 28.4e matrix formatting (2026-12-12)
+
+Manual validation of 28.4d: 14 passed, 1 failed (horizontal scrollbar in the matrix for Net Sales and Gross Profit).
+
+- **Geometry.** Recency by Frequency x 24 w 380 (to 404); Customer Concentration x 416 w 380 (to 796); territory table unchanged (x 808 w 768); gutters 12 px. Selectors (140 px) are right-aligned inside each visual at x 258 and x 650, z 95000 / 96000. Legend widened to the matrix: "Lower value" x 30, eight 24 px steps x 102-294, "Higher value" x 300-376.
+- **Matrix number formatting** (this visual only, per measure through `columnFormatting`): Customers whole numbers with separators; Net Sales and Gross Profit use automatic K/M display units with one decimal, right-aligned, also for totals. The project formats money without a currency symbol (`#,0`), so no symbol is added; the measure formats are unchanged. Header columns grow to fit.
+- **Exact values.** The matrix has a report-page tooltip, `Tooltip Lifecycle Cell` (`835eb239bf5f73d91996`, hidden, 380 x 200): snapshot date and `[Lifecycle Cell Notes]` with the recency and frequency of the cell (or "All" for totals) and the uncompacted Customers, Net Sales to date and Gross Profit to date.
+- **Contrast.** Cell font is a fixed near-black (#0B1220), about 6.4:1 on the darkest fill (#5B9BE0) and higher on lighter fills, so a dynamic font colour is not needed. Fills, endpoints and legend are unchanged; totals and blank cells stay unshaded.
+- **Model:** one measure added, `Lifecycle Cell Notes`. No format string, table, column or relationship change.
