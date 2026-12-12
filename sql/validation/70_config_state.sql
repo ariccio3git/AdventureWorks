@@ -26,3 +26,6 @@ SELECT * FROM config.ComparisonRuleMetric ORDER BY RuleCode, MetricCode;
 PRINT '=== ComparisonRuleCondition';
 SELECT * FROM config.ComparisonRuleCondition ORDER BY RuleCode, ConditionType, BoundaryDate;
 GO
+PRINT '=== ResellerAccountThreshold';
+SELECT * FROM config.ResellerAccountThreshold ORDER BY ThresholdType, SortOrder;
+GO

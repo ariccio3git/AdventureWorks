@@ -15,7 +15,11 @@
   would produce duplicate [Order Key] rows and fail the grain test and the model relationship (source checks: 0).
   [Customer Key] and [Sales Channel Key] are attributes for audit and validation, not relationship keys (avoids a
   second filter path to Fact_Sales).
-  CONTEXT  AdventureWorks_Reporting. Source access: SELECT only, three-part names. Depends on config.CustomerThreshold.
+  RESELLER COLUMNS (Step 29.2, NULL on Internet rows)  [Months Since Prior Order] counts calendar months between order
+  months. [Is Reactivation Order] = 1 when that count reaches the active config.ResellerAccountThreshold
+  'Reactivation' bound (7, i.e. more than 6 months). [Order Type] is unchanged and is not meaningful for resellers,
+  who order about quarterly.
+  CONTEXT  AdventureWorks_Reporting. Source access: SELECT only, three-part names. Depends on config.CustomerThreshold and config.ResellerAccountThreshold.
 */
 USE [AdventureWorks_Reporting];
 GO
@@ -54,6 +58,12 @@ Inactivity AS
     SELECT COUNT(*) AS RowsFound, MIN(t.LowerBound) AS LowerBound
     FROM config.CustomerThreshold AS t
     WHERE t.ThresholdType = 'Inactivity' AND t.IsActive = 1
+),
+Reactivation AS
+(
+    SELECT COUNT(*) AS RowsFound, MIN(t.LowerBound) AS LowerBound
+    FROM config.ResellerAccountThreshold AS t
+    WHERE t.ThresholdType = 'Reactivation' AND t.IsActive = 1
 )
 SELECT
     CAST(CASE WHEN s.SalesOrderNumber LIKE N'SO[0-9][0-9][0-9][0-9][0-9]' THEN SUBSTRING(s.SalesOrderNumber, 3, 5) ELSE CONCAT(N'Malformed SalesOrderNumber: ', s.SalesOrderNumber) END AS int) * 2
@@ -78,7 +88,16 @@ SELECT
         WHEN DATEDIFF(DAY, s.PriorOrderDate, s.OrderDate) < i.LowerBound THEN 2
         ELSE 3
     END AS int)                                                                          AS [Order Type Sort],
-    s.SalesOrderNumber                                                                   AS [Source Sales Order Number]
+    s.SalesOrderNumber                                                                   AS [Source Sales Order Number],
+    CASE WHEN s.SalesChannelKey = 2 THEN DATEDIFF(MONTH, s.PriorOrderDate, s.OrderDate) END AS [Months Since Prior Order],
+    CAST(CASE
+        WHEN s.SalesChannelKey <> 2 THEN NULL
+        WHEN ra.RowsFound <> 1 THEN CAST(N'Missing or duplicate active Reactivation threshold' AS int)
+        WHEN DATEDIFF(MONTH, s.PriorOrderDate, s.OrderDate) >= ra.LowerBound THEN 1
+        ELSE 0
+    END AS bit)                                                                          AS [Is Reactivation Order]
+/*@INTO*/
 FROM Sequenced AS s
-CROSS JOIN Inactivity AS i;
+CROSS JOIN Inactivity AS i
+CROSS JOIN Reactivation AS ra;
 GO

@@ -28,14 +28,12 @@ Where an older statement in the discovery document differs from this document, [
 
 ## 2. Scope
 
-**In scope:** sales and standard-cost profitability, orders and units, customers (consumers and resellers), products and categories, sales channels, sales territories, historical and prior-year performance.
+**In scope:** sales and standard-cost profitability, orders and units, customers (consumers and resellers), products and categories, sales channels, sales territories, historical and prior-year performance, and sales employees with their quotas (brought into scope 2026-12-12 for Reseller & Sales Force: reseller representatives only, quotas by quarter, to Q4 2013 with the last quarter incomplete).
 
 | Deferred | Supporting limitation |
 |---|---|
-| Sales quotas and targets | Reseller reps only; to Q3 2013; 2011 quarter labels displaced (discovery §6) |
 | Finance and budgets | Budget ends November 2011; revenue accounts do not match sales in a plain sum (discovery §9) |
 | Inventory | Negative balances and carried-forward values (discovery §7) |
-| Employee analytics | Reseller reps only; `CurrentFlag` unreliable (discovery §7) |
 
 ## 3. Solution overview
 
@@ -135,6 +133,7 @@ Technical keys and helper columns are hidden. Measures are organized in display 
 | `reporting.vw_Dim_Order` | View | Channel-qualified sales order | Order sequencing per purchasing entity (§5.5) |
 | `reporting.vw_Fact_CustomerSnapshot` | View | Internet consumer × calendar month-end | Point-in-time customer state (§5.5) |
 | `config.CustomerThreshold` | Table | Band or threshold | Recency, frequency and inactivity bounds (inclusive; NULL upper bound is open-ended) |
+| `vw_Dim_Employee`, `vw_Fact_SalesQuota`, `vw_Fact_ResellerSnapshot`, `config.ResellerAccountThreshold` | Views and table | §5.6 | Reseller & Sales Force foundation |
 
 ### 5.5 Customer Analytics foundation (Step 28.1, deployed 2026-12-11)
 
@@ -161,6 +160,21 @@ Business rules: [metrics.md](metrics.md) §9. Page: [specs/customer-analytics.md
 - **Ambiguity review:** `Dim_Order[Customer Key]`, `[Sales Channel Key]` and its dates are attributes, **not** relationship keys, and the model does not load them (Step 28.2 loads Order Key, Order Sequence, Is First Observed Order, First Observed Order Date, First Observed Year, Order Type and its sort). Relating them would create a second path from `Dim_Customer`, `Dim_SalesChannel` or `Dim_Date` to `Fact_Sales`. The two facts share `Dim_Customer` and `Dim_SalesTerritory` through single-direction relationships, with no fact-to-fact or bidirectional relationship, so every filter path is unique.
 - `Fact_CustomerSnapshot` has **no** relationship to `Dim_Date` or `Param_AsOfDate`. Measures select `[Snapshot Date] = [Effective As Of Date]`, so a calendar axis can't sum snapshots across dates, and the Month Ending slicer drives it as on the other pages.
 - `Dim_Customer` has no channel or product relationship to the snapshot. On the Customer Analytics page, Sales Channel is fixed to Internet and Product Category is removed (spec §2).
+
+### 5.6 Reseller & Sales Force foundation (Step 29.2, deployed 2026-12-12)
+
+Business rules: [metrics.md](metrics.md) §10. Page and model design: [specs/reseller-sales-force.md](specs/reseller-sales-force.md).
+
+| Object | Grain | Logic |
+|---|---|---|
+| `vw_Dim_Employee` (18 rows) | Selling employee, plus key -1 for Internet lines | Role and Sales Group from the manager hierarchy; source sales territory deliberately excluded |
+| `vw_Fact_SalesQuota` (163 rows) | Employee × quota quarter | Nearest quarter start; more than 7 days or a duplicate raises a conversion error; source date and labels kept |
+| `vw_Fact_Sales` (column added) | Order line | `Employee Key`: credited salesperson; -1 on Internet lines |
+| `vw_Dim_Order` (columns added) | Order | Reseller only: `Months Since Prior Order`, `Is Reactivation Order`. Existing columns unchanged |
+| `vw_Fact_ResellerSnapshot` (14,083 rows) | Reseller × month-end, 2011-01-31 to the cutoff | Running to-date and trailing 12/24-month windows; status, trend and value tier; observed owner from the latest order (ties: highest order number) |
+| `config.ResellerAccountThreshold` | Band or threshold | Status, reactivation, trend tolerance and tier bounds; separate from the day-based consumer thresholds |
+
+Leakage guarantee: snapshot rows use only orders on or before the snapshot date. Value tiers are stored per snapshot, so report filters cannot redefine them. Scripts: `sql/config/83`–`85`; checks: `sql/validation/110` and `111`.
 
 ## 6. Identifier strategy
 
@@ -560,7 +574,7 @@ Milestones 1–6 delivered Executive Overview; milestone 7 onward adds pages to 
 | 7 | **Product Performance page**, page navigation, two per-unit metrics | 6 | Proposal approval | New functionality only ([validation.md](validation.md) §9.12) |
 | 8 | **Channel & Territory Performance page**, Average Order Value | 7 | Design approval (2026-12-11) | New functionality only ([validation.md](validation.md) §9.16) |
 | 9 | **Customer Analytics page** (Internet consumers, B2C). **Complete (2026-12-12):** 28.1 SQL foundation; 28.2 model, measures, field parameters and warnings; 28.3 page; 28.4a–g refinements; 28.5 final validation | 8 | Design approval (2026-12-11); separate SQL deployment authorization (given for 28.1 and 28.2) | 28.1: [validation.md](validation.md) §9.20; 28.2: §9.21; 28.3–28.4: §9.17–§9.24 (Customer Analytics block); 28.5: §9.25 |
-| 10 | **Reseller & Sales Force Analytics page** (B2B reseller accounts, sales force) | 9 | Design approval | [Pending] |
+| 10 | **Reseller & Sales Force Analytics page** (B2B reseller accounts, sales force). **In progress:** 29.2 SQL foundation complete (2026-12-12) | 9 | Design approval (2026-12-12) | 29.2: [validation.md](validation.md) §9.26 |
 | 11 | **Order & Fulfillment Analytics page**, subject to feasibility (due and ship dates) | 10 | Feasibility review, then design approval | [Pending] |
 
 **Approved report roadmap (2026-12-11):** 1 Executive Overview (complete), 2 Product Performance (complete), 3 Channel & Territory Performance (complete), 4 Customer Analytics (complete 2026-12-12), 5 Reseller & Sales Force Analytics, 6 Order & Fulfillment Analytics (subject to feasibility). The standalone Internet Sales Performance and Reseller Sales Performance pages are **eliminated** because they overlap the existing pages; their deferred decisions (§13) move to the pages that now need them.

@@ -68,7 +68,7 @@ INSERT INTO @R SELECT 'CA-CFG-04', N'Customer metric catalog rows (code=format/d
     N'NET_SALES_PER_ACTIVE_CUSTOMER=#,0.00/Neutral/Absolute/1/0/1/Internet; NEW_CUSTOMERS=#,0/Increase/Absolute/1/0/1/Internet; ORDERS_PER_ACTIVE_CUSTOMER=#,0.00/Neutral/Absolute/1/0/1/Internet; RETURNING_CUSTOMER_SHARE=0.0%/Neutral/PercentagePoints/0/0/1/Internet; RETURNING_CUSTOMERS=#,0/Increase/Absolute/1/0/1/Internet',
     STRING_AGG(CONCAT(MetricCode, '=', FormatString, '/', FavorableDirection, '/', VarianceUnit, '/', CAST(SupportsRelativeVariance AS int), '/', CAST(IsDisplacedPostingAffected AS int), '/', CAST(IsCompositionSensitive AS int), '/', MetricChannelScope), '; ') WITHIN GROUP (ORDER BY MetricCode)
     FROM config.MetricCatalog WHERE MetricCode IN ('NEW_CUSTOMERS', 'RETURNING_CUSTOMERS', 'RETURNING_CUSTOMER_SHARE', 'ORDERS_PER_ACTIVE_CUSTOMER', 'NET_SALES_PER_ACTIVE_CUSTOMER') AND ApprovalStatus = 'Approved';
-INSERT INTO @R SELECT 'CA-CFG-05', N'Total metric catalog rows (12 existing + 5)', N'17', CONVERT(nvarchar(20), COUNT(*)) FROM config.MetricCatalog;
+INSERT INTO @R SELECT 'CA-CFG-05', N'Total metric catalog rows (12 existing + 5 customer + 7 reseller)', N'24', CONVERT(nvarchar(20), COUNT(*)) FROM config.MetricCatalog;
 
 -------------------------------------------------------------------- vw_Dim_Order grain and keys
 INSERT INTO @R SELECT 'CA-ORD-01', N'Source orders with more than one date or entity (precondition)', N'0',

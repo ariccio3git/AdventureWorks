@@ -292,3 +292,27 @@ Cohort retention curves and heatmaps (their pattern is a calendar artifact; see 
 - **Acquisition step on 2013-01-28** (previously described as "February 2013"). Daily first observed customers run at 3–10 until 2013-01-27, then 41 on 2013-01-28 and about 38 a day afterwards (December 2012 averaged 10.0 a day, January 2013 10.5, February 2013 38.8, March 2013 37.5). Monthly New customers rise from about 144–325 to about 1,050–1,160. The source doesn't explain this, and it follows the order composition change from 2012-12-28.
 - **Frequency inflated in 2013.** All 35 customers with 11 or more orders were first observed in 2013, average about 47 per order, and reflect the composition change.
 - **Unequal observation.** At the cutoff, first observed cohorts have between 0 and 1,065 days of history. Compare to-date values across cohorts only at equal tenure.
+
+## 10. Reseller and sales force metrics (approved 2026-12-12, Step 29.2)
+
+Scope: reseller accounts (B2B) and sales employees. Page behavior, measure design, quota guards and bridge precedence: [specs/reseller-sales-force.md](specs/reseller-sales-force.md). SQL foundation deployed (Step 29.2); **measures not built.**
+
+| Term | Definition |
+|---|---|
+| Account | A reseller, identified by its type-qualified Customer Key (§2) |
+| Active Accounts | Existing `Active Resellers` |
+| New / Returning Accounts | First observed order inside / before the window, among active accounts. First observed is **not** confirmed acquisition |
+| Reactivation | An order 7 or more calendar months after the account's previous order (more than 6 months). Measured between order months |
+| Account Status (snapshot) | Months since the last order month: Current 0–3, Overdue 4–6, Lapsed 7–12, Inactive 13+. Descriptive; inactivity is not churn |
+| Account Trend (snapshot) | Trailing 12 months vs the 12 before, first match: New (first observed within T12M), No activity, Lost activity (no positive T12M sales), Resumed (positive now, none before), Growing (> +10%), Declining (< −10%), Stable (±10% inclusive) |
+| Value Tier (snapshot) | Accounts with positive T12M Net Sales ranked descending, ties by Customer Key; A while higher-ranked accounts hold under 50% of sales, B under 80%, else C. The account crossing a boundary takes the higher tier. Zero, negative or no sales: "No sales". Fixed per snapshot over all observed resellers; filters never change it |
+| Credited representative | Employee recorded on the sale |
+| Observed owner | Representative on the latest order on or before the snapshot date (highest order number on that date). **Inferred**, not an assignment |
+| Quota Quarter | Source quota date mapped to the nearest quarter start (tolerance 7 days, otherwise the refresh fails). Source dates are retained |
+| Sales Quota | Quota of complete quota quarters in the window |
+| Quota-Eligible Sales | Net Sales of the employee-quarters that have that quota. Net Sales itself keeps all sales |
+| Quota Attainment % / Variance | Quota-Eligible Sales ÷ or − Sales Quota. Blank without a complete quarter or under unsupported filters |
+
+Band values and tolerances are configuration (`config.ResellerAccountThreshold`). Registered metrics (`config.MetricCatalog`, Reseller scope): New, Returning and Reactivated Accounts, Sales Quota, Quota-Eligible Sales, Quota Attainment %, Quota Variance. Warnings: first observed basis, and unconfirmed quota basis (`sql/config/85_add_reseller_warnings.sql`).
+
+**Excluded:** quota allocation to product, territory or account; pro-rated partial quarters; declared `DimReseller.OrderFrequency` (contradicted by observed gaps); `DimEmployee` territory; churn prediction; commissions.

@@ -538,6 +538,18 @@ Read-only profiling of `FactInternetSales` and `DimCustomer` for the Customer An
 - **Value concentration at the cutoff:** decile 1 holds 38.9% of observed Net Sales (CA-DEC-05), and the top 30% hold 81.3%. Median observed Net Sales per customer is 554. No customer has negative Gross Profit.
 - **Cohort maturity:** at the cutoff, observation ranges from 0 to 1,065 days. Early cohorts are small (14 customers in December 2010, 438 in Q1 2011).
 
+## 13. Reseller and sales force profiling (Steps 29.1–29.2, 2026-12-12)
+
+- **[V]** `FactSalesQuota` (163 rows) is employee × quarter for 17 employees (14 representatives, 3 managers). Source dates fall **0 to 4 days before** a calendar quarter start; the source quarter label follows the raw date (two "2011 Q3" rows, no Q2). Nearest-quarter mapping gives one row per employee and quarter, Q1 2011 to Q4 2013.
+- **[V]** Correlation of quota with the same employee's quarterly sales is 0.95 after mapping, against 0.82 using the source quarter.
+- **[V] Quota currency and basis are not stated:** no currency column, no extended properties, all 146 complete-quarter quotas are round thousands. Attainment of complete quarters would be 0.847 on `SalesAmount`, 0.852 on `ExtendedAmount` and 0.936 with tax and freight, so the data cannot settle the basis. **[I]** Quota is assumed comparable to Net Sales; this is unverified.
+- **[V]** Sales without a matching quota total 1,444,683: Q4 2010 489,329 (9 employees, before quotas begin), Q4 2011 729,201 (2), Q4 2012 226,153 (2). Quota-eligible plus unquoted sales equal reseller Net Sales 80,450,596.98.
+- **[V]** Q4 2013 has quota but reseller data only to November; December is missing. Resellers post in a quarterly rhythm, so partial quarters cannot be pro-rated defensibly.
+- **[V]** Each order has one employee and one territory. 210 of 635 resellers were served by more than one representative; 3 reseller-dates have two orders credited to different representatives. No formal account assignment exists.
+- **[V]** `DimEmployee.SalesTerritoryKey` contradicts recorded sales territories; it is not used.
+- **[V]** Resellers order about quarterly (median gap 92 days for every business type), contradicting the declared `OrderFrequency`. 60 reseller orders (56 accounts) follow a gap of more than 6 months.
+- **[V]** The 2011-07-01 reseller posting (713K, suspected June 2011) falls in Q3 2011 quota; recorded dates are preserved.
+
 ## Appendix: reproduction queries
 
 Run against `AdventureWorksDW2025` with Windows Authentication. All are `SELECT` statements. With the ODBC Driver 18 `sqlcmd`, add `-C` to accept the local server certificate.

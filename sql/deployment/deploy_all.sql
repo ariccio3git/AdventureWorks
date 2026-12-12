@@ -19,6 +19,9 @@
 :r sql/config/80_create_customer_threshold.sql
 :r sql/config/81_add_customer_metrics.sql
 :r sql/config/82_add_customer_warnings.sql
+:r sql/config/83_create_reseller_threshold.sql
+:r sql/config/84_add_reseller_metrics.sql
+:r sql/config/85_add_reseller_warnings.sql
 :r sql/reporting/vw_Dim_Date.sql
 :r sql/reporting/vw_Dim_Product.sql
 :r sql/reporting/vw_Dim_SalesChannel.sql
@@ -28,3 +31,6 @@
 :r sql/reporting/vw_Param_AsOfDate.sql
 :r sql/reporting/vw_Dim_Order.sql
 :r sql/reporting/vw_Fact_CustomerSnapshot.sql
+:r sql/reporting/vw_Dim_Employee.sql
+:r sql/reporting/vw_Fact_SalesQuota.sql
+:r sql/reporting/vw_Fact_ResellerSnapshot.sql

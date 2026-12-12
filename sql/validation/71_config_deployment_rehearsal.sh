@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 71_config_deployment_rehearsal.sh
-# Rehearses a FRESH configuration deployment (10, 20, 30, 40, 50, 60, 70, 80, 81, 82, every migration twice) using
+# Rehearses a FRESH configuration deployment (10, 20, 30, 40, 50, 60, 70, 80, 81, 82, 83, 84, 85, every migration twice) using
 # session temp tables in tempdb, so no database or persistent object is created, then proves 30, 40, 50 and 82 refuse
 # an unexpected state. Coverage extended 2026-12-11 (Step 28.2); temp tables do not enforce foreign keys (SQL Server
 # skips them with a warning), which the real deployment does.
@@ -32,7 +32,7 @@ run() { (cd "$work" && sqlcmd -S localhost -E -C -I -W -s "|" -d tempdb "$@"); }
   to_temp sql/config/40_apply_warning_only_policy.sql
   to_temp sql/config/50_add_metric_channel_scope.sql
   to_temp sql/config/50_add_metric_channel_scope.sql
-  for s in 60_add_product_metrics 70_add_order_value_metric 80_create_customer_threshold 81_add_customer_metrics 82_add_customer_warnings; do
+  for s in 60_add_product_metrics 70_add_order_value_metric 80_create_customer_threshold 81_add_customer_metrics 82_add_customer_warnings 83_create_reseller_threshold 84_add_reseller_metrics 85_add_reseller_warnings; do
     to_temp "sql/config/$s.sql"
     to_temp "sql/config/$s.sql"
   done

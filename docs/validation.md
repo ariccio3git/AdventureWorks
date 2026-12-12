@@ -355,6 +355,22 @@ Recorded, not optimized.
 - Report visuals and interactions (Step 28.3).
 - G3 time intelligence and trend value reconciliation were not rerun. Existing measure definitions are unchanged, which is confirmed by an insertion-only TMDL diff and identical DAX regression values.
 
+### 9.26 Reseller & Sales Force SQL foundation (Step 29.2, 2026-12-12, localhost, SQL Server 2025, `AdventureWorks_Reporting`)
+
+Deployed: `sql/config/83`–`85`, `vw_Fact_Sales`, `vw_Dim_Order`, `vw_Dim_Employee`, `vw_Fact_SalesQuota`, `vw_Fact_ResellerSnapshot`. Source databases read only. Power BI Desktop not opened.
+
+| Check | Result |
+|---|---|
+| Existing columns of `vw_Fact_Sales` and `vw_Dim_Order`: full ordered export before and after (152,714 lines, SHA-256) | **PASS**, identical |
+| `110_reseller_foundation_validation.sql`: configuration, employees, quota, sales rows and totals, reactivation flags, snapshot row-level recomputation and leakage, ownership, value tiers, determinism | **PASS** 29 of 29; 10 informational |
+| `111_reseller_boundary_tests.sh` (synthetic rows): status 0/3/4/6/7/12/13 months, ±10% trend, zero and negative sales, exact and crossing tier boundaries, ties, same-date ownership, post-cutoff orders, ±7-day quota tolerance, fail-loud cases | **PASS** 14 of 14 |
+| `71_config_deployment_rehearsal.sh` (scripts 83–85 applied twice) | **PASS**, second run inserts 0 |
+| Re-run of the two scripts whose expected values changed: `10_reporting_validation.sql`, `100_customer_foundation_validation.sql` | **PASS** 47 and 35, no failures |
+
+Recorded values at the 2013-11-30 cutoff: 635 accounts observed (Current 455, Overdue 16, Lapsed 46, Inactive 118); tiers A 70 accounts (50.3% of T12M sales), B 78 (29.9%), C 345 (19.8%), No sales 142; complete-quarter attainment Jul–Sep 2013 95.0% (Oct–Dec in progress). FY2014 YTD bridge foundation: New 5, Lost Activity 85, Reactivated 12, Growing 317, Declining 127, summing to the Net Sales variance 3,692,809.78 (the DAX bridge is not built).
+
+Findings: quota dates are up to 4 days (not 3, as stated in the design) before the quarter start; sales without a quota 1,444,683; quota currency and basis unresolved ([data-discovery.md](data-discovery.md) §13). Deployment note: the model loads the `config` tables, so its next refresh picks up the new rows; they are inert until measures exist, and both new rules are narrowed to reseller metrics.
+
 ## 10. Approved exceptions
 
 None.
