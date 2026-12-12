@@ -85,7 +85,7 @@ Rules 1–3 are in `config.ComparisonRule`, narrowed to the listed metrics by `c
 |---|---|---|
 | 28.1 | SQL foundation: `vw_Dim_Order`, `vw_Fact_CustomerSnapshot`, `config.CustomerThreshold`, metric catalog rows; validation | **Done** (2026-12-11) |
 | 28.2 | Model: `Dim_Order`, `Fact_CustomerSnapshot`, relationships ([architecture.md](../architecture.md) §5.5); flow, snapshot and presentation measures; field parameters; warning configuration (`82_add_customer_warnings.sql`); DAX reconciled to independent SQL on the original warehouse tables | **Done** (2026-12-11) |
-| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. 28.4a, 28.4b and 28.4c refinements applied; awaiting manual revalidation |
+| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. 28.4a to 28.4d refinements applied; awaiting manual revalidation |
 | 28.4 | Functional acceptance in Desktop | Pending |
 
 ## 9. Design decisions (approved 2026-12-11)
@@ -148,3 +148,11 @@ Manual validation of 28.4b: 12 passed, 0 failed, 1 not tested. This section supe
 - **Customer Concentration.** Title "Customer Concentration"; x-axis "Customer groups ranked by Net Sales". Groups stay the Net Sales deciles for both metrics. The tooltip page has a 42 px snapshot-date header and a 198 px notes body, to remove the vertical scrollbar.
 - **Customer Mix by First Purchase Year.** Native 100% stacked column (`hundredPercentStackedColumnChart`), same fields, trailing 12 months (hidden Trend Type filter), theme colours, and no cross-filtering. Subtitle: "Share of active customers each month by year of first observed purchase". Tooltip: count (value), `[Customer Mix Share %]`, `[Customer Mix Month Total]`. No acquisition or retention claim.
 - **Model additions:** `Lifecycle Selected Value` (hidden helper), `Lifecycle Heatmap Color`, `Customer Mix Share %`, `Customer Mix Month Total`. No table, column or relationship change.
+
+## 14. Step 28.4d corrections (2026-12-12)
+
+Desktop review of 28.4c: the selectors sat behind their visuals and the heatmap showed one colour.
+
+- **Selector z-order.** The lifecycle and value selectors are now at z 95000 and 96000 (every data visual is at or below 91000; the navigator stays at 100000). Position (238 / 650, y 654, 140 x 48), interactions and defaults are unchanged.
+- **Heatmap.** `[Lifecycle Heatmap Color]` found the lowest and highest cell with `ALLSELECTED` over the two band columns; in the matrix cell context that did not give the range of the cells, so every cell scaled against itself. It now builds the cells with `SUMMARIZE` over the two band columns inside `CALCULATETABLE`, removing the filters on the Recency and Frequency bands and their sort columns (the same pattern as the validated share measures) and keeping Month Ending, territory and the other cross-filters. Populated cells only, so blank cells are ignored; totals stay uncoloured. Endpoints #EEF4FC (lowest) and #5B9BE0 (highest). Expected at the default cutoff, Customers: 3,946 darkest, 106 lightest. **The cause is inferred, not observed: the corrected measure is checked live by `dax/validation/run_heatmap_checks.ps1` after Desktop reopens.**
+- **Legend.** Ten native visuals under the matrix, inside its layout area: "Lower value", eight rectangles (#EEF4FC to #5B9BE0, same endpoints and linear steps as the measure), "Higher value". The matrix is 236 px high (y 654-890); the legend is at y 900-922, x 30-344. It states relative size only, not good or bad behaviour.

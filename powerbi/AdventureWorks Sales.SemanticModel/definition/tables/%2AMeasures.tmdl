@@ -1472,7 +1472,7 @@ table *Measures
 		isHidden
 		lineageTag: 217b09c6-130e-471d-9e31-a7afdb5a48e3
 
-	/// Background color (hex) for the Recency by Frequency matrix cells: a sequential blue scale from light (lowest cell) to darker (highest cell) of the selected lifecycle metric, scaled across the Recency x Frequency cells in the current selection (Month Ending, territory). Blank for totals and for empty cells. Magnitude only; not good or bad. Conditional formatting only.
+	/// Background color (hex) for the Recency by Frequency matrix cells: a sequential blue scale from light (lowest cell) to darker (highest cell) of the selected lifecycle metric, scaled across the populated Recency x Frequency cells of the current selection (Month Ending, territory and other cross-filters; the cell's own Recency and Frequency filters are removed to find the lowest and highest cell). Blank for totals and for empty cells. Magnitude only; not good or bad. Conditional formatting only.
 	measure 'Lifecycle Heatmap Color' =
 			VAR _value = [Lifecycle Selected Value]
 			VAR _isCell = ISINSCOPE ( 'Fact_CustomerSnapshot'[Recency Band] ) && ISINSCOPE ( 'Fact_CustomerSnapshot'[Frequency Band] )
@@ -1480,9 +1480,12 @@ table *Measures
 			    IF (
 			        _isCell && NOT ISBLANK ( _value ),
 			        VAR _cells =
-			            ADDCOLUMNS (
-			                CROSSJOIN ( ALLSELECTED ( 'Fact_CustomerSnapshot'[Recency Band] ), ALLSELECTED ( 'Fact_CustomerSnapshot'[Frequency Band] ) ),
-			                "@v", [Lifecycle Selected Value]
+			            CALCULATETABLE (
+			                ADDCOLUMNS (
+			                    SUMMARIZE ( 'Fact_CustomerSnapshot', 'Fact_CustomerSnapshot'[Recency Band], 'Fact_CustomerSnapshot'[Frequency Band] ),
+			                    "@v", [Lifecycle Selected Value]
+			                ),
+			                REMOVEFILTERS ( 'Fact_CustomerSnapshot'[Recency Band], 'Fact_CustomerSnapshot'[Recency Band Sort], 'Fact_CustomerSnapshot'[Frequency Band], 'Fact_CustomerSnapshot'[Frequency Band Sort] )
 			            )
 			        VAR _min = MINX ( _cells, [@v] )
 			        VAR _max = MAXX ( _cells, [@v] )

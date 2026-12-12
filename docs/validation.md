@@ -964,3 +964,16 @@ Desktop stayed closed. Colours, tooltip sizing and cohort values are unverified 
 | Interactions | 384 explicit, unchanged; cohort and trend still send no filter; no `Calc_Comparison` on selectable visuals |
 | Model safeguards | Metadata check PASS; MCP offline parse loads 130 measures; snapshot isolation scan 14 measures, 0 violations |
 | Not evaluated | Heatmap colours and scaling, cohort composition (shares sum to 100% per month, month total equals Active Consumers Trend CY) and tooltip values need the engine; tooltip scrollbar and territory table width need Desktop |
+
+### 9.21 Heatmap correction, z-order and legend, offline validation (Step 28.4d, 2026-12-12)
+
+Desktop stayed closed. **Live DAX validation is pending** (needs Desktop).
+
+| Check | Result |
+|---|---|
+| Report validation | 0 errors (unreachable schema URLs skipped, as before); 46 visuals, 111 field references resolved, 384 interactions unchanged, bookmark 11 targets present, no `Calc_Comparison` on selectable visuals |
+| Selector z-order | z 95000 / 96000 above every other data visual (max 91000), below the navigator (100000); position, size and defaults unchanged |
+| Legend geometry | Matrix y 654-890; legend y 900-922, x 30-344, inside the matrix area (x 24-384, to y 932); no overlap with the matrix |
+| Metadata safeguard, MCP offline parse | PASS; 130 measures load |
+| Snapshot isolation scan | 14 measures, 0 violations |
+| **Pending in Desktop** | Run `dax/validation/run_heatmap_checks.ps1 -Port <port>`: distinct colours for each of Customers, Net Sales, Gross Profit (all territories and Australia); highest cell #5B9BE0, lowest #EEF4FC; Customers max 3,946 and min 106; grand total uncoloured. Visual check of the legend and the selectors |
