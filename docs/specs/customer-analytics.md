@@ -85,7 +85,7 @@ Rules 1–3 are in `config.ComparisonRule`, narrowed to the listed metrics by `c
 |---|---|---|
 | 28.1 | SQL foundation: `vw_Dim_Order`, `vw_Fact_CustomerSnapshot`, `config.CustomerThreshold`, metric catalog rows; validation | **Done** (2026-12-11) |
 | 28.2 | Model: `Dim_Order`, `Fact_CustomerSnapshot`, relationships ([architecture.md](../architecture.md) §5.5); flow, snapshot and presentation measures; field parameters; warning configuration (`82_add_customer_warnings.sql`); DAX reconciled to independent SQL on the original warehouse tables | **Done** (2026-12-11) |
-| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. 28.4a and 28.4b refinements applied; awaiting manual revalidation |
+| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. 28.4a, 28.4b and 28.4c refinements applied; awaiting manual revalidation |
 | 28.4 | Functional acceptance in Desktop | Pending |
 
 ## 9. Design decisions (approved 2026-12-11)
@@ -138,3 +138,13 @@ Confirmed in manual revalidation and left unchanged: Returning PY and variance, 
 - **Value chart:** title "Customer Value Concentration"; x-axis title "Customer groups by Net Sales (1 = highest)". The groups stay fixed by Net Sales to date when Gross Profit is shown.
 - **Layout:** each of the matrix and the value chart has a dedicated selector row (y 654-702, 48 px) holding a "Show" label and a 200 px selector. The chart starts below it (y 702, height 230), so the selector no longer overlaps native title or subtitle text. Territory table unchanged (x 788, y 654, 788 x 278).
 - **Value chart tooltip:** report-page tooltip `Tooltip Customer Value` (`c4268bba5411e648f885`, hidden, 380 x 248) showing the snapshot date and `[Customer Value Group Notes]`: group n of 10, who it contains in plain words, customers, share of Net Sales, share of Gross Profit, average Net Sales per customer, and a note that groups are fixed by Net Sales and a territory selection shows that territory's customers.
+
+## 13. Step 28.4c refinements (2026-12-12)
+
+Manual validation of 28.4b: 12 passed, 0 failed, 1 not tested. This section supersedes earlier geometry and titles.
+
+- **Layout.** The "Show" textboxes and the selector row are removed. Each snapshot selector (140 px, 48 px high) is right-aligned over its visual's header area, at y 654, above the visual in z order; titles and subtitles are short enough to end left of it. Bottom row, y 654, height 278, 12 px gutters: matrix x 24 w 360; Customer Concentration x 396 w 400; territory table x 808 w 768, the same x and width as the cohort chart above it. The table lost 20 px of width (788 to 768); no horizontal scrolling is expected from its short headers, to be confirmed in Desktop.
+- **Recency by Frequency heatmap.** `[Lifecycle Heatmap Color]` (Presentation) is the background of the matrix value cells, one formatting entry per lifecycle option so it follows the selector. A sequential blue from #EEF4FC (lowest cell) to #5B9BE0 (highest cell), scaled across the Recency x Frequency cells of the selected metric within the current Month Ending and territory selection (`ALLSELECTED`). Blank for totals and empty cells; font stays dark (#1F2937). Colour shows magnitude only.
+- **Customer Concentration.** Title "Customer Concentration"; x-axis "Customer groups ranked by Net Sales". Groups stay the Net Sales deciles for both metrics. The tooltip page has a 42 px snapshot-date header and a 198 px notes body, to remove the vertical scrollbar.
+- **Customer Mix by First Purchase Year.** Native 100% stacked column (`hundredPercentStackedColumnChart`), same fields, trailing 12 months (hidden Trend Type filter), theme colours, and no cross-filtering. Subtitle: "Share of active customers each month by year of first observed purchase". Tooltip: count (value), `[Customer Mix Share %]`, `[Customer Mix Month Total]`. No acquisition or retention claim.
+- **Model additions:** `Lifecycle Selected Value` (hidden helper), `Lifecycle Heatmap Color`, `Customer Mix Share %`, `Customer Mix Month Total`. No table, column or relationship change.

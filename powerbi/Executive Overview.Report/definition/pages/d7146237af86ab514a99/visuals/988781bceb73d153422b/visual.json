@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
   "visual": {
-    "visualType": "columnChart",
+    "visualType": "hundredPercentStackedColumnChart",
     "query": {
       "queryState": {
         "Category": {
@@ -60,6 +60,40 @@
               "queryRef": "*Measures.Active Consumers Trend CY",
               "nativeQueryRef": "Active Consumers Trend CY",
               "displayName": "Active Consumers"
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "*Measures"
+                    }
+                  },
+                  "Property": "Customer Mix Share %"
+                }
+              },
+              "queryRef": "*Measures.Customer Mix Share %",
+              "nativeQueryRef": "Customer Mix Share %",
+              "displayName": "Share of month's active customers"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "*Measures"
+                    }
+                  },
+                  "Property": "Customer Mix Month Total"
+                }
+              },
+              "queryRef": "*Measures.Customer Mix Month Total",
+              "nativeQueryRef": "Customer Mix Month Total",
+              "displayName": "All active customers in month"
             }
           ]
         }
@@ -210,7 +244,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Active Consumers by First Observed Year'"
+                  "Value": "'Customer Mix by First Purchase Year'"
                 }
               }
             },
@@ -255,7 +289,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Reporting window, trailing 12 months to Month Ending; cohort = year of first observed purchase'"
+                  "Value": "'Share of active customers each month by year of first observed purchase'"
                 }
               }
             },

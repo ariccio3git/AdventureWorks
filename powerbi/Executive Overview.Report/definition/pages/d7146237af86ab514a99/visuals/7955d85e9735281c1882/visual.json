@@ -106,7 +106,7 @@
             "titleText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Customer groups by Net Sales (1 = highest)'"
+                  "Value": "'Customer groups ranked by Net Sales'"
                 }
               }
             },
@@ -245,7 +245,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Customer Value Concentration'"
+                  "Value": "'Customer Concentration'"
                 }
               }
             },
@@ -386,10 +386,10 @@
   },
   "name": "7955d85e9735281c1882",
   "position": {
-    "x": 416,
-    "y": 702,
-    "height": 230,
-    "width": 360,
+    "x": 396,
+    "y": 654,
+    "height": 278,
+    "width": 400,
     "z": 90000,
     "tabOrder": 90000
   }

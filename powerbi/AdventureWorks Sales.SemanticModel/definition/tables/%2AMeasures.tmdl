@@ -1459,6 +1459,60 @@ table *Measures
 		displayFolder: Customer Snapshot
 		lineageTag: 5d9f55b7-4e63-4766-832d-b24f2763bb33
 
+	/// The value of the metric chosen in the Customer Analytics lifecycle selector (Customers, Net Sales or Gross Profit), at the Month Ending snapshot. Helper for the matrix heatmap; blank unless exactly one metric is selected.
+	measure 'Lifecycle Selected Value' =
+			SWITCH (
+			    SELECTEDVALUE ( 'Param_CustomerLifecycleMetric'[Lifecycle Metric Order] ),
+			    0, [Observed Customers],
+			    1, [Observed Net Sales to Date],
+			    2, [Observed Gross Profit to Date]
+			)
+		formatString: #,0
+		displayFolder: Presentation
+		isHidden
+		lineageTag: 217b09c6-130e-471d-9e31-a7afdb5a48e3
+
+	/// Background color (hex) for the Recency by Frequency matrix cells: a sequential blue scale from light (lowest cell) to darker (highest cell) of the selected lifecycle metric, scaled across the Recency x Frequency cells in the current selection (Month Ending, territory). Blank for totals and for empty cells. Magnitude only; not good or bad. Conditional formatting only.
+	measure 'Lifecycle Heatmap Color' =
+			VAR _value = [Lifecycle Selected Value]
+			VAR _isCell = ISINSCOPE ( 'Fact_CustomerSnapshot'[Recency Band] ) && ISINSCOPE ( 'Fact_CustomerSnapshot'[Frequency Band] )
+			RETURN
+			    IF (
+			        _isCell && NOT ISBLANK ( _value ),
+			        VAR _cells =
+			            ADDCOLUMNS (
+			                CROSSJOIN ( ALLSELECTED ( 'Fact_CustomerSnapshot'[Recency Band] ), ALLSELECTED ( 'Fact_CustomerSnapshot'[Frequency Band] ) ),
+			                "@v", [Lifecycle Selected Value]
+			            )
+			        VAR _min = MINX ( _cells, [@v] )
+			        VAR _max = MAXX ( _cells, [@v] )
+			        VAR _t = DIVIDE ( _value - _min, _max - _min, 1 )
+			        VAR _r = ROUND ( 238 + ( 91 - 238 ) * _t, 0 )
+			        VAR _g = ROUND ( 244 + ( 155 - 244 ) * _t, 0 )
+			        VAR _b = ROUND ( 252 + ( 224 - 252 ) * _t, 0 )
+			        RETURN
+			            "#" & MID ( "0123456789ABCDEF", INT ( _r / 16 ) + 1, 1 ) & MID ( "0123456789ABCDEF", MOD ( _r, 16 ) + 1, 1 ) & MID ( "0123456789ABCDEF", INT ( _g / 16 ) + 1, 1 ) & MID ( "0123456789ABCDEF", MOD ( _g, 16 ) + 1, 1 ) & MID ( "0123456789ABCDEF", INT ( _b / 16 ) + 1, 1 ) & MID ( "0123456789ABCDEF", MOD ( _b, 16 ) + 1, 1 )
+			    )
+		displayFolder: Presentation
+		lineageTag: d058a3c9-10ed-4c92-bf6c-a7e4dab30350
+
+	/// Share of the month's active consumers that belongs to the first observed purchase year in context (Current Year trend). Tooltip for the Customer Mix chart; counts only consumers with a recorded purchase in the month.
+	measure 'Customer Mix Share %' =
+			DIVIDE (
+			    [Active Consumers Trend CY],
+			    CALCULATE ( [Active Consumers Trend CY], REMOVEFILTERS ( 'Dim_Order'[First Observed Year] ) )
+			)
+		formatString: 0.0%
+		displayFolder: Presentation
+		lineageTag: 2b00dde8-01c5-45ed-a947-b753848a39e8
+
+	/// All active consumers in the month across first observed purchase years (Current Year trend). Tooltip for the Customer Mix chart.
+	measure 'Customer Mix Month Total' =
+			CALCULATE ( [Active Consumers Trend CY], REMOVEFILTERS ( 'Dim_Order'[First Observed Year] ) )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 47865467-472b-4330-96fb-49c8d9f53fd9
+
 	/// Font color for Active Consumers variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Active Consumers Variance Color' =
 			IF (

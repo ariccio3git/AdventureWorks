@@ -949,3 +949,18 @@ Desktop stayed closed. Layout and text are unverified until manual revalidation.
 | Snapshot isolation scan | 11 measures, 0 violations (the new notes measure uses only snapshot measures) |
 | Oracle script | `run_customer_model_checks.ps1` expectations updated to the new labels and "As of Jan 31, 2011" (28.4a labels had been missed); **not re-run** (needs Desktop) |
 | Not evaluated | Context text, selector rendering, tooltip text and truncation: need Desktop |
+
+### 9.20 Customer Analytics final refinements, offline validation (Step 28.4c, 2026-12-12)
+
+Desktop stayed closed. Colours, tooltip sizing and cohort values are unverified until manual revalidation.
+
+| Check | Result |
+|---|---|
+| Report validation | 0 errors (unreachable schema URLs skipped, as before) |
+| Geometry | Cohort and territory table: x 808, w 768 (identical); trend x 24 w 772; matrix 24-384, value chart 396-796; gutters 12 px; selectors inside their visual's top-right corner; "Show" labels removed (36 visuals) |
+| Bindings | 111 field references on the page resolve; heatmap formatting entries for all three lifecycle options (Customers, Net Sales, Gross Profit) bind `Lifecycle Heatmap Color`; cohort tooltip fields bind the two new measures with distinct names |
+| Fixed Net Sales groups | Chart category and sort still `Net Sales Value Decile`; both value metrics keep the same groups |
+| Reset bookmark | 11 targets all present; cohort entry updated to `hundredPercentStackedColumnChart`; selector defaults unchanged |
+| Interactions | 384 explicit, unchanged; cohort and trend still send no filter; no `Calc_Comparison` on selectable visuals |
+| Model safeguards | Metadata check PASS; MCP offline parse loads 130 measures; snapshot isolation scan 14 measures, 0 violations |
+| Not evaluated | Heatmap colours and scaling, cohort composition (shares sum to 100% per month, month total equals Active Consumers Trend CY) and tooltip values need the engine; tooltip scrollbar and territory table width need Desktop |

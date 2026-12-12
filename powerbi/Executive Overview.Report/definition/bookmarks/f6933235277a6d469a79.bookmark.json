@@ -567,7 +567,7 @@
           },
           "988781bceb73d153422b": {
             "singleVisual": {
-              "visualType": "columnChart"
+              "visualType": "hundredPercentStackedColumnChart"
             },
             "filters": {
               "byExpr": [
