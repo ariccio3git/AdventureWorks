@@ -41,7 +41,7 @@ table Param_CustomerValueMetric
 		mode: import
 		source =
 				{
-				    ("Share of Net Sales", NAMEOF('*Measures'[Observed Net Sales Share %]), 0),
-				    ("Share of Gross Profit", NAMEOF('*Measures'[Observed Gross Profit Share %]), 1)
+				    ("Net Sales %", NAMEOF('*Measures'[Observed Net Sales Share %]), 0),
+				    ("Gross Profit %", NAMEOF('*Measures'[Observed Gross Profit Share %]), 1)
 				}
 

@@ -1388,7 +1388,7 @@ table *Measures
 			        ISBLANK ( _snapshot ),
 			            "No customer snapshot for " & FORMAT ( _asOf, "yyyy-mm-dd" ) & ": snapshots exist for month-ends "
 			                & FORMAT ( _first, "yyyy-mm-dd" ) & " to " & FORMAT ( _last, "yyyy-mm-dd" ),
-			        "Customers observed as of " & FORMAT ( _snapshot, "mmmm d, yyyy" )
+			        "As of " & FORMAT ( _snapshot, "mmm d, yyyy" )
 			    )
 		displayFolder: Customer Snapshot
 		lineageTag: 6d76beb5-b24e-4246-9eae-541d594af0e3
@@ -1435,6 +1435,29 @@ table *Measures
 	measure 'Customer Comparability Indicator' = IF ( NOT ISBLANK ( [Customer Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
 		displayFolder: Presentation
 		lineageTag: 6b66cf83-9ab5-4ea0-8ce1-bd1153277dbc
+
+	/// Tooltip text for the value concentration chart: explains the hovered customer group (Net Sales decile) in plain language. Groups are fixed by Net Sales to date, also when the chart shows Gross Profit. Blank unless exactly one group is in context.
+	measure 'Customer Value Group Notes' =
+			VAR _group = SELECTEDVALUE ( 'Fact_CustomerSnapshot'[Net Sales Value Decile] )
+			VAR _customers = [Observed Customers]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _group ) && NOT ISBLANK ( _customers ),
+			        "Group " & _group & " of 10 (1 = highest Net Sales)" & UNICHAR ( 10 )
+			            & SWITCH (
+			                _group,
+			                1, "The top 10% of customers by Net Sales to date",
+			                10, "The bottom 10% of customers by Net Sales to date",
+			                "Customers ranked " & FORMAT ( ( _group - 1 ) * 10, "0" ) & "% to " & FORMAT ( _group * 10, "0" ) & "% from the top by Net Sales to date"
+			            ) & UNICHAR ( 10 )
+			            & "Customers: " & FORMAT ( _customers, "#,0" ) & UNICHAR ( 10 )
+			            & "Share of Net Sales: " & FORMAT ( [Observed Net Sales Share %], "0.0%" ) & UNICHAR ( 10 )
+			            & "Share of Gross Profit: " & FORMAT ( [Observed Gross Profit Share %], "0.0%" ) & UNICHAR ( 10 )
+			            & "Average Net Sales per customer: " & FORMAT ( DIVIDE ( [Observed Net Sales to Date], _customers ), "#,0" ) & UNICHAR ( 10 )
+			            & "Groups are fixed by Net Sales, also when Gross Profit is shown. A territory selection shows that territory's customers in each group."
+			    )
+		displayFolder: Customer Snapshot
+		lineageTag: 5d9f55b7-4e63-4766-832d-b24f2763bb33
 
 	/// Font color for Active Consumers variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Active Consumers Variance Color' =

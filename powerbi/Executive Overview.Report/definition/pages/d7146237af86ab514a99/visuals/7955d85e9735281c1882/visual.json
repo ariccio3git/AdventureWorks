@@ -106,7 +106,7 @@
             "titleText": {
               "expr": {
                 "Literal": {
-                  "Value": "'Net Sales value decile (1 = highest)'"
+                  "Value": "'Customer groups by Net Sales (1 = highest)'"
                 }
               }
             },
@@ -245,7 +245,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Value by Net Sales decile'"
+                  "Value": "'Customer Value Concentration'"
                 }
               }
             },
@@ -353,6 +353,33 @@
             }
           }
         }
+      ],
+      "visualTooltip": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "type": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Canvas'"
+                }
+              }
+            },
+            "section": {
+              "expr": {
+                "Literal": {
+                  "Value": "'c4268bba5411e648f885'"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "drillFilterOtherVisuals": true
@@ -360,8 +387,8 @@
   "name": "7955d85e9735281c1882",
   "position": {
     "x": 416,
-    "y": 654,
-    "height": 278,
+    "y": 702,
+    "height": 230,
     "width": 360,
     "z": 90000,
     "tabOrder": 90000

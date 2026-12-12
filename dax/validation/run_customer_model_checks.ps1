@@ -208,13 +208,13 @@ foreach ($k in $unsup.Keys) {
 }
 $r = (Invoke-Dax "EVALUATE CALCULATETABLE ( ROW ( `"i`", [Inactive Customers], `"c`", [Customer Snapshot Context] ), TREATAS ( { DATE ( 2011, 1, 31 ) }, 'Param_AsOfDate'[As Of Date] ) )")[0]
 Test-Equal 'UNSUP' 'first snapshot 2011-01-31: Inactive is a valid zero' 0 $r['[i]']
-Test-Equal 'UNSUP' 'first snapshot context text' 'Customers observed as of January 31, 2011' $r['[c]']
+Test-Equal 'UNSUP' 'first snapshot context text' 'As of Jan 31, 2011' $r['[c]']
 
 # ---- Field parameters ---------------------------------------------------------------------------------------
 $r = Invoke-Dax "EVALUATE SELECTCOLUMNS ( 'Param_CustomerLifecycleMetric', `"l`", 'Param_CustomerLifecycleMetric'[Lifecycle Metric], `"f`", 'Param_CustomerLifecycleMetric'[Lifecycle Metric Fields] )"
-Test-Equal 'PARAM' 'lifecycle options' "Customers=[Observed Customers];Observed Gross Profit to Date=[Observed Gross Profit to Date];Observed Net Sales to Date=[Observed Net Sales to Date]" (($r | Sort-Object { $_['[l]'] } | ForEach-Object { "$($_['[l]'])=$($_['[f]'].Substring($_['[f]'].IndexOf('[')))" }) -join ';')
+Test-Equal 'PARAM' 'lifecycle options' "Customers=[Observed Customers];Gross Profit=[Observed Gross Profit to Date];Net Sales=[Observed Net Sales to Date]" (($r | Sort-Object { $_['[l]'] } | ForEach-Object { "$($_['[l]'])=$($_['[f]'].Substring($_['[f]'].IndexOf('[')))" }) -join ';')
 $r = Invoke-Dax "EVALUATE SELECTCOLUMNS ( 'Param_CustomerValueMetric', `"l`", 'Param_CustomerValueMetric'[Value Metric], `"f`", 'Param_CustomerValueMetric'[Value Metric Fields] )"
-Test-Equal 'PARAM' 'value options' "Share of Observed Gross Profit=[Observed Gross Profit Share %];Share of Observed Net Sales=[Observed Net Sales Share %]" (($r | Sort-Object { $_['[l]'] } | ForEach-Object { "$($_['[l]'])=$($_['[f]'].Substring($_['[f]'].IndexOf('[')))" }) -join ';')
+Test-Equal 'PARAM' 'value options' "Gross Profit %=[Observed Gross Profit Share %];Net Sales %=[Observed Net Sales Share %]" (($r | Sort-Object { $_['[l]'] } | ForEach-Object { "$($_['[l]'])=$($_['[f]'].Substring($_['[f]'].IndexOf('[')))" }) -join ';')
 
 $conn.Close(); $sw.Stop()
 

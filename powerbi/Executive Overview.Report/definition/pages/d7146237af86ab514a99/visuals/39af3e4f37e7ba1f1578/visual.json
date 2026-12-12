@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "39af3e4f37e7ba1f1578",
   "position": {
-    "x": 644,
+    "x": 480,
     "y": 654,
     "height": 48,
-    "width": 132,
-    "z": 94000,
-    "tabOrder": 94000
+    "width": 200,
+    "z": 84000,
+    "tabOrder": 84000
   },
   "visual": {
     "visualType": "slicer",
@@ -159,7 +159,7 @@
                         },
                         "valueMap": [
                           {
-                            "0": "Share of Net Sales"
+                            "0": "Net Sales %"
                           }
                         ]
                       }

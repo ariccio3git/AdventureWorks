@@ -935,3 +935,17 @@ Desktop stayed closed. Nothing below has been seen in Desktop.
 | Reset Filters | Targets unchanged (11, all present); selector defaults unchanged |
 
 Limitation: `[Returning Customers]` changed, so re-run the 28.2 reconciliation (892/892) once Desktop has refreshed the model. Only blank-to-zero cases are expected to change.
+
+### 9.19 Customer Analytics refinements, offline validation (Step 28.4b, 2026-12-12)
+
+Desktop stayed closed. Layout and text are unverified until manual revalidation.
+
+| Check | Result |
+|---|---|
+| Report validation | 0 errors (unreachable schema URLs skipped, as before) |
+| Bindings, interactions, bookmark, tooltips | 106 bindings resolved on the page; 384 interactions unchanged; bookmark 11 targets present; 8 tooltip pages bound (new: Tooltip Customer Value); no `Calc_Comparison` on selectable visuals |
+| Selector defaults vs Reset bookmark | Both selectors: page default equals bookmark default (`Observed Customers`, `Observed Net Sales Share %` field references). Display text in the saved selection updated (Customers, Net Sales %) |
+| Metadata safeguard | PASS; MCP offline parse loads 126 measures (one added: Customer Value Group Notes) |
+| Snapshot isolation scan | 11 measures, 0 violations (the new notes measure uses only snapshot measures) |
+| Oracle script | `run_customer_model_checks.ps1` expectations updated to the new labels and "As of Jan 31, 2011" (28.4a labels had been missed); **not re-run** (needs Desktop) |
+| Not evaluated | Context text, selector rendering, tooltip text and truncation: need Desktop |
