@@ -245,7 +245,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Observed value share by Net Sales decile'"
+                  "Value": "'Value by Net Sales decile'"
                 }
               }
             },
@@ -359,10 +359,10 @@
   },
   "name": "7955d85e9735281c1882",
   "position": {
-    "x": 456,
-    "y": 706,
-    "height": 226,
-    "width": 400,
+    "x": 416,
+    "y": 654,
+    "height": 278,
+    "width": 360,
     "z": 90000,
     "tabOrder": 90000
   }

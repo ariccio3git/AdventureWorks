@@ -42,7 +42,7 @@ table Param_CustomerLifecycleMetric
 		source =
 				{
 				    ("Customers", NAMEOF('*Measures'[Observed Customers]), 0),
-				    ("Observed Net Sales to Date", NAMEOF('*Measures'[Observed Net Sales to Date]), 1),
-				    ("Observed Gross Profit to Date", NAMEOF('*Measures'[Observed Gross Profit to Date]), 2)
+				    ("Net Sales to date", NAMEOF('*Measures'[Observed Net Sales to Date]), 1),
+				    ("Gross Profit to date", NAMEOF('*Measures'[Observed Gross Profit to Date]), 2)
 				}
 

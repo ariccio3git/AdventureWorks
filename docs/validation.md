@@ -917,3 +917,21 @@ Desktop stayed closed; **no visual or interaction has been seen in Desktop.** Sc
 | Navigator | Native page navigator; the page is 4th in pageOrder |
 
 Model changes were parsed offline only; they are engine-validated once Desktop opens the model and a refresh succeeds. New-measure values (the three Trend CY measures) have not been reconciled to SQL yet: they apply the existing validated `Current Year` item. Pre-flight: the Desktop-save differences (line endings, two annotations on `Dim_SalesChannel`, blank lines) were reviewed and left uncommitted.
+
+### 9.18 Customer Analytics targeted fixes, offline validation (Step 28.4a, 2026-12-11)
+
+Desktop stayed closed. Nothing below has been seen in Desktop.
+
+| Check | Result |
+|---|---|
+| Report validation | 0 errors (schema URLs unreachable, skipped, as before) |
+| Bindings, interactions, bookmark, sync groups, tooltips (9.17 checks re-run) | 106 bindings resolved; 384 interactions, 0 bad ids; bookmark 11 targets all present; sync groups unchanged; no `Calc_Comparison` on selectable visuals |
+| Layout | Headings removed (36 visuals); selectors 48 px, z above charts; matrix, value chart, table at x 24 / 416 / 788, widths 380 / 360 / 788 |
+| Selector defaults and display text | Defaults unchanged (field references). Labels: Customers, Net Sales to date, Gross Profit to date; Share of Net Sales, Share of Gross Profit |
+| Snapshot isolation | Period and Calendar slicers: NoFilter to matrix and value chart. `check_snapshot_isolation.js`: 11 measures scanned, 0 violations |
+| Returning Customers / Returning Share % PY and variance | Definition corrected (0 instead of blank). **Not evaluated**: needs an engine. Expected for YTD 2013: Returning PY 0 with consumers active, Var = CY, Var % blank; Share PY 0.0%. The oracle in `run_customer_model_checks.ps1` already treats PY 0 as "Not meaningful" |
+| Metadata check, MCP offline parse | PASS; 125 measures loaded |
+| Territory table, no horizontal scroll | Resized and shortened; unverified |
+| Reset Filters | Targets unchanged (11, all present); selector defaults unchanged |
+
+Limitation: `[Returning Customers]` changed, so re-run the 28.2 reconciliation (892/892) once Desktop has refreshed the model. Only blank-to-zero cases are expected to change.

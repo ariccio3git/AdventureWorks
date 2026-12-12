@@ -1152,13 +1152,17 @@ table *Measures
 		displayFolder: Customers
 		lineageTag: 0f12bc85-d725-4667-9eba-9f7768015bb7
 
-	/// Distinct consumers active in the filter context whose first observed Internet order is before the start of the context's date range (the reporting window under Calc_Comparison). No repeat Internet purchases are recorded before 2012-12-28. Definition: metrics.md section 9.
+	/// Distinct consumers active in the filter context whose first observed Internet order is before the start of the context's date range (the reporting window under Calc_Comparison). Zero when consumers are active but none is returning (blank only when there are no active consumers). No repeat Internet purchases are recorded before 2012-12-28. Definition: metrics.md section 9.
 	measure 'Returning Customers' =
 			VAR _windowStart = MIN ( 'Dim_Date'[Date] )
+			VAR _active = [Active Consumers]
 			RETURN
-			    CALCULATE (
-			        [Active Consumers],
-			        KEEPFILTERS ( 'Dim_Order'[First Observed Order Date] < _windowStart )
+			    IF (
+			        NOT ISBLANK ( _active ),
+			        CALCULATE (
+			            [Active Consumers],
+			            KEEPFILTERS ( 'Dim_Order'[First Observed Order Date] < _windowStart )
+			        ) + 0
 			    )
 		formatString: #,0
 		displayFolder: Customers

@@ -86,7 +86,7 @@
               },
               "queryRef": "*Measures.Active Consumers PY",
               "nativeQueryRef": "Active Consumers PY",
-              "displayName": "Prior year"
+              "displayName": "Active PY"
             },
             {
               "field": {
@@ -131,7 +131,7 @@
               },
               "queryRef": "*Measures.Returning Customer Share % CY",
               "nativeQueryRef": "Returning Customer Share % CY",
-              "displayName": "Returning %"
+              "displayName": "Ret. %"
             },
             {
               "field": {
@@ -146,7 +146,7 @@
               },
               "queryRef": "*Measures.Returning Customer Share % PY",
               "nativeQueryRef": "Returning Customer Share % PY",
-              "displayName": "Returning % PY"
+              "displayName": "Ret. % PY"
             },
             {
               "field": {
@@ -161,7 +161,7 @@
               },
               "queryRef": "*Measures.Net Sales per Active Customer CY",
               "nativeQueryRef": "Net Sales per Active Customer CY",
-              "displayName": "Net Sales / cust."
+              "displayName": "Sales/Cust."
             },
             {
               "field": {
@@ -176,7 +176,7 @@
               },
               "queryRef": "*Measures.Net Sales per Active Customer PY",
               "nativeQueryRef": "Net Sales per Active Customer PY",
-              "displayName": "Net Sales / cust. PY"
+              "displayName": "Sales/Cust. PY"
             }
           ]
         }
@@ -223,6 +223,13 @@
                   "Value": "9D"
                 }
               }
+            },
+            "wordWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
             }
           }
         }
@@ -233,7 +240,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10D"
+                  "Value": "9D"
                 }
               }
             }
@@ -259,7 +266,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "10D"
+                  "Value": "9D"
                 }
               }
             },
@@ -410,10 +417,10 @@
   },
   "name": "70eef765973a7b3432d6",
   "position": {
-    "x": 868,
+    "x": 788,
     "y": 654,
     "height": 278,
-    "width": 708,
+    "width": 788,
     "z": 91000,
     "tabOrder": 91000
   }

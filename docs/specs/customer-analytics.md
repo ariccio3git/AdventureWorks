@@ -85,7 +85,7 @@ Rules 1–3 are in `config.ComparisonRule`, narrowed to the listed metrics by `c
 |---|---|---|
 | 28.1 | SQL foundation: `vw_Dim_Order`, `vw_Fact_CustomerSnapshot`, `config.CustomerThreshold`, metric catalog rows; validation | **Done** (2026-12-11) |
 | 28.2 | Model: `Dim_Order`, `Fact_CustomerSnapshot`, relationships ([architecture.md](../architecture.md) §5.5); flow, snapshot and presentation measures; field parameters; warning configuration (`82_add_customer_warnings.sql`); DAX reconciled to independent SQL on the original warehouse tables | **Done** (2026-12-11) |
-| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. Awaiting manual Desktop validation |
+| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. Fixes 28.4a applied offline; awaiting manual revalidation |
 | 28.4 | Functional acceptance in Desktop | Pending |
 
 ## 9. Design decisions (approved 2026-12-11)
@@ -120,3 +120,11 @@ Deviations from the approved design:
 5. The Month Ending / scope label uses a textbox with white fill and a #E1E5EB outline; its look against the slicers is to be judged in Desktop.
 
 Reset bookmark `f6933235277a6d469a79`: targets the 4 global slicers, both local selectors, trend, cohort, matrix, value chart and territory table; data on, display and current page off; the locked `Executive Overview Selectable` filter is kept; the trend and cohort Trend Type filters are stored in `filters.byExpr`.
+
+## 11. Step 28.4a fixes (2026-12-11)
+
+Manual validation of 28.3 found three failures. Changes:
+
+1. **Bottom-row layout.** The two heading textboxes are removed. Selectors sit in the title row of their chart (48 px, the dropdown minimum), above the chart in z order, right-aligned, clear of the title and subtitle. Matrix 24-404, value chart 416-776, territory table 788-1576, all y 654, height 278. The value chart title is "Value by Net Sales decile". Selector labels are shorter: Customers / Net Sales to date / Gross Profit to date; Share of Net Sales / Share of Gross Profit. The labels are the `Value1` strings of the two field-parameter tables; the saved defaults select the field references, so they are unchanged. **Territory table:** 788 px wide (was 708), short headers (Active, Active PY, New, New PY, Ret. %, Ret. % PY, Sales/Cust., Sales/Cust. PY) at 9 pt. Whether the horizontal scrollbar is gone is **not verifiable offline**.
+2. **Returning PY.** `[Returning Customers]` returned BLANK when consumers were active but none was returning (PY windows start before 2012-12-28, when no repeat purchases are recorded), so the PY, Variance and Returning Share PY were blank. It now returns 0 when `[Active Consumers]` is not blank (blank only with no active consumers). PY is 0, Var is CY - 0, Var % stays blank (PY must be above zero), Returning Share PY is 0.0% and its variance is in percentage points. Comparability warnings still apply; nothing is suppressed.
+3. **Snapshot isolation.** The Reporting Period and Calendar slicers now send **NoFilter** to the lifecycle matrix and the value chart. A static dependency scan (`dax/validation/check_snapshot_isolation.js`) shows the 9 snapshot measures and the helpers they use (Effective As Of Date, Approved Reporting Cutoff) do not reach Param_ReportingPeriod, Param_TrendType, Dim_Date, Calc_Comparison or Fact_Sales. The measures were already independent in the model, so the change you saw is **not reproduced offline**; if a snapshot value still moves with the Reporting Period, tell me which visual and value.
