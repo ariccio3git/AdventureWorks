@@ -200,7 +200,7 @@
                 }
               }
             ],
-            "metadata": "*Measures.Observed Net Sales to Date"
+            "metadata": "*Measures.Lifecycle Net Sales"
           }
         },
         {
@@ -241,7 +241,7 @@
                 }
               }
             ],
-            "metadata": "*Measures.Observed Gross Profit to Date"
+            "metadata": "*Measures.Lifecycle Gross Profit"
           }
         }
       ],
@@ -323,20 +323,6 @@
         },
         {
           "properties": {
-            "labelDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "0D"
-                }
-              }
-            },
-            "labelPrecision": {
-              "expr": {
-                "Literal": {
-                  "Value": "1L"
-                }
-              }
-            },
             "alignment": {
               "expr": {
                 "Literal": {
@@ -367,25 +353,11 @@
             }
           },
           "selector": {
-            "metadata": "*Measures.Observed Net Sales to Date"
+            "metadata": "*Measures.Lifecycle Net Sales"
           }
         },
         {
           "properties": {
-            "labelDisplayUnits": {
-              "expr": {
-                "Literal": {
-                  "Value": "0D"
-                }
-              }
-            },
-            "labelPrecision": {
-              "expr": {
-                "Literal": {
-                  "Value": "1L"
-                }
-              }
-            },
             "alignment": {
               "expr": {
                 "Literal": {
@@ -416,7 +388,7 @@
             }
           },
           "selector": {
-            "metadata": "*Measures.Observed Gross Profit to Date"
+            "metadata": "*Measures.Lifecycle Gross Profit"
           }
         }
       ]

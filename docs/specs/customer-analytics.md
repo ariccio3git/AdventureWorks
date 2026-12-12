@@ -85,7 +85,7 @@ Rules 1–3 are in `config.ComparisonRule`, narrowed to the listed metrics by `c
 |---|---|---|
 | 28.1 | SQL foundation: `vw_Dim_Order`, `vw_Fact_CustomerSnapshot`, `config.CustomerThreshold`, metric catalog rows; validation | **Done** (2026-12-11) |
 | 28.2 | Model: `Dim_Order`, `Fact_CustomerSnapshot`, relationships ([architecture.md](../architecture.md) §5.5); flow, snapshot and presentation measures; field parameters; warning configuration (`82_add_customer_warnings.sql`); DAX reconciled to independent SQL on the original warehouse tables | **Done** (2026-12-11) |
-| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. 28.4a to 28.4e refinements applied; awaiting manual revalidation |
+| 28.3 | Report page per §2–§7 | Built and offline-validated 2026-12-11; page `d7146237af86ab514a99`. 28.4a to 28.4f refinements applied; awaiting manual revalidation |
 | 28.4 | Functional acceptance in Desktop | Pending |
 
 ## 9. Design decisions (approved 2026-12-11)
@@ -166,3 +166,13 @@ Manual validation of 28.4d: 14 passed, 1 failed (horizontal scrollbar in the mat
 - **Exact values.** The matrix has a report-page tooltip, `Tooltip Lifecycle Cell` (`835eb239bf5f73d91996`, hidden, 380 x 200): snapshot date and `[Lifecycle Cell Notes]` with the recency and frequency of the cell (or "All" for totals) and the uncompacted Customers, Net Sales to date and Gross Profit to date.
 - **Contrast.** Cell font is a fixed near-black (#0B1220), about 6.4:1 on the darkest fill (#5B9BE0) and higher on lighter fills, so a dynamic font colour is not needed. Fills, endpoints and legend are unchanged; totals and blank cells stay unshaded.
 - **Model:** one measure added, `Lifecycle Cell Notes`. No format string, table, column or relationship change.
+
+## 16. Step 28.4f matrix display units (2026-12-12)
+
+Desktop showed that the visual-level automatic display units of 28.4e did not apply: monetary cells showed full amounts with one decimal and the matrix scrolled horizontally. The cause is not confirmed (the precision setting took effect, the units did not). This section supersedes the monetary formatting in section 15.
+
+- **New numeric measures** (Customer Snapshot folder): `[Lifecycle Net Sales]` = `[Observed Net Sales to Date]` and `[Lifecycle Gross Profit]` = `[Observed Gross Profit to Date]`, each with a dynamic format string: whole numbers below 1,000 (`#,0`), thousands as `714K` (`#,0,"K"`), millions as `2.03M` (`#,0.00,,"M"`), chosen per cell (and total) from its own value. No `FORMAT()`, no currency symbol, so values, sorting, totals and the heatmap stay numeric. The shared Observed measures keep `#,0`.
+- **Lifecycle field parameter** options Net Sales and Gross Profit now reference the two new measures; Customers still references `[Observed Customers]` (whole numbers, `#,0`). The saved selector default (Customers) and the Reset bookmark are unchanged.
+- **Matrix.** Heatmap fill, font colour and column formatting are bound to the new measure names; the visual-level display-unit and decimal settings are removed for the two monetary measures (alignment stays right). `[Lifecycle Heatmap Color]` and `[Lifecycle Selected Value]` choose the metric by the parameter order and the Observed measures, so they need no change.
+- **Tooltip.** `Tooltip Lifecycle Cell` still shows exact, uncompacted values from the Observed measures.
+- Geometry, selectors, legend and interactions are unchanged. Note: different cells in one column can show K and M together (for example 714K beside 2.03M).

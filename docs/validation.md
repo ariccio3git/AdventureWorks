@@ -990,3 +990,16 @@ Desktop stayed closed. Scrollbar behaviour, K/M rendering and contrast are unver
 | Tooltip | Matrix tooltip page registered (9 tooltip pages) and bound to `Lifecycle Cell Notes` and `Customer Snapshot Context` |
 | Metadata safeguard, MCP offline parse | PASS; 131 measures load. Snapshot isolation scan: 15 measures, 0 violations |
 | Pending in Desktop | No horizontal scrollbar for Customers, Net Sales and Gross Profit; K/M display; exact values in the tooltip; font contrast on the darkest cell |
+
+### 9.23 Matrix display units, offline validation (Step 28.4f, 2026-12-12)
+
+Desktop was closed for the edits. Rendering is unverified until manual revalidation.
+
+| Check | Result |
+|---|---|
+| Report validation | 0 errors (unreachable schema URLs skipped, as before); 46 visuals; 111 field references resolved; 384 interactions unchanged; Reset bookmark 11 targets present; no `Calc_Comparison` on selectable visuals |
+| Matrix bindings | Heatmap fill and font, and column formatting, bound to Observed Customers, Lifecycle Net Sales and Lifecycle Gross Profit; no leftover references to the old monetary measure names in the matrix |
+| Field parameter | Options Customers, Net Sales, Gross Profit map to `[Observed Customers]`, `[Lifecycle Net Sales]`, `[Lifecycle Gross Profit]`; the oracle script expectation in `run_customer_model_checks.ps1` is updated (not re-run) |
+| Dynamic format strings | MCP offline parse: both expressions load, state Ready; 133 measures |
+| Metadata safeguard, isolation scan | PASS; 17 measures scanned, 0 violations |
+| Pending in Desktop | K and M rendering per cell (714K, 2.03M, 11.28M, values below 1,000), no horizontal scrollbar for all three metrics, totals, heatmap colours, tooltip exact values, selector default and Reset |

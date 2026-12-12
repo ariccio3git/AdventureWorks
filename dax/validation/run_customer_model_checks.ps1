@@ -212,7 +212,7 @@ Test-Equal 'UNSUP' 'first snapshot context text' 'As of Jan 31, 2011' $r['[c]']
 
 # ---- Field parameters ---------------------------------------------------------------------------------------
 $r = Invoke-Dax "EVALUATE SELECTCOLUMNS ( 'Param_CustomerLifecycleMetric', `"l`", 'Param_CustomerLifecycleMetric'[Lifecycle Metric], `"f`", 'Param_CustomerLifecycleMetric'[Lifecycle Metric Fields] )"
-Test-Equal 'PARAM' 'lifecycle options' "Customers=[Observed Customers];Gross Profit=[Observed Gross Profit to Date];Net Sales=[Observed Net Sales to Date]" (($r | Sort-Object { $_['[l]'] } | ForEach-Object { "$($_['[l]'])=$($_['[f]'].Substring($_['[f]'].IndexOf('[')))" }) -join ';')
+Test-Equal 'PARAM' 'lifecycle options' "Customers=[Observed Customers];Gross Profit=[Lifecycle Gross Profit];Net Sales=[Lifecycle Net Sales]" (($r | Sort-Object { $_['[l]'] } | ForEach-Object { "$($_['[l]'])=$($_['[f]'].Substring($_['[f]'].IndexOf('[')))" }) -join ';')
 $r = Invoke-Dax "EVALUATE SELECTCOLUMNS ( 'Param_CustomerValueMetric', `"l`", 'Param_CustomerValueMetric'[Value Metric], `"f`", 'Param_CustomerValueMetric'[Value Metric Fields] )"
 Test-Equal 'PARAM' 'value options' "Gross Profit %=[Observed Gross Profit Share %];Net Sales %=[Observed Net Sales Share %]" (($r | Sort-Object { $_['[l]'] } | ForEach-Object { "$($_['[l]'])=$($_['[f]'].Substring($_['[f]'].IndexOf('[')))" }) -join ';')
 
