@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 85" width="610" height="85" role="img" aria-label="AdventureWorks">
+  <title>AdventureWorks</title>
+  <!-- Design reference only. The wordmark is editable text and renders in
+       Segoe UI Semibold only where that font is installed. The report uses
+       adventureworks-mark.svg in an image visual plus a native text box. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M28 80 H60 L74 56 L89 80 H138" stroke="#1F6FD1" stroke-width="5"/>
+    <path d="M5 80 L48 10 L74 49 L94 24 L138 80" stroke="#0B2E59" stroke-width="6"/>
+  </g>
+  <text x="164" y="62" fill="#0B2E59" font-family="'Segoe UI Semibold', 'Segoe UI', sans-serif" font-weight="600" font-size="56">AdventureWorks</text>
+</svg>

@@ -16,9 +16,9 @@ One multi-page report on the shared `AdventureWorks Sales` semantic model (appro
 | 4 | Customer Analytics | Complete (2026-12-12) |
 | 5 | Reseller & Sales Force Analytics | Complete (2026-12-13) |
 
-Approved roadmap 2026-12-11, revised 2026-12-13. **Order & Fulfillment Analytics is deferred** and has no page: due and ship dates are fixed offsets of the order date and freight is a fixed share of sales, so the source lacks meaningful operational variation ([data-discovery.md](data-discovery.md) §14). **Next: Corporate Branding & Visual Consistency** across the five pages, including the tooltip alignment standard (§9). The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages.
+Approved roadmap 2026-12-11, revised 2026-12-13. **Order & Fulfillment Analytics is deferred** and has no page: due and ship dates are fixed offsets of the order date and freight is a fixed share of sales, so the source lacks meaningful operational variation ([data-discovery.md](data-discovery.md) §14). **In progress: Corporate Branding & Visual Consistency** across the five pages: corporate identity and header (Step 31.2) complete (validated 2026-12-13, [validation.md](validation.md) §9.31); report-wide refinements, including the tooltip alignment standard (§9), follow in Step 31.3. The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages.
 
-Tooltip pages are hidden. Every visible page has a native **page navigator** across the top (24, 6, 1552 × 32; current page filled primary), which lists new pages automatically.
+Tooltip pages are hidden. Every visible page has the corporate header (§4): the AdventureWorks logo and wordmark on the left and a native **page navigator** to their right (272, 8, 1304 × 32; current page filled primary), which lists new pages automatically.
 
 ## 2. Theme
 
@@ -38,6 +38,32 @@ Source: [adventureworks-executive.json](../assets/themes/adventureworks-executiv
 | Visual background / border | `#FFFFFF` / `#E1E5EB`, radius 6 |
 
 Defaults: no drop shadow, visual headers hidden, 8 px padding.
+
+Branding uses existing theme colors only; the theme was not changed for it:
+
+| Branding use | Color |
+|---|---|
+| Logo main mountain, wordmark, selected navigator tab, navigator text | `#0B2E59` (primary) |
+| Logo secondary mountain accent | `#1F6FD1` (accent) |
+| Header band | `#FFFFFF` |
+| Inactive navigator tab / hover | `#F4F6F9` / `#E1E5EB` |
+| Navigator outline | `#E1E5EB` |
+
+### Corporate identity
+
+Adopted 2026-12-13 (Step 31.2). **Status: complete; 22 of 22 manual checks passed and the branding survived the Desktop save unchanged ([validation.md](validation.md) §9.31).**
+
+- Name **AdventureWorks**; logo concept **Alpine Corporate**: a minimalist geometric mountain outline with a navy main mountain and a subtle blue secondary mountain. No descriptor, tagline or Microsoft branding.
+- The report shows the mark as a native **image** visual and the wordmark as a native **text box** (Segoe UI Semibold), so the lettering renders with Power BI's own fonts on every platform.
+
+| Asset | Specification |
+|---|---|
+| [adventureworks-mark.svg](../assets/branding/adventureworks-mark.svg) (master) | `viewBox 0 0 143 85`, no fill, round line joins and ends. Accent path `M28 80 H60 L74 56 L89 80 H138`, `#1F6FD1`, stroke 5, drawn first; main path `M5 80 L48 10 L74 49 L94 24 L138 80`, `#0B2E59`, stroke 6, on top. Keep strokes ≤ 8 so the round ends stay inside the viewBox |
+| [adventureworks-lockup.svg](../assets/branding/adventureworks-lockup.svg) | Design reference only: mark plus editable "AdventureWorks" text (56 px, Segoe UI Semibold). The text renders correctly only where Segoe UI is installed; do not use it as a report image |
+| Registered report resource | `StaticResources/RegisteredResources/adventureworks-mark1797193456608.svg`, a byte copy of the master, registered once in `report.json` (`RegisteredResources`, type `Image`) and shared by all five pages. The first Desktop save (2026-12-13) kept its name and references unchanged |
+| PNG variants | Deferred: no export tool is installed. Planned sizes: mark 108 × 64 and 216 × 128; full logo 480 × 96 and 960 × 192, transparent, for documentation only |
+
+To change the logo, edit the master, copy it to `RegisteredResources` under a new suffixed name, and update the registration and the five image visuals.
 
 Set a visual `stylePreset` only where a theme defines that preset for the visual type (`None` exists for tables and matrices only). Remove it when copying formatting to another type, otherwise Desktop reports `StylePresetDefinitionNotFound`.
 
@@ -62,7 +88,10 @@ Canvas 1600 × 940, Fit to Page, 24 px side margins. Positions are x, y, width, 
 
 | Zone | Position | Content |
 |---|---|---|
-| Navigator | 24, 6, 1552 × 32 | Page navigator |
+| Header band | 0, 0, 1600 × 48 (z 500) | White rectangle shape (see Header below) |
+| Logo mark | 24, 8, 54 × 32 (z 600) | Image visual, registered logo SVG |
+| Wordmark | 86, 8, 172 × 32 (z 700) | Text box "AdventureWorks" |
+| Navigator | 272, 8, 1304 × 32 (z 100000) | Page navigator |
 | Title | 24, 58, 480 × 40 | Page title (20 pt). 480 px shows the longest title, "Channel & Territory Performance", without scrolling or wrapping |
 | Context | 516, 62, 920 × 32 | `Reporting Context Title`, right-aligned; ends at x 1436, 12 px before Reset. The longest text it can show ("As of September 30, 2013 \| Calendar year", or the "Select one As Of Date and one calendar type" message) needs under 500 px |
 | Reset | 1448, 60, 128 × 36 | Reset Filters button |
@@ -73,6 +102,27 @@ Canvas 1600 × 940, Fit to Page, 24 px side margins. Positions are x, y, width, 
 | Bottom row | y 654, height 278 | Driver visuals |
 
 The header geometry (title, context, Reset) is identical on every visible page; a new page copies it unchanged. Title (24–504), context (516–1436) and Reset (1448–1576) do not overlap. A title longer than "Channel & Territory Performance" (31 characters) needs the title widened and the context narrowed by the same amount.
+
+### Header
+
+The corporate header (band, logo, wordmark, navigator) is identical on every visible page and sits above the page title; it moved no analytical visual. **Status: complete (Step 31.2, validated 2026-12-13).** The branding (5/5) and navigation (5/5) manual checks passed at the approved geometry.
+
+| Element | Settings |
+|---|---|
+| Header band | `shape` rectangle, fill `#FFFFFF` (transparency 0), outline off; container background, border and padding off |
+| Logo mark | `image` visual from the registered SVG (`general.imageUrl` → `ResourcePackageItem`), scaling `Fit`; container background, border and padding off; alt text "AdventureWorks logo" |
+| Wordmark | `textbox`, "AdventureWorks", Segoe UI Semibold 16 pt, `#0B2E59`, left-aligned; container background, border and padding off. Text boxes have no vertical-alignment setting, so it is centred by geometry (32 px box, 8 px from the band's top and bottom) |
+| Page navigator | Horizontal, cell padding 4, Segoe UI Semibold 10 pt; z 100000 on every page |
+
+Navigator states:
+
+| State | Fill | Text | Outline |
+|---|---|---|---|
+| Default (inactive) | `#F4F6F9` | `#0B2E59` | `#E1E5EB`, 1 px |
+| Hover | `#E1E5EB` | `#0B2E59` | as default |
+| Selected (current page) | `#0B2E59` | `#FFFFFF` | as default |
+
+Five tabs share 1304 px (about 260 px each); the longest label, "Reseller & Sales Force Analytics", is estimated at about 215 px; the manual checks passed at this geometry. If a longer label or wordmark is ever needed, the textbox can grow to 184 px (to x 270) without touching the navigator.
 
 ## 5. Slicers
 
@@ -178,6 +228,9 @@ Tooltip pages use a white background, Actual Size, and are hidden.
 - The report validator skips bookmark schema checks when it cannot fetch the declared version (2.2.0 is not published). To check, validate a **copy** of the report whose bookmark `$schema` points to 2.1.0.
 - Update the bookmark whenever a targeted visual's filter or sort changes.
 - Test: click Reset Filters, confirm every filtered visual still shows its filtered result, and only then save.
+- Reset Filters restores **data state for its targeted visuals only**. It does not necessarily restore authored visual configuration: sorting, column widths and auto-size, labels, or matrix expand/collapse state. A Desktop save can persist such changes, whether from serialization or from interaction during testing (Step 31.2 restored seven unrelated visuals; [validation.md](validation.md) §9.31).
+
+**Desktop save safeguard.** Before a Desktop save, capture hashes and a snapshot of the report and model definitions. After the save, compare every file, accept serialization-only changes (property order, schema version), and restore, or explicitly approve, any change to visual configuration, sorting, widths, labels, expansion state, filters, bookmarks or model content before committing.
 
 ## 12. Visual interactions
 

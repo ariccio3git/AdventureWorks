@@ -49,6 +49,7 @@ Saving a Desktop window overwrites PBIR and TMDL files with its in-memory copy, 
 - If it shows unsaved changes, do not edit or reload. Ask the user to close without saving, or to say what must be kept.
 - If Desktop is open, reload right after editing (`--reload`; `--reload-with-model` for model changes), and tell the user not to save until the reload succeeds.
 - Never terminate the user's Desktop process.
+- Before a Desktop save, capture hashes and a snapshot of the report and model definitions. After it, compare every file: accept serialization-only changes; report, then restore or get approval for, any change to visual configuration, sorting, column widths, labels, expand/collapse state, filters, bookmarks or model content. Reset Filters does not restore authored visual configuration.
 
 ## Model Metadata Safeguard
 - Offline TMDL parsing (MCP `ConnectFolder`) checks syntax and names, not Desktop engine compatibility.

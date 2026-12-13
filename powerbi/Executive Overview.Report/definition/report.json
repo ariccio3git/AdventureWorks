@@ -35,9 +35,6 @@
           }
         },
         "type": "Categorical",
-        "howCreated": "User",
-        "isHiddenInViewMode": true,
-        "isLockedInViewMode": true,
         "filter": {
           "Version": 2,
           "From": [
@@ -76,7 +73,10 @@
               }
             }
           ]
-        }
+        },
+        "howCreated": "User",
+        "isHiddenInViewMode": true,
+        "isLockedInViewMode": true
       }
     ]
   },
@@ -111,6 +111,11 @@
       "name": "RegisteredResources",
       "type": "RegisteredResources",
       "items": [
+        {
+          "name": "adventureworks-mark1797193456608.svg",
+          "path": "adventureworks-mark1797193456608.svg",
+          "type": "Image"
+        },
         {
           "name": "AdventureWorksExecutive-4c1d9a7e.json",
           "path": "AdventureWorksExecutive-4c1d9a7e.json",

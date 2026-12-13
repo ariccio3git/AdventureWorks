@@ -488,6 +488,31 @@ Targeted offline validation after the correction: report validation 0 errors (3 
 
 **Final model:** 32 tables, 181 measures, 14 relationships.
 
+### 9.31 Corporate identity and header (Step 31.2, 2026-12-13)
+
+**Scope (PBIR and assets only; no SQL, DAX, TMDL or theme change):** Alpine Corporate logo assets in `assets/branding/`; one shared registered SVG (`adventureworks-mark1797193456608.svg`, type `Image`); on each of the five pages a white header band, logo image and "AdventureWorks" wordmark; page navigator moved to 272, 8, 1304 × 32, z 100000 on every page, with default `#F4F6F9` and hover `#E1E5EB` states added. Design in report-design-standards §2 and §4.
+
+**Offline checks before Desktop:** `powerbi-report-author validate` 0 errors (3 warnings: online schemas unreachable). The `report.json` registration was schema-checked on a copy pointed at 3.3.0: it passed, and the only error was the existing `linguisticSchemaSyncVersion` property, which 3.3.0 does not define. No duplicate visual IDs introduced. Hashes against `32af0cd`: only `report.json` and the five navigators changed; every analytical visual, bookmark, filter, theme, TMDL and SQL file byte-identical.
+
+**Manual validation (user, Power BI Desktop): 22 of 22 checks passed:** report loading 3/3, corporate branding 5/5, native page navigation 5/5, page-by-page visual consistency 5/5, functional preservation 4/4.
+
+**Desktop save and post-save review.** Before saving, the user reset filters on all five pages, confirmed Month Ending = Latest and returned to Executive Overview. Pre-save hashes (542 files) and a full snapshot of the report and model definitions were captured. After the save: 8 files changed, 0 added, 0 removed.
+- **Branding survived the save intact:** the 15 header visuals, 5 navigators and registered SVG were byte-identical.
+- `report.json`: property and resource-item order only; semantically identical to `32af0cd` apart from the image registration. Accepted.
+- **Seven unrelated visual files changed and were restored in full from the pre-save snapshot** (they now match their pre-save hashes and `32af0cd`):
+  - Account Value Tiers table: Auto-size column width turned on; the same rewrite was corrected in §9.30.
+  - Tooltip Gross Profit, both tables: Auto-size column width turned on.
+  - Sales Representative Scorecard: saved expand/collapse state removed and the Representative level set inactive.
+  - Customer Concentration: decile sort removed; value label "Share of observed value" became "Net Sales %".
+  - Monthly Active Consumers and Customer Mix: Month Year (ascending) sort removed; property reordering and schema 2.9.0 to 2.15.0.
+- The cause is not verified: Desktop serialization, interactions during manual validation, or both. Reset Filters does not necessarily restore authored visual configuration (sorting, column widths, labels, matrix expand/collapse state): its bookmark stores data state for selected visuals only (report-design-standards §11).
+
+**After restoration:** report validation 0 errors (3 warnings: online schemas unreachable); bookmarks, slicers, page and visual filters, interactions and saved start page (Executive Overview) unchanged; SQL, DAX, TMDL and theme unchanged. Desktop was not reopened; reconciliation suites were not repeated.
+
+**Retained limitation:** the restored files were not re-rendered after restoration. They are byte-identical to the state the user validated, so no visual change is expected.
+
+**Step 31.2 complete.**
+
 ## 10. Approved exceptions
 
 None.
