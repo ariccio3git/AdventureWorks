@@ -14,7 +14,7 @@ One multi-page report on the shared `AdventureWorks Sales` semantic model (appro
 | 2 | Product Performance | Complete |
 | 3 | Channel & Territory Performance | Complete |
 | 4 | Customer Analytics | Complete (2026-12-12) |
-| 5 | Reseller & Sales Force Analytics | Built (Step 29.4, 2026-12-13); manual validation pending |
+| 5 | Reseller & Sales Force Analytics | Complete (2026-12-13) |
 | 6 | Order & Fulfillment Analytics | Planned, subject to feasibility |
 
 Approved roadmap 2026-12-11. The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages.
@@ -148,6 +148,8 @@ Independent scales hide cross-panel magnitude differences, so pair them with a v
 | Consolidated notes (warning indicator) | 380 × 248 | Every applicable warning once, with the metrics it affects |
 | Driver visuals (default tooltip) | — | CY, PY, Var, Var % |
 | Trend (default tooltip) | — | Values and `Trend Tooltip Basis`; no variance or warnings, for performance ([validation.md](validation.md) §9.10) |
+
+**Tooltip alignment (adopted 2026-12-13, Reseller & Sales Force Analytics):** in tooltip-page tables, metric labels (column headers) stay left-aligned and numeric values are centered (`columnFormatting.alignment` Center, applied to values only). Numeric columns are no wider than needed (about 110 px at most) so a value sits close to its label; headers wrap. Text columns (notes, periods) stay left-aligned. Numeric formats and conditional colors are unchanged. Analytical tables and matrices keep their own (right) numeric alignment. Earlier pages adopt this in the Corporate Branding & Visual Consistency phase.
 
 Tooltip pages use a white background, Actual Size, and are hidden.
 

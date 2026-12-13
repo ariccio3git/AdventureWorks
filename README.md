@@ -19,7 +19,7 @@ Report roadmap (pages of one multi-page report, approved 2026-12-11):
 2. Product Performance: complete
 3. Channel & Territory Performance: complete
 4. Customer Analytics: complete (2026-12-12)
-5. Reseller & Sales Force Analytics
+5. Reseller & Sales Force Analytics: complete (2026-12-13)
 6. Order & Fulfillment Analytics: subject to feasibility
 
 Standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the pages above.
@@ -40,7 +40,7 @@ Because AdventureWorks contains historical sample data, "today" is defined by a 
 
 | Phase | Scope | Source | Status |
 |---|---|---|---|
-| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory, Customer Analytics complete; Reseller & Sales Force and Order & Fulfillment planned |
+| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory, Customer Analytics, Reseller & Sales Force complete; Order & Fulfillment planned (subject to feasibility) |
 | 2 | Analytics engineering and ETL | `AdventureWorks2025` | Planned |
 | 3 | Azure or Microsoft Fabric integration | To be determined | Under consideration |
 
@@ -82,14 +82,17 @@ Folders will appear in the repository as content is added.
 - Executive Overview report and acceptance testing (milestone 6; results and accepted limitations in [validation.md](docs/validation.md) §9.10–§9.11)
 - [Product Performance](docs/specs/product-performance.md) and [Channel & Territory Performance](docs/specs/channel-territory-performance.md) pages (milestones 7–8; [validation.md](docs/validation.md) §9.12–§9.19)
 - [Customer Analytics](docs/specs/customer-analytics.md) page for Internet consumers: customer SQL foundation, month-end snapshot, flow and snapshot measures reconciled to the original warehouse (milestone 9; [validation.md](docs/validation.md) §9.20–§9.25)
+- [Reseller & Sales Force Analytics](docs/specs/reseller-sales-force.md) page for reseller accounts and the sales force: quota attainment by credited representative, account growth bridge, observed-owner account status and value tiers; SQL foundation, model measures reconciled to the original warehouse, and manual validation (Steps 29.1–29.5; [validation.md](docs/validation.md) §9.26–§9.30)
 
 **Deferred**
 
 - Publishing, and live-service connection testing, until deployment
+- Corporate Branding & Visual Consistency phase, including the tooltip alignment standard for earlier pages ([report-design-standards.md](docs/report-design-standards.md) §9)
+- Quota measure performance review: the Quota Attainment % comparison strip measured 11.3 s ([validation.md](docs/validation.md) §9.28); accepted, optimization deferred
 
 **Planned**
 
-- The further reports listed above
+- Order & Fulfillment Analytics, subject to feasibility
 
 ## Data Source
 

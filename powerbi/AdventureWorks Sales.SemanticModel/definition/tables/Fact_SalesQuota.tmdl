@@ -22,6 +22,8 @@ table Fact_SalesQuota
 		summarizeBy: none
 		sourceColumn: Quota Quarter Start
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// Last day of the quota quarter. A quarter is complete in a window only when start and end both lie in it and the end is on or before the effective As Of Date.
 	column 'Quota Quarter End'
 		dataType: dateTime
@@ -31,6 +33,8 @@ table Fact_SalesQuota
 		lineageTag: 83aff977-ed87-4dca-adf6-6fa98aed9126
 		summarizeBy: none
 		sourceColumn: Quota Quarter End
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	/// Full-quarter quota amount. Never pro-rated or allocated. Currency and revenue basis unconfirmed.
 	column 'Sales Amount Quota'
@@ -51,6 +55,8 @@ table Fact_SalesQuota
 		lineageTag: 7ad9ce0f-6c74-4a0c-9d4a-75d02f298d5b
 		summarizeBy: none
 		sourceColumn: Source Quota Date
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	/// Days between the source quota date and the quota quarter start (0 to -4).
 	column 'Date Offset Days'

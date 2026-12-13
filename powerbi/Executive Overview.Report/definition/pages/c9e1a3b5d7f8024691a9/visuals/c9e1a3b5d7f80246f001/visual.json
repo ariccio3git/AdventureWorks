@@ -3,9 +3,9 @@
   "name": "c9e1a3b5d7f80246f001",
   "position": {
     "x": 8,
-    "y": 72,
+    "y": 54,
     "z": 41000,
-    "height": 60,
+    "height": 62,
     "width": 324,
     "tabOrder": 41000
   },
@@ -43,7 +43,7 @@
               },
               "queryRef": "*Measures.Declining Accounts",
               "nativeQueryRef": "Declining Accounts",
-              "displayName": "Declining (T12M more than 10% lower)"
+              "displayName": "Declining (T12M more than 10% below prior 12 months)"
             }
           ]
         }
@@ -86,6 +86,13 @@
               "expr": {
                 "Literal": {
                   "Value": "false"
+                }
+              }
+            },
+            "wordWrap": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
                 }
               }
             }
@@ -162,7 +169,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "154D"
+                  "Value": "110D"
                 }
               }
             }
@@ -176,7 +183,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "154D"
+                  "Value": "110D"
                 }
               }
             }
@@ -234,6 +241,64 @@
                 }
               }
             }
+          }
+        }
+      ],
+      "columnFormatting": [
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            },
+            "styleHeader": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "styleValues": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "*Measures.Observed Accounts"
+          }
+        },
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Center'"
+                }
+              }
+            },
+            "styleHeader": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "styleValues": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "*Measures.Declining Accounts"
           }
         }
       ]

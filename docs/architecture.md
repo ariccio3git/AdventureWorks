@@ -50,7 +50,7 @@ AdventureWorks Sales semantic model (Import, PBIP/TMDL)
         │  live connection
         ▼
 One multi-page report: Executive Overview, Product Performance, Channel & Territory,
-Customer Analytics (complete); Reseller & Sales Force, Order & Fulfillment (planned)
+Customer Analytics, Reseller & Sales Force (complete); Order & Fulfillment (planned)
 ```
 
 | Principle | Decision |
@@ -161,7 +161,7 @@ Business rules: [metrics.md](metrics.md) §9. Page: [specs/customer-analytics.md
 - `Fact_CustomerSnapshot` has **no** relationship to `Dim_Date` or `Param_AsOfDate`. Measures select `[Snapshot Date] = [Effective As Of Date]`, so a calendar axis can't sum snapshots across dates, and the Month Ending slicer drives it as on the other pages.
 - `Dim_Customer` has no channel or product relationship to the snapshot. On the Customer Analytics page, Sales Channel is fixed to Internet and Product Category is removed (spec §2).
 
-### 5.6 Reseller & Sales Force foundation (Step 29.2, deployed 2026-12-12)
+### 5.6 Reseller & Sales Force foundation (Step 29.2, deployed 2026-12-12; page complete 2026-12-13)
 
 Business rules: [metrics.md](metrics.md) §10. Page and model design: [specs/reseller-sales-force.md](specs/reseller-sales-force.md).
 

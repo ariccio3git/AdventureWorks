@@ -12,6 +12,8 @@ table Fact_ResellerSnapshot
 		summarizeBy: none
 		sourceColumn: Snapshot Date
 
+		annotation UnderlyingDateTimeDataType = Date
+
 	/// Foreign key to Dim_Customer (reseller, type-qualified).
 	column 'Customer Key'
 		dataType: int64
@@ -49,6 +51,8 @@ table Fact_ResellerSnapshot
 		lineageTag: fae4bacc-c673-44df-a9de-6bc3e268ab35
 		summarizeBy: none
 		sourceColumn: Last Order Date
+
+		annotation UnderlyingDateTimeDataType = Date
 
 	/// Calendar months between the last order month and the snapshot month; drives Account Status.
 	column 'Months Since Last Order'

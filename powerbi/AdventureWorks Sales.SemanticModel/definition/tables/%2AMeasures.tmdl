@@ -1242,24 +1242,6 @@ table *Measures
 		displayFolder: Presentation
 		lineageTag: 51847c6f-06cc-4037-9f94-f9716ce4afd9
 
-	/// Active Consumers for the monthly Current Year trend (Current Year calculation item: keeps the month on the axis, trend range by Trend Type), for Customer Analytics visuals that can be selected and must not carry a Calc_Comparison filter.
-	measure 'Active Consumers Trend CY' = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Current Year" )
-		formatString: #,0
-		displayFolder: Presentation
-		lineageTag: 39b7a5f1-7fab-4730-871b-0f8576ae627f
-
-	/// New Customers for the monthly Current Year trend (Current Year calculation item: keeps the month on the axis, trend range by Trend Type), for Customer Analytics visuals that can be selected and must not carry a Calc_Comparison filter.
-	measure 'New Customers Trend CY' = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "Current Year" )
-		formatString: #,0
-		displayFolder: Presentation
-		lineageTag: 7c7a71a7-9053-49fb-9a4f-80ae75674d86
-
-	/// Returning Customers for the monthly Current Year trend (Current Year calculation item: keeps the month on the axis, trend range by Trend Type), for Customer Analytics visuals that can be selected and must not carry a Calc_Comparison filter.
-	measure 'Returning Customers Trend CY' = CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "Current Year" )
-		formatString: #,0
-		displayFolder: Presentation
-		lineageTag: a6bef4bb-56b5-4dc1-a088-56f2cc1584d2
-
 	/// Snapshot date in effect: the Effective As Of Date when a customer snapshot exists for it (calendar month-ends from 2011-01-31 to the cutoff); blank otherwise, which blanks every Customer Snapshot measure. Independent of Reporting Period, Calendar and Dim_Date filters.
 	measure 'Customer Snapshot Date' =
 			VAR _asOf = [Effective As Of Date]
@@ -1435,6 +1417,24 @@ table *Measures
 	measure 'Customer Comparability Indicator' = IF ( NOT ISBLANK ( [Customer Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
 		displayFolder: Presentation
 		lineageTag: 6b66cf83-9ab5-4ea0-8ce1-bd1153277dbc
+
+	/// Active Consumers for the monthly Current Year trend (Current Year calculation item: keeps the month on the axis, trend range by Trend Type), for Customer Analytics visuals that can be selected and must not carry a Calc_Comparison filter.
+	measure 'Active Consumers Trend CY' = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Current Year" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 39b7a5f1-7fab-4730-871b-0f8576ae627f
+
+	/// New Customers for the monthly Current Year trend (Current Year calculation item: keeps the month on the axis, trend range by Trend Type), for Customer Analytics visuals that can be selected and must not carry a Calc_Comparison filter.
+	measure 'New Customers Trend CY' = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "Current Year" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 7c7a71a7-9053-49fb-9a4f-80ae75674d86
+
+	/// Returning Customers for the monthly Current Year trend (Current Year calculation item: keeps the month on the axis, trend range by Trend Type), for Customer Analytics visuals that can be selected and must not carry a Calc_Comparison filter.
+	measure 'Returning Customers Trend CY' = CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "Current Year" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: a6bef4bb-56b5-4dc1-a088-56f2cc1584d2
 
 	/// Tooltip text for the value concentration chart: explains the hovered customer group (Net Sales decile) in plain language. Groups are fixed by Net Sales to date, also when the chart shows Gross Profit. Blank unless exactly one group is in context.
 	measure 'Customer Value Group Notes' =

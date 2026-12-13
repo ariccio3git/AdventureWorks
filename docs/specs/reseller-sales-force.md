@@ -1,6 +1,6 @@
 # Reseller & Sales Force Analytics: Page Specification
 
-**Status:** **SQL foundation complete and deployed (Step 29.2, 2026-12-12, [validation.md](../validation.md) §9.26).** Semantic model complete (Step 29.3, §9.27). **Page built (Step 29.4, 2026-12-13, [validation.md](../validation.md) §9.28); manual validation pending.** Design approved 2026-12-12 (Step 29.1 proposal with the Step 29.2 refinements). Not published.
+**Status:** **Complete (2026-12-13).** SQL foundation (Step 29.2, [validation.md](../validation.md) §9.26), semantic model (Step 29.3, §9.27), page (Step 29.4, §9.28), manual validation 49 of 50 with the remaining defect corrected and final visual confirmation 10 of 10 (Step 29.5, §9.29–§9.30). Design approved 2026-12-12. Not published.
 
 Page behavior and the design for the model work. Metric definitions: [metrics.md](../metrics.md) §10. SQL objects: [architecture.md](../architecture.md) §5.6. Profiling: [data-discovery.md](../data-discovery.md) §13.
 
@@ -86,7 +86,7 @@ A reactivated account is never also counted as Growing or Declining. Short windo
 - **Scorecard:** explicit current-window measures (`Net Sales CY`, `Sales Quota CY`, `Quota Attainment % CY`, `Quota Variance CY`, `Active Resellers CY`, `Net Sales per Account CY`, `Gross Margin % CY`), no `Calc_Comparison` field or filter. Attainment and variance colored by `Quota Attainment CY Color`; margin by `Profit Value Color`. Quota-Eligible Sales, quarters met and complete quarters are in its tooltip.
 - **Quarterly Sales vs Quota:** combo chart, calendar-quarter axis, trailing 8 quarters by the visual filter `Quota Quarter In Trailing Window = 1`; attainment on a secondary percentage axis; fiscal quarter label in the tooltip.
 - **Bridge:** native waterfall over `Param_AccountBridge` (Unchanged excluded; it is zero by definition). Native limits: the Prior Year bar is colored as an increase and the end bar is labelled "Total".
-- **Value tiers:** table; Gross Profit and Margin % red for a T12M loss (rules-based on `Account Gross Profit T12M`, same rule as `Profit Value Color`, whose CY basis does not apply to snapshot rows). Declining accounts in the tooltip.
+- **Value tiers:** table with short headers (Tier, Accounts, Net Sales, Share %, GP, GM %) and explicit column widths; the subtitle states the T12M basis and the tooltip gives the full metric names. Gross Profit and Margin % red for a T12M loss (rules-based on `Account Gross Profit T12M`, same rule as `Profit Value Color`, whose CY basis does not apply to snapshot rows). Declining accounts in the tooltip.
 - **Interactions:** the scorecard cross-filters the quarterly chart, bridge, KPIs 1–5 with their strips, the quota coverage line and the warning indicator. It does not filter the snapshot visuals, where the same employee filter would mean observed owner. Account Status and Value Tiers cross-filter each other. Every other visual filters nothing.
 - **Tooltip pages (hidden):** Reseller Comparability Notes, Active Accounts, New Accounts, Quota Attainment, At-Risk Accounts, Rep Scorecard, Quota Quarter, Account Bridge, Value Tier. Net Sales and Gross Margin % reuse the existing tooltips.
 - **Reset Filters:** targets the six slicers and five analytical visuals; stores the Business Type, trailing-window and bridge visual filters.
@@ -98,3 +98,5 @@ A reactivated account is never also counted as Growing or Declining. Short windo
 - First observed order is not confirmed acquisition (records start 2010-12-29); inactivity is not churn.
 - Q4 2013 is never a complete quarter (no December reseller data).
 - Reseller Gross Profit is negative in the trailing 12 months; shown as recorded.
+- The native waterfall colors the Prior Year bar as an increase and labels the end bar "Total" (current-year Net Sales).
+- The Quota Attainment % comparison strip measured 11.3 s on a warm engine while the page rendered ([validation.md](../validation.md) §9.28). Responsiveness was accepted; DAX optimization is deferred.

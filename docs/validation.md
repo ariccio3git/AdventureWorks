@@ -455,6 +455,39 @@ Page, 9 hidden tooltip pages and a Reset Filters bookmark built from scripted PB
 
 **Not tested:** Reset Filters click-through, slicer synchronization across pages, tooltip rendering for every visual and non-default contexts (manual validation).
 
+### 9.29 Reseller & Sales Force manual validation and final refinements (Step 29.5, 2026-12-13)
+
+**Manual validation (user, Power BI Desktop, not saved): 49 of 50 checks passed.** KPIs, analytical visuals, cross-filtering, snapshot behavior, quota guards, slicers and synchronization, tooltips, Reset Filters, navigation and report responsiveness passed. Responsiveness was accepted by the user. The open check: Account Value Tiers scrolled horizontally.
+
+**Refinements (PBIR only; no SQL or TMDL change):**
+- Account Value Tiers: headers Tier, Accounts, Net Sales, Share %, GP, GM %; explicit widths 60, 60, 74, 58, 62, 54 (368 of about 396 px), font unchanged (9 pt); loss coloring and interactions unchanged. Full T12M metric names in Tooltip Value Tier.
+- Tooltip alignment convention (report-design-standards §9) applied to the numeric tables of the reseller tooltip pages (At-Risk Accounts, Rep Scorecard, Quota Quarter, Account Bridge, Value Tier); the other four reseller tooltip pages hold text tables only.
+
+**Offline checks:** `powerbi-report-author validate` 0 errors (warnings: unreachable schema URLs only); field references resolve; only the tier table and tooltip visuals changed. Rendering awaits final visual confirmation.
+
+**Performance observation retained:** the Quota Attainment % strip query measured 11.3 s (§9.28). Responsiveness accepted; DAX optimization deferred.
+
+### 9.30 Reseller & Sales Force Analytics completion (Step 29.5, 2026-12-13)
+
+**Final visual confirmation (user, Power BI Desktop, after refresh): 10 of 10 passed.** The one failure of the original manual validation (49 of 50: Account Value Tiers horizontal scrolling) is resolved by the §9.29 refinements. All material analytical, functional, interaction, formatting and responsiveness checks pass. **Page complete.**
+
+**Desktop save:** the session that was saved started after the last external PBIR write (08:56:47 versus 08:55:32), so saving could not discard external edits. The save persisted the refreshed local data cache. Desktop's rewrites of PBIR and TMDL files were compared against a pre-save hash snapshot and reviewed before commit.
+
+**Post-save review (2026-12-13):** 73 files changed, 0 added, 0 deleted; Desktop closed, `.pbi/cache.abf` (gitignored, not committed) updated. The pre-save PBIR was regenerated from the deterministic page builder (hashes identical to the snapshot) and compared semantically to the saved files:
+- 71 report files: formatting only (whitespace, line endings, property order); no content change.
+- Scorecard: visualContainer schema 2.9.0 to 2.15.0, and the default `isCollapsed: false` on the Sales Group level omitted. Expand-all state (both levels pinned) unchanged. Accepted.
+- Account Value Tiers table: schema 2.9.0 to 2.15.0 (accepted), and **Auto-size column width turned on**, contrary to the §9.29 design. **Corrected to off**; the six explicit widths (60, 60, 74, 58, 62, 54) were retained. The corrected table matches the approved build apart from the schema version.
+- TMDL: the nine Step 29.4 measures are unchanged. The three Customer Analytics `Trend CY` measures moved position within `*Measures` with identical definitions. `PBI_QueryOrder` gained Dim_Employee, Fact_SalesQuota and Fact_ResellerSnapshot, and five date columns gained `UnderlyingDateTimeDataType = Date` (two in Fact_ResellerSnapshot, three in Fact_SalesQuota). This is Desktop metadata with no semantic effect. Accepted.
+- `diagramLayout.json` rewritten and excluded from the commit, as before.
+
+Targeted offline validation after the correction: report validation 0 errors (3 warnings: online schemas unreachable); metadata safeguard PASS. Desktop was not reopened; earlier suites were not repeated.
+
+**Retained limitations:** quota revenue and currency basis unconfirmed (warning shown); account ownership inferred from the latest order; the final source quarter (Q4 2013) is incomplete; native waterfall presentation (Prior Year bar colored as an increase, end bar labelled "Total"); Quota Attainment % strip 11.3 s (§9.28), accepted, optimization deferred.
+
+**Deferred:** the tooltip alignment standard (report-design-standards §9) is applied to earlier pages in the Corporate Branding & Visual Consistency phase.
+
+**Final model:** 32 tables, 181 measures, 14 relationships.
+
 ## 10. Approved exceptions
 
 None.

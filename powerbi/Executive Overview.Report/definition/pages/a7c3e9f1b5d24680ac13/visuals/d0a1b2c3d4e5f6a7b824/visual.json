@@ -1,5 +1,5 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "d0a1b2c3d4e5f6a7b824",
   "position": {
     "x": 1168,
@@ -58,7 +58,7 @@
               },
               "queryRef": "*Measures.Account Net Sales T12M",
               "nativeQueryRef": "Account Net Sales T12M",
-              "displayName": "Net Sales T12M"
+              "displayName": "Net Sales"
             },
             {
               "field": {
@@ -73,7 +73,7 @@
               },
               "queryRef": "*Measures.Account Net Sales T12M Share %",
               "nativeQueryRef": "Account Net Sales T12M Share %",
-              "displayName": "Share"
+              "displayName": "Share %"
             },
             {
               "field": {
@@ -88,7 +88,7 @@
               },
               "queryRef": "*Measures.Account Gross Profit T12M",
               "nativeQueryRef": "Account Gross Profit T12M",
-              "displayName": "Gross Profit"
+              "displayName": "GP"
             },
             {
               "field": {
@@ -103,7 +103,7 @@
               },
               "queryRef": "*Measures.Account Gross Margin % T12M",
               "nativeQueryRef": "Account Gross Margin % T12M",
-              "displayName": "Margin %"
+              "displayName": "GM %"
             }
           ]
         }
@@ -147,7 +147,7 @@
             "autoSizeColumnWidth": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "false"
                 }
               }
             },
@@ -158,6 +158,92 @@
                 }
               }
             }
+          }
+        }
+      ],
+      "columnWidth": [
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "60D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "Fact_ResellerSnapshot.Value Tier"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "60D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "*Measures.Observed Accounts"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "74D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "*Measures.Account Net Sales T12M"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "58D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "*Measures.Account Net Sales T12M Share %"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "62D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "*Measures.Account Gross Profit T12M"
+          }
+        },
+        {
+          "properties": {
+            "value": {
+              "expr": {
+                "Literal": {
+                  "Value": "54D"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "*Measures.Account Gross Margin % T12M"
           }
         }
       ],
