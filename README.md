@@ -4,9 +4,31 @@
 
 An AI-assisted enterprise business intelligence portfolio built on Microsoft's public AdventureWorks sample data. It is designed to demonstrate senior-level BI development across SQL, semantic modeling, data validation, report design, and source control.
 
-> **Status:** Five analytical report pages are complete and validated: **Executive Overview**, **Product Performance**, **Channel & Territory Performance**, **Customer Analytics** and **Reseller & Sales Force Analytics** (2026-12-13), on a validated SQL reporting layer and semantic model. Order & Fulfillment Analytics was deferred after a feasibility review. Next: **Corporate Branding & Visual Consistency**. Nothing has been published to the Power BI Service.
+> **Status:** Five analytical report pages are complete and validated: **Executive Overview**, **Product Performance**, **Channel & Territory Performance**, **Customer Analytics** and **Reseller & Sales Force Analytics** (2026-12-13), on a validated SQL reporting layer and semantic model. **Corporate Branding & Visual Consistency is complete** (2026-12-13): all five pages share the AdventureWorks corporate header and navigation. Order & Fulfillment Analytics was deferred after a feasibility review. Next: **Semantic Model Cleanup & Organization** (Step 32). Nothing has been published to the Power BI Service.
 
-![Executive Overview report, default view](assets/screenshots/executive-overview.png)
+### Report pages
+
+Default view of each page: Month Ending *Latest* (As Of Date 2013-11-30), Fiscal year to date, approved default slicers.
+
+**Executive Overview:** headline KPIs against prior year, performance by reporting period, monthly trend, and sales by channel, product category and territory.
+
+![Executive Overview page: six KPI cards, reporting-period table, monthly current-year versus prior-year trend, and Net Sales by channel, product category and sales territory](assets/screenshots/executive-overview.png)
+
+**Product Performance:** category, subcategory and product performance, top gains and declines, sales versus gross margin, and the top and bottom products by gross profit.
+
+![Product Performance page: product KPI cards, category-to-product matrix, monthly trend, top gains and declines, sales versus gross margin scatter, and top and bottom five products by gross profit](assets/screenshots/product-performance.png)
+
+**Channel & Territory Performance:** channel comparison, territory hierarchy, regional sales and regional gains and declines.
+
+![Channel & Territory Performance page: channel KPI cards, Net Sales by channel, channel performance table, monthly trend, sales territory hierarchy, Net Sales by region, and top regional gains and declines](assets/screenshots/channel-territory-performance.png)
+
+**Customer Analytics:** Internet consumers: new versus returning customers, customer mix by first purchase year, recency by frequency, concentration and territory performance.
+
+![Customer Analytics page: consumer KPI cards, monthly new versus returning customers, customer mix by first purchase year, recency-by-frequency heatmap, customer concentration and customer territory performance](assets/screenshots/customer-analytics.png)
+
+**Reseller & Sales Force Analytics:** sales representative scorecard against quota, quarterly sales versus quota, account growth bridge, account status and account value tiers.
+
+![Reseller & Sales Force Analytics page: reseller KPI cards, sales representative scorecard, quarterly sales versus quota, Net Sales growth bridge, account status by observed owner and account value tiers](assets/screenshots/reseller-sales-force-analytics.png)
 
 ## Business Objectives
 
@@ -21,7 +43,7 @@ Report roadmap (pages of one multi-page report, approved 2026-12-11, revised 202
 4. Customer Analytics: complete (2026-12-12)
 5. Reseller & Sales Force Analytics: complete (2026-12-13)
 
-Order & Fulfillment Analytics was **deferred** (2026-12-13): profiling showed that due and ship dates are fixed offsets of the order date and freight is a fixed 2.5% of sales, so lead time, on-time shipment, freight economics and backlog would carry no operational information ([data-discovery.md](docs/data-discovery.md) §14). Next: Corporate Branding & Visual Consistency.
+Order & Fulfillment Analytics was **deferred** (2026-12-13): profiling showed that due and ship dates are fixed offsets of the order date and freight is a fixed 2.5% of sales, so lead time, on-time shipment, freight economics and backlog would carry no operational information ([data-discovery.md](docs/data-discovery.md) §14). Corporate Branding & Visual Consistency is complete (2026-12-13). Next: Semantic Model Cleanup & Organization.
 
 Standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the pages above.
 
@@ -41,9 +63,22 @@ Because AdventureWorks contains historical sample data, "today" is defined by a 
 
 | Phase | Scope | Source | Status |
 |---|---|---|---|
-| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory, Customer Analytics, Reseller & Sales Force complete; Order & Fulfillment deferred; Corporate Branding & Visual Consistency next |
+| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory, Customer Analytics, Reseller & Sales Force complete; Order & Fulfillment deferred; Corporate Branding & Visual Consistency complete; Semantic Model Cleanup & Organization next |
 | 2 | Analytics engineering and ETL | `AdventureWorks2025` | Planned. Potential candidate: Manufacturing & Production Analytics (work orders), subject to independent source discovery |
 | 3 | Azure or Microsoft Fabric integration | To be determined | Under consideration |
+
+Phase 1 steps after Corporate Branding & Visual Consistency (Step 31):
+
+| Step | Milestone | Status |
+|---|---|---|
+| 32 | Semantic Model Cleanup & Organization | Next, not started |
+| 33 | About Page & Portfolio Authorship | Planned |
+| 34 | Final Portfolio Documentation | Planned |
+| 35 | Public GitHub Repository Preparation | Planned |
+| 36 | Power BI Service Publication | Planned |
+| 37 | Performance Optimization & Technical Debt | Planned |
+
+Phase 2 Manufacturing & Production Analytics remains a deferred candidate.
 
 ## Repository Structure
 
@@ -85,10 +120,11 @@ Folders will appear in the repository as content is added.
 - [Customer Analytics](docs/specs/customer-analytics.md) page for Internet consumers: customer SQL foundation, month-end snapshot, flow and snapshot measures reconciled to the original warehouse (milestone 9; [validation.md](docs/validation.md) §9.20–§9.25)
 - [Reseller & Sales Force Analytics](docs/specs/reseller-sales-force.md) page for reseller accounts and the sales force: quota attainment by credited representative, account growth bridge, observed-owner account status and value tiers; SQL foundation, model measures reconciled to the original warehouse, and manual validation (Steps 29.1–29.5; [validation.md](docs/validation.md) §9.26–§9.30)
 - [Order & Fulfillment feasibility review](docs/data-discovery.md) (§14): source profiling, metric suitability assessment and an evidence-based decision to defer the page (Steps 30.1–30.2)
+- Corporate Branding & Visual Consistency (Step 31): AdventureWorks logo, corporate header and native page navigation on all five pages; smoothed trends, conditional colours on totals and aligned tooltips; final visual validation 10 of 10 checks passed; five portfolio screenshots ([report-design-standards.md](docs/report-design-standards.md), [validation.md](docs/validation.md) §9.31–§9.33)
 
 **Next**
 
-- Corporate Branding & Visual Consistency phase, including the tooltip alignment standard for earlier pages ([report-design-standards.md](docs/report-design-standards.md) §9)
+- Step 32, Semantic Model Cleanup & Organization: Measure Killer audit and dependency review; unused column and measure cleanup; model object visibility and metadata standards; Model View layout; report filter visibility and governance; regression validation and Git checkpoint ([architecture.md](docs/architecture.md) §12). It precedes the About page
 
 **Deferred**
 

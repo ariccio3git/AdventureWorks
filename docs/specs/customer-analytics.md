@@ -1,6 +1,6 @@
 # Customer Analytics: Page Specification
 
-**Status:** **in progress, not complete.** Design approved 2026-12-11 (Step 28, with the modifications recorded in §9). The SQL foundation (Step 28.1, [validation.md](../validation.md) §9.20) and the semantic model, measures, field parameters and warning configuration (Step 28.2, §9.21) are built and validated. The report page is not built. Not published.
+**Status:** **complete (2026-12-12).** Design approved 2026-12-11 (Step 28, with the modifications recorded in §9). SQL foundation (Step 28.1, [validation.md](../validation.md) §9.20); semantic model, measures, field parameters and warning configuration (Step 28.2, §9.21); report page and refinements (Steps 28.3–28.4); final validation and completion (Step 28.5, §9.25). The page carries the corporate header since Step 31.2 ([report-design-standards.md](../report-design-standards.md) §4). Not published.
 
 This spec covers page behavior only. Metric definitions and classification rules are in [metrics.md](../metrics.md) §9. SQL objects and proposed relationships are in [architecture.md](../architecture.md) §5.5. Profiling evidence is in [data-discovery.md](../data-discovery.md) §12. Shared presentation rules are in [report-design-standards.md](../report-design-standards.md).
 

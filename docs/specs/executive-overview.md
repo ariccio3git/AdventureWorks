@@ -28,7 +28,7 @@ Content is **Approved** unless labeled **Proposed** or **Open**.
 | Territory performance | Sales territories |
 | Category performance | Product categories |
 
-A hybrid executive layout on one 1600 x 940 page (900 before the page navigator was added, 2026-12-10), the first page of the multi-page report. Theme: [adventureworks-executive.json](../../assets/themes/adventureworks-executive.json).
+A hybrid executive layout on one 1600 x 940 page (900 before the page navigator was added, 2026-12-10), the first page of the multi-page report. The top 48 px hold the corporate header shared by every page: logo, wordmark and native page navigator (Step 31.2; [report-design-standards.md](../report-design-standards.md) §2 Corporate identity and §4 Header). Theme: [adventureworks-executive.json](../../assets/themes/adventureworks-executive.json).
 
 ## 3. Slicers and the As Of Date
 

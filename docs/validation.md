@@ -543,6 +543,44 @@ Numeric values stay centered, labels left-aligned; measures, formats, colors, fi
 
 **Step 31.3 complete.**
 
+### 9.33 Final visual validation and portfolio screenshots (Step 31.4, 2026-12-13)
+
+**Final visual validation (user, Power BI Desktop): 10 of 10 checks passed.** All five analytical pages are visually approved; no presentation defect is outstanding. Desktop was closed without saving.
+
+**Screenshot capture.** The automated method was tested first on Executive Overview, in a scratch folder only (`powerbi-report-author preview --host desktop --screenshot`):
+- Scale 2 is a genuine re-render, not an upscale: only 21.6% of 2 × 2 pixel blocks were identical (nearest-neighbour upscaling gives about 100%), 1.7% of pixels matched a bilinear midpoint, and the image had more distinct colours than scale 1.
+- It captures the whole Desktop window as currently rendered: gray margins, the collapsed Filters strip, and any selection handles or hover icons. Its page size follows the window and zoom; at one window size the page was 1 px taller than the visible area.
+- In two consecutive captures in a fresh Desktop session, a thin navy outline was drawn around the header band. The band's outline and border are off in the PBIR, so Desktop draws it. It could not be cropped without cutting the header.
+
+The final set was therefore **captured manually** from the Desktop canvas after Desktop was closed and reopened without saving. No image was resized, resampled or retouched.
+
+| File (`assets/screenshots/`) | Dimensions | Size (bytes) | Page tab selected |
+|---|---|---|---|
+| `executive-overview.png` | 2328 × 1368 | 261,380 | Executive Overview |
+| `product-performance.png` | 2328 × 1368 | 279,649 | Product Performance |
+| `channel-territory-performance.png` | 2328 × 1368 | 241,892 | Channel & Territory Performance |
+| `customer-analytics.png` | 2328 × 1368 | 226,722 | Customer Analytics |
+| `reseller-sales-force-analytics.png` | 2328 × 1368 | 259,178 | Reseller & Sales Force Analytics |
+
+All five are valid 8-bit RGBA PNGs (lossless) with identical dimensions. They are 1.455 times the 1600 × 940 target, at aspect 1.7018 against 1.7021. Inspection confirmed on every page: complete branding (logo, wordmark, navigator), the correct selected tab, Month Ending *Latest*, YTD, Fiscal, *As of November 30, 2013*, approved default slicers, all visuals present, no Filters pane, no selection handles, no hover icons, no tooltip overlays.
+
+**Edge findings (pixel analysis, not retouched):**
+- About 1 px of Desktop surround at the outer edges: a gray column at the left and right, a short dark segment (x 1082–1258) in the top row, and faint marks in the bottom row.
+- On all five pages, the same thin navy outline around the 1600 × 48 header band as in the automated test. Desktop renders it; it is not authored.
+- `product-performance.png` and `reseller-sales-force-analytics.png` only: a 2 px near-black frame (RGB 16,16,16) around the full image. It is probably the Desktop canvas focus outline or the capture selection border. The other three images do not have it.
+
+**Accepted (user, 2026-12-13):** all five screenshots are accepted as captured. The edge differences above, including the 2 px frame on Product Performance and Reseller & Sales Force Analytics, are an accepted limitation of the portfolio screenshots, not report defects. The images are not to be recaptured, cropped, resized or retouched.
+
+**Post-session hash verification** against the Step 31.4 pre-flight baseline (544 tracked files, `b966e77`):
+- 543 of 544 files are unchanged. The only difference is `executive-overview.png`, which was intentionally replaced; the other four screenshots are new files.
+- All 18 high-risk watch-list files are unchanged.
+- A recursive comparison with the pre-save report and model definition snapshots found no difference apart from the local, ignored `.pbi` cache folder.
+- PBIR, TMDL, SQL, DAX, the theme and the branding assets are unchanged. Desktop was not running at verification.
+
+**PBIR validation:** `powerbi-report-author validate`: 0 errors, 3 warnings (online schemas unreachable). Reconciliation suites were not repeated.
+
+**Step 31.4 complete; Step 31 (Corporate Branding & Visual Consistency) complete.**
+
 ## 10. Approved exceptions
 
 None.

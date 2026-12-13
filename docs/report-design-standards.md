@@ -16,7 +16,17 @@ One multi-page report on the shared `AdventureWorks Sales` semantic model (appro
 | 4 | Customer Analytics | Complete (2026-12-12) |
 | 5 | Reseller & Sales Force Analytics | Complete (2026-12-13) |
 
-Approved roadmap 2026-12-11, revised 2026-12-13. **Order & Fulfillment Analytics is deferred** and has no page: due and ship dates are fixed offsets of the order date and freight is a fixed share of sales, so the source lacks meaningful operational variation ([data-discovery.md](data-discovery.md) §14). **In progress: Corporate Branding & Visual Consistency** across the five pages: corporate identity and header (Step 31.2) complete (validated 2026-12-13, [validation.md](validation.md) §9.31); report-wide visual consistency (Step 31.3: smoothed trends, colors on totals, tooltip alignment) complete (validated 2026-12-13, [validation.md](validation.md) §9.32). Next: Step 31.4, final visual validation and completion. The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages.
+Approved roadmap 2026-12-11, revised 2026-12-13. **Order & Fulfillment Analytics is deferred** and has no page: due and ship dates are fixed offsets of the order date and freight is a fixed share of sales, so the source lacks meaningful operational variation ([data-discovery.md](data-discovery.md) §14). **Corporate Branding & Visual Consistency is complete** (Step 31, 2026-12-13) across the five pages: corporate identity and header (Step 31.2, [validation.md](validation.md) §9.31); report-wide visual consistency (Step 31.3: smoothed trends, colors on totals, tooltip alignment, §9.32); final visual validation, 10 of 10 checks passed, and portfolio screenshots (Step 31.4, §9.33). The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages.
+
+### Portfolio screenshots
+
+One PNG per visible page in `assets/screenshots/` (`executive-overview`, `product-performance`, `channel-territory-performance`, `customer-analytics`, `reseller-sales-force-analytics`), used by the README. Hidden tooltip pages are not captured.
+
+- **State:** default view after Reset Filters: Month Ending *Latest*, YTD, Fiscal, approved default slicers; the page's own tab selected in the navigator; no visual selected, no hover icons or tooltips.
+- **Content:** canvas only: no Desktop chrome, gray margins or Filters pane; the complete header and every visual visible.
+- **Size:** the 1600 × 940 aspect ratio (80:47) at 1600 × 940 or a higher native resolution, the same for all five pages; lossless PNG; never upscaled, resized or retouched. The 2026-12-13 set is 2328 × 1368.
+- **Method:** manual capture of the Desktop canvas (Snipping Tool) after closing and reopening Desktop without saving. Automated capture (`powerbi-report-author preview --screenshot`) renders genuinely at higher scale but records the whole window, including margins, the Filters strip and the current interaction state, and its page size follows the window; it was not used for the final set ([validation.md](validation.md) §9.33).
+- Do not save Desktop after a capture session; verify the definitions against a pre-capture hash baseline.
 
 Tooltip pages are hidden. Every visible page has the corporate header (§4): the AdventureWorks logo and wordmark on the left and a native **page navigator** to their right (272, 8, 1304 × 32; current page filled primary), which lists new pages automatically.
 
