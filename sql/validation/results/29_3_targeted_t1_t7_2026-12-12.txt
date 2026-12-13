@@ -1,0 +1,54 @@
+﻿Reseller targeted checks 2026-12-12 16:58:56 | localhost:51928 | 47 s | queries 34 | oracle values 2482 + 601
+QUOTA   match  662  mismatch 0
+FLOW    match  382  mismatch 0
+ACC     match   41  mismatch 1
+GUARD   match   73  mismatch 0
+BRIDGE  match   60  mismatch 0
+RECON   match    8  mismatch 0
+MOVE    match    8  mismatch 0
+SNAP    match   11  mismatch 1
+SNAPCAT match   30  mismatch 0
+OWNER   match  107  mismatch 0
+FIXED   match   22  mismatch 0
+ISO     match   57  mismatch 0
+CORE    match   24  mismatch 0
+CUST    match   23  mismatch 0
+  ACC Emp:290 Net Sales per Account CY expected [1.2249870750000000e+004] actual [12249.8708]
+  SNAP 2012-11-30 At-Risk Year Earlier expected [] actual [11]
+Query durations:
+     6.4 s  Q1 T1 quota, all employees, 8 cases
+     6.3 s  Q2 T1 quota by sales group, 4 cases
+     6.1 s  Q3 T1 quota by sales group, 4 cases
+     4.4 s  Q4 T1 quota by employee, 2013-11-30|Fiscal|YTD
+     4.0 s  Q5 T1 quota by employee, 2012-03-31|Calendar|R12M
+     1.0 s  Q6 T2 flows by Employee Key, 2 cases
+     0.9 s  Q7 T2 flows by Sales Group, 2 cases
+     0.1 s  Q8 T2 Accounts Served matrix with total
+     0.5 s  Q9 T3 guard Product: Category Bikes
+     0.5 s  Q10 T3 guard Territory: United States
+     0.5 s  Q11 T3 guard Reseller: Business Type Warehouse
+     0.5 s  Q12 T3 guard Order: first observed order
+     0.5 s  Q13 T3 guard Snapshot: Account Status Current
+     2.5 s  Q14 T3 guard Channel: Internet
+     2.6 s  Q15 T3 guard Channel: Reseller (supported)
+     2.5 s  Q16 T3 guard Sales Group: North American (supported)
+     0.1 s  Q17 T3 visual axis product x business type
+     0.8 s  Q18 T4 bridge 2013-11-30|Fiscal|YTD Emp:283
+     0.7 s  Q19 T4 bridge 2013-11-30|Fiscal|YTD Country:United States
+     0.7 s  Q20 T4 bridge 2013-11-30|Fiscal|YTD Bt:Warehouse
+     0.8 s  Q21 T4 bridge 2012-12-31|Fiscal|YTD Emp:283
+     0.1 s  Q22 T5 snapshot totals, 2 dates
+     0.1 s  Q23 T5 snapshot Account Status, 2 dates
+     0.1 s  Q24 T5 snapshot Value Tier, 2 dates
+     0.1 s  Q25 T5 observed owner totals
+     0.0 s  Q26 T5 owner x status x tier
+     0.1 s  Q27 T5 fixed tiers under Bt:Warehouse
+     0.0 s  Q28 T5 fixed tiers under Country:United States
+     0.1 s  Q29 T6 every reporting period x calendar type
+     0.7 s  Q30 T6 calculation items and Dim_Date
+     1.3 s  Q31 T7 core sales by channel, CY/PY
+     0.5 s  Q32 T7 customer flows 2013-11-30 Calendar YTD
+     0.1 s  Q33 T7 customer snapshot 2013-11-30
+     0.0 s  Q34 T7 customer deciles 2013-11-30
+TOTAL   match 1508  mismatch 2
+OVERALL: FAIL

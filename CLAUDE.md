@@ -60,6 +60,10 @@ Saving a Desktop window overwrites PBIR and TMDL files with its in-memory copy, 
 - Before semantic model development, validate source grain, keys, relationships, and data quality.
 - Reconcile important DAX measures to independent SQL on the original warehouse tables, not the reporting views. Follow the gates in `docs/validation.md` and record results there.
 - Document material discrepancies and limitations. Never claim validation succeeded without evidence.
+- DAX validation runners: run one at a time against an idle engine; smoke-test a new runner on one section first.
+- Prefer grouped queries (one per case or scope family) over one query per filter context; aim for tens of queries, not hundreds.
+- Log each query's start, end, duration and each mismatch incrementally, and cancel from the client (watchdog) at about 60 s. The ADOMD CommandTimeout alone is not reliable.
+- If a query exceeds 60 s, isolate it; do not rerun the suite. Treat a missing oracle key as untested, not as blank.
 
 ## Documentation
 Create each only when needed. Read on demand; do not `@`-import.

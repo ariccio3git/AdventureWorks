@@ -222,13 +222,17 @@ Key validation (details in [validation.md](validation.md)): stability across ref
 | `Dim_Order` | Channel-qualified sales order | Order Key | Order Key, Order Sequence, Is First Observed Order, First Observed Order Date (hidden); First Observed Year, Order Type (sorted by hidden Order Type Sort) | `vw_Dim_Order` (Step 28.2) |
 | `Fact_CustomerSnapshot` | Internet consumer × calendar month-end | None loaded | Snapshot Date, Customer Key, Sales Territory Key and the to-date values (hidden, behind measures); First Observed Year, Recency Band, Frequency Band (sorted by hidden sort columns), Net Sales Value Decile | `vw_Fact_CustomerSnapshot` (Step 28.2) |
 | `Param_CustomerLifecycleMetric`, `Param_CustomerValueMetric` | Metric option | — | Field parameters for the Customer Analytics lifecycle matrix and value concentration visual | Model (field parameter) |
+| `Dim_Employee` | Selling employee (+ -1 Internet) | Employee Key | Employee Name, Job Title, Employee Role, Manager Name, Sales Group; keys hidden | `vw_Dim_Employee` (Step 29.3) |
+| `Fact_SalesQuota` | Employee × quota quarter | None loaded | Employee Key, Quota Quarter Start / End, Sales Amount Quota, Source Quota Date, Date Offset Days (all hidden, behind the Quota measures) | `vw_Fact_SalesQuota` (Step 29.3) |
+| `Fact_ResellerSnapshot` | Reseller × calendar month-end | None loaded | Keys and T12M values hidden; Last Order Date, Months Since Last Order, Account Status, Account Trend, Value Tier (sorted by hidden sort columns) | `vw_Fact_ResellerSnapshot` (Step 29.3) |
+| `Param_AccountBridge` | Bridge step | — | Bridge Step (sorted by hidden Bridge Step Sort), hidden Class Code; seven static rows | Model (static, Step 29.3) |
 
 - **Product:** join on Product Key only; never look up versions by date (discovery §7 issue 1).
 - **Independent dimensions retained (approved 2026-12-09 consolidation review):** `Dim_SalesChannel` and `Dim_SalesTerritory` stay separate from `Dim_Customer`, with their foreign keys in `Fact_Sales`; flattening was evaluated and rejected. Customer Type (who the buyer is) and Sales Channel (how the order was placed) correspond one-to-one in the current source, because each fact table carries one purchasing-entity type, but they are different business concepts and both are kept. The sales territory recorded on each transaction is preserved; it matches the customer's geography territory on every line today [V] (discovery §5), which is not guaranteed in future sources.
 - **Geographic naming:** `Dim_Customer` exposes **Customer Country** (where the buyer is located) and `Dim_SalesTerritory` exposes **Sales Territory Country** (the sales region's country). Both are preserved.
 - **Territory:** analyze by the fact's territory (discovery §5). Geography is flattened into `Dim_Customer`, so there is no second path to territory.
 - `Sales Territory` key 11 (`NA`) has no sales in either fact [V] and is **excluded** in `vw_Dim_SalesTerritory` (approved 2026-12-09, leaving 10 members). KEY-04c re-verifies the exclusion on every deployment; if a fact row ever references key 11 it fails and the exclusion is reconsidered.
-- **[Deferred]:** Due and Ship dates (as inactive relationships to `Dim_Date`), Promotion, Currency, Employee, discount, tax and freight columns, order and line numbers in the model.
+- **[Deferred]:** Due and Ship dates (as inactive relationships to `Dim_Date`), Promotion, Currency, discount, tax and freight columns, order and line numbers in the model. Employee was added in Step 29.3 (`Dim_Employee`, `Fact_Sales[Employee Key]`).
 
 ### 7.2 Relationships
 
@@ -254,6 +258,8 @@ Hidden metadata: Config_ReportingCutoff · Config_CoverageBoundary · Config_Sou
 ```
 
 **Customer Analytics additions (Step 28.2, 2026-12-11):** `Dim_Order` → `Fact_Sales` (Order Key); `Dim_Customer` → `Fact_CustomerSnapshot` (Customer Key); `Dim_SalesTerritory` → `Fact_CustomerSnapshot` (Sales Territory Key). All single-direction, many-to-one and active, for 8 relationships in total. `Fact_CustomerSnapshot` is deliberately **not** related to `Dim_Date`: snapshot measures select one date, `[Customer Snapshot Date]`, explicitly (§5.5). Further disconnected tables: `Param_ProductTrendKPI`, `Param_ChannelTrendKPI`, `Param_CustomerLifecycleMetric` and `Param_CustomerValueMetric`. Further hidden metadata: `Config_ComparisonRuleMetric` and `Config_ComparisonRuleCondition`.
+
+**Reseller & Sales Force additions (Step 29.3, 2026-12-12):** six relationships, all single-direction, many-to-one and active, for 14 in total. `Dim_Employee` → `Fact_Sales` (credited representative), → `Fact_SalesQuota` (quota holder), → `Fact_ResellerSnapshot` (Observed Owner Employee Key: inferred owner); `Dim_Date` → `Fact_SalesQuota` (Quota Quarter Start); `Dim_Customer` and `Dim_SalesTerritory` → `Fact_ResellerSnapshot`. Every path runs from a dimension into a fact, so there is no ambiguous path and no fact filters another fact. `Fact_ResellerSnapshot` is not related to `Dim_Date` (snapshot date selected by measures). Quota-quarter eligibility is decided by the measures, not by the `Dim_Date` relationship. `config.ResellerAccountThreshold` is not loaded: its bands are applied in SQL and reach the model as columns. Disconnected: `Param_AccountBridge`. Measures: [metrics.md](metrics.md) §10.1.
 
 ### 7.3 Storage, refresh and performance
 

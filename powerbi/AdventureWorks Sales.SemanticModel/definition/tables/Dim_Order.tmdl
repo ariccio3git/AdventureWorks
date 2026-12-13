@@ -68,14 +68,33 @@ table Dim_Order
 		sourceColumn: Order Type
 		sortByColumn: 'Order Type Sort'
 
+	/// Reseller orders: calendar months between the previous order month and this order month (any representative); blank for the first order and for Internet orders.
+	column 'Months Since Prior Order'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: 02322e9e-9466-4693-a84b-03610d6cfd45
+		summarizeBy: none
+		sourceColumn: Months Since Prior Order
+
+	/// Reseller orders: True when the order follows the account's previous order (any representative) by 7 or more calendar months (config.ResellerAccountThreshold). Blank for Internet orders.
+	column 'Is Reactivation Order'
+		dataType: boolean
+		isHidden
+		isAvailableInMdx: false
+		lineageTag: 861c6270-e0c9-4c66-91ee-7ccd4277e9e5
+		summarizeBy: none
+		sourceColumn: Is Reactivation Order
+
 	partition Dim_Order = m
 		mode: import
 		source =
 				let
 				    Source = Sql.Database(Server, Database),
 				    Navigation = Source{[Schema = "reporting", Item = "vw_Dim_Order"]}[Data],
-				    Selected = Table.SelectColumns(Navigation, {"Order Key", "Order Sequence", "Is First Observed Order", "First Observed Order Date", "First Observed Year", "Order Type", "Order Type Sort"}),
-				    Typed = Table.TransformColumnTypes(Selected, {{"Order Key", Int64.Type}, {"Order Sequence", Int64.Type}, {"Is First Observed Order", type logical}, {"First Observed Order Date", type date}, {"First Observed Year", Int64.Type}, {"Order Type", type text}, {"Order Type Sort", Int64.Type}})
+				    Selected = Table.SelectColumns(Navigation, {"Order Key", "Order Sequence", "Is First Observed Order", "First Observed Order Date", "First Observed Year", "Order Type", "Order Type Sort", "Months Since Prior Order", "Is Reactivation Order"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"Order Key", Int64.Type}, {"Order Sequence", Int64.Type}, {"Is First Observed Order", type logical}, {"First Observed Order Date", type date}, {"First Observed Year", Int64.Type}, {"Order Type", type text}, {"Order Type Sort", Int64.Type}, {"Months Since Prior Order", Int64.Type}, {"Is Reactivation Order", type logical}})
 				in
 				    Typed
 

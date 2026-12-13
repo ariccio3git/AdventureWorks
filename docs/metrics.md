@@ -295,7 +295,7 @@ Cohort retention curves and heatmaps (their pattern is a calendar artifact; see 
 
 ## 10. Reseller and sales force metrics (approved 2026-12-12, Step 29.2)
 
-Scope: reseller accounts (B2B) and sales employees. Page behavior, measure design, quota guards and bridge precedence: [specs/reseller-sales-force.md](specs/reseller-sales-force.md). SQL foundation deployed (Step 29.2); **measures not built.**
+Scope: reseller accounts (B2B) and sales employees. Page behavior, measure design, quota guards and bridge precedence: [specs/reseller-sales-force.md](specs/reseller-sales-force.md). SQL foundation deployed (Step 29.2); measures built in the model (Step 29.3, below).
 
 | Term | Definition |
 |---|---|
@@ -316,3 +316,27 @@ Scope: reseller accounts (B2B) and sales employees. Page behavior, measure desig
 Band values and tolerances are configuration (`config.ResellerAccountThreshold`). Registered metrics (`config.MetricCatalog`, Reseller scope): New, Returning and Reactivated Accounts, Sales Quota, Quota-Eligible Sales, Quota Attainment %, Quota Variance. Warnings: first observed basis, and unconfirmed quota basis (`sql/config/85_add_reseller_warnings.sql`).
 
 **Excluded:** quota allocation to product, territory or account; pro-rated partial quarters; declared `DimReseller.OrderFrequency` (contradicted by observed gaps); `DimEmployee` territory; churn prediction; commissions.
+
+### 10.1 Model measures (Step 29.3)
+
+Display folders: Quota, Accounts, Account Snapshot, Account Bridge, Presentation; helpers in Internal. Measures registered in `Config_MetricCatalog` (Sales Quota, Quota-Eligible Sales, Quota Attainment %, Quota Variance, New / Returning / Reactivated Accounts) take the `Calc_Comparison` items; all others pass through unchanged.
+
+| Measure | Definition in the model |
+|---|---|
+| Active Accounts, Accounts Served | The existing `Active Resellers` (distinct Customer Key on order lines, so zero or negative lines count as activity). Under a representative it is accounts served by the credited representative; totals are recalculated distinct counts, never sums. No duplicate measure was created |
+| Sales Quota | Quota rows of the quarters that are **complete in the date context**: every day of the quarter is in context and the quarter ends on or before the effective As Of Date. The `Dim_Date` relationship on Quota Quarter Start alone never makes a quarter eligible |
+| Quota-Eligible Sales | For each quota row of those quarters, Net Sales of that employee inside that quarter (raw column sums, so a reapplied calculation item cannot change the quarter); 0 when quota exists and nothing was sold |
+| Quota Attainment %, Quota Variance | Eligible ÷ Quota and Eligible − Quota, aggregated first |
+| Comparable coverage | When the date context is the PY window and its complete quota quarters (in the same employee context) number differently from the CY window's, the four quota measures return blank **for PY only**: CY values stay, and Var, Var %, Var Display and Comparison Status show no comparison. Example: R12M to 2012-03-31 (4 quarters versus 1) |
+| Filter guards | All quota measures are blank when `Dim_Product`, `Dim_SalesTerritory`, `Dim_Customer` (any reseller or business type) or `Dim_Order` is cross-filtered, when `Fact_Sales`, `Fact_ResellerSnapshot` or `Fact_CustomerSnapshot` is filtered directly, or when Reseller is not in the Sales Channel selection. `Dim_Employee`, `Dim_Date` and the parameter tables are supported. Visual selections (cross-highlighting) arrive as the same filters |
+| Complete Quota Quarters, Quarters Meeting Quota | Always the CY window (explicit window, independent of calculation items). A quarter is met when the context's aggregate eligible sales reach its aggregate quota: per representative on a representative row, for the group on a group row |
+| Quarterly Quota, Quarterly Quota-Eligible Sales | Quarter axis: full quota of each quarter whose days up to the As Of Date are all in context, including the quarter in progress, against sales to date. Attainment uses `Quota Attainment %`, which stays blank for the quarter in progress. `Quota Quarter Status`: "Complete" or "In progress: n of 3 months" |
+| New / Returning Accounts | Active Resellers whose first observed order (any representative) is on or after / before the start of the context's date range; 0 instead of blank when accounts are active |
+| Reactivated Accounts | Returning accounts whose first order in the context (lowest Order Sequence under the current filters) has `Is Reactivation Order` |
+| Net Sales per Account (CY, PY) | Reseller Net Sales ÷ Active Resellers; explicit CY and PY versions apply the calculation item to numerator and denominator |
+| Observed Accounts, At-Risk Accounts (and Year Earlier), Declining Accounts, Account Net Sales / Gross Profit / Gross Margin % T12M, T12M Share % | Single snapshot at the effective As Of Date (`Reseller Snapshot Date`, blank when no month-end snapshot exists). At-Risk = Overdue + Lapsed. Independent of Reporting Period, Calendar Type, `Dim_Date` and calculation items. `Dim_Employee` filters by observed owner |
+| Account Bridge Value, Account Bridge Accounts | `Param_AccountBridge` steps. Population and precedence as specs §5; value per class CY − PY, Prior Year step = PY Net Sales; with no step filter the value is CY Net Sales and the classes sum exactly to the Net Sales variance |
+
+**Bridge under representative filters.** Classes are computed on the orders credited to the selected representatives: an account that moved to another representative is Lost Activity for the old one and Growing (or Reactivated) for the new one; it is never New, because New uses the account's first order with any representative. `Account Bridge Notes` counts both kinds of move in the context and states that Lost Activity is not churn. Territory and Business Type filters restrict the orders and accounts the same way.
+
+**Data facts that limit the tests.** The source has no reseller order or line with zero or negative Net Sales and no quota row without sales in its quarter, so "activity without positive sales" and "quota without sales" exist only by construction. Both are handled (order presence, `+ 0`) and exercised by the in-progress quarter at As Of 2013-10-15, which has quota but no sales yet.

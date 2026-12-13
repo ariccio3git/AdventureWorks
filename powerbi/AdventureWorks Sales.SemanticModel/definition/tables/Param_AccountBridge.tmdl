@@ -1,0 +1,47 @@
+/// Disconnected table of the Net Sales bridge steps by account classification: Prior Year (start value) and the six classes New, Reactivated, Growing, Declining, Lost Activity, Unchanged. Each account in the CY or PY window gets exactly one class by precedence (New, Lost Activity, Reactivated, Growing, Declining, Unchanged); the classes sum to the Net Sales variance. Reporting-period classification, distinct from the snapshot Account Trend. Rules: metrics.md section 10.
+table Param_AccountBridge
+	lineageTag: 795ae6b0-7ea5-4573-8066-4b69b7498fe4
+
+	/// Display order of the bridge steps (Prior Year = 0 to Unchanged = 6).
+	column 'Bridge Step Sort'
+		dataType: int64
+		isHidden
+		lineageTag: d491a157-a269-44e8-b71d-30c786cb4cd4
+		summarizeBy: none
+		sourceColumn: [Bridge Step Sort]
+
+	/// Classification precedence code: 0 Prior Year, 1 New, 2 Lost Activity, 3 Reactivated, 4 Growing, 5 Declining, 6 Unchanged. Used by the bridge measures.
+	column 'Class Code'
+		dataType: int64
+		isHidden
+		isAvailableInMdx: false
+		lineageTag: ae0e1092-704d-4916-834e-b6b5e684af7c
+		summarizeBy: none
+		sourceColumn: [Class Code]
+
+	/// Bridge step: Prior Year (start), New, Reactivated, Growing, Declining, Lost Activity, Unchanged. Use with Account Bridge Value and Account Bridge Accounts.
+	column 'Bridge Step'
+		dataType: string
+		lineageTag: 7f82676b-322d-4269-bb5b-ff669d0e14e2
+		summarizeBy: none
+		sourceColumn: [Bridge Step]
+		sortByColumn: 'Bridge Step Sort'
+
+	partition Param_AccountBridge = calculated
+		mode: import
+		source =
+				DATATABLE (
+				    "Bridge Step", STRING,
+				    "Bridge Step Sort", INTEGER,
+				    "Class Code", INTEGER,
+				    {
+				        { "Prior Year", 0, 0 },
+				        { "New", 1, 1 },
+				        { "Reactivated", 2, 3 },
+				        { "Growing", 3, 4 },
+				        { "Declining", 4, 5 },
+				        { "Lost Activity", 5, 2 },
+				        { "Unchanged", 6, 6 }
+				    }
+				)
+

@@ -94,14 +94,24 @@ table Fact_Sales
 		summarizeBy: none
 		sourceColumn: Total Product Cost
 
+	/// Foreign key to Dim_Employee: the representative credited on the sale (transaction time); -1 on Internet lines.
+	column 'Employee Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: 63a3baed-e0bc-412c-8c2c-79fea9979d79
+		summarizeBy: none
+		sourceColumn: Employee Key
+
 	partition Fact_Sales = m
 		mode: import
 		source =
 				let
 				    Source = Sql.Database(Server, Database),
 				    Navigation = Source{[Schema = "reporting", Item = "vw_Fact_Sales"]}[Data],
-				    Selected = Table.SelectColumns(Navigation, {"Sales Channel Key", "Order Date", "Product Key", "Sales Territory Key", "Customer Key", "Order Key", "Order Quantity", "Sales Amount", "Total Product Cost"}),
-				    Typed = Table.TransformColumnTypes(Selected, {{"Sales Channel Key", Int64.Type}, {"Order Date", type date}, {"Product Key", Int64.Type}, {"Sales Territory Key", Int64.Type}, {"Customer Key", Int64.Type}, {"Order Key", Int64.Type}, {"Order Quantity", Int64.Type}, {"Sales Amount", Currency.Type}, {"Total Product Cost", Currency.Type}})
+				    Selected = Table.SelectColumns(Navigation, {"Sales Channel Key", "Order Date", "Product Key", "Sales Territory Key", "Customer Key", "Order Key", "Order Quantity", "Sales Amount", "Total Product Cost", "Employee Key"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"Sales Channel Key", Int64.Type}, {"Order Date", type date}, {"Product Key", Int64.Type}, {"Sales Territory Key", Int64.Type}, {"Customer Key", Int64.Type}, {"Order Key", Int64.Type}, {"Order Quantity", Int64.Type}, {"Sales Amount", Currency.Type}, {"Total Product Cost", Currency.Type}, {"Employee Key", Int64.Type}})
 				in
 				    Typed
 

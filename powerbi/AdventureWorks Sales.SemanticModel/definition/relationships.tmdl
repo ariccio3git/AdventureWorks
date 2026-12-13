@@ -30,3 +30,27 @@ relationship Fact_CustomerSnapshot_SalesTerritoryKey_Dim_SalesTerritory
 	fromColumn: Fact_CustomerSnapshot.'Sales Territory Key'
 	toColumn: Dim_SalesTerritory.'Sales Territory Key'
 
+relationship Fact_Sales_EmployeeKey_Dim_Employee
+	fromColumn: Fact_Sales.'Employee Key'
+	toColumn: Dim_Employee.'Employee Key'
+
+relationship Fact_SalesQuota_EmployeeKey_Dim_Employee
+	fromColumn: Fact_SalesQuota.'Employee Key'
+	toColumn: Dim_Employee.'Employee Key'
+
+relationship Fact_SalesQuota_QuotaQuarterStart_Dim_Date
+	fromColumn: Fact_SalesQuota.'Quota Quarter Start'
+	toColumn: Dim_Date.Date
+
+relationship Fact_ResellerSnapshot_CustomerKey_Dim_Customer
+	fromColumn: Fact_ResellerSnapshot.'Customer Key'
+	toColumn: Dim_Customer.'Customer Key'
+
+relationship Fact_ResellerSnapshot_SalesTerritoryKey_Dim_SalesTerritory
+	fromColumn: Fact_ResellerSnapshot.'Sales Territory Key'
+	toColumn: Dim_SalesTerritory.'Sales Territory Key'
+
+relationship Fact_ResellerSnapshot_ObservedOwnerEmployeeKey_Dim_Employee
+	fromColumn: Fact_ResellerSnapshot.'Observed Owner Employee Key'
+	toColumn: Dim_Employee.'Employee Key'
+

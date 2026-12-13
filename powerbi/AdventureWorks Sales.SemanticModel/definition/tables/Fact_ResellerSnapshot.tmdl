@@ -1,0 +1,152 @@
+/// Point-in-time reseller account state: one row per reseller per calendar month-end (2011-01-31 to the reporting cutoff), only for resellers observed by that date, 14,083 rows. Semi-additive: never aggregate across snapshot dates. Not related to Dim_Date; Account Snapshot measures select the single snapshot at the Effective As Of Date. Dim_Employee filters it as the observed owner (representative on the latest order on or before the snapshot date, inferred, not an assignment). Source: reporting.vw_Fact_ResellerSnapshot. Rules: metrics.md section 10.
+table Fact_ResellerSnapshot
+	lineageTag: e2b75500-fa6c-40d1-bd4d-2a96d129e9e9
+
+	/// Calendar month-end of the snapshot. Hidden: measures select it from the Effective As Of Date; never use it on an axis to sum states across months.
+	column 'Snapshot Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
+		lineageTag: b9f6b2d6-2830-41cf-a6d1-c6a43b99594c
+		summarizeBy: none
+		sourceColumn: Snapshot Date
+
+	/// Foreign key to Dim_Customer (reseller, type-qualified).
+	column 'Customer Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: 8e7e8a63-ca6d-479c-806e-78d88b3664b7
+		summarizeBy: none
+		sourceColumn: Customer Key
+
+	/// Foreign key to Dim_Employee: representative on the account's latest order on or before the snapshot date (highest order number on that date). Inferred, not an assignment.
+	column 'Observed Owner Employee Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: 1c3e401a-4cea-4231-b3ac-3d1fcc8960dd
+		summarizeBy: none
+		sourceColumn: Observed Owner Employee Key
+
+	/// Foreign key to Dim_SalesTerritory: territory of the latest order on or before the snapshot date. Filters select accounts; they never change tiers.
+	column 'Sales Territory Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: 6dd2a75f-7e71-49c7-bada-47a14bb0f383
+		summarizeBy: none
+		sourceColumn: Sales Territory Key
+
+	/// Date of the account's latest order on or before the snapshot date.
+	column 'Last Order Date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: fae4bacc-c673-44df-a9de-6bc3e268ab35
+		summarizeBy: none
+		sourceColumn: Last Order Date
+
+	/// Calendar months between the last order month and the snapshot month; drives Account Status.
+	column 'Months Since Last Order'
+		dataType: int64
+		formatString: 0
+		lineageTag: a4a9ae07-9772-4fd1-86b1-c043d8be325f
+		summarizeBy: none
+		sourceColumn: Months Since Last Order
+
+	/// Ordering status at the snapshot date from months since the last order month: Current 0-3, Overdue 4-6, Lapsed 7-12, Inactive 13+ (config.ResellerAccountThreshold). Descriptive; inactivity is not churn.
+	column 'Account Status'
+		dataType: string
+		lineageTag: 33954ab8-8708-4ca2-a7f8-f2d8237e4f14
+		summarizeBy: none
+		sourceColumn: Account Status
+		sortByColumn: 'Account Status Sort'
+
+	/// Sort order for Account Status (Current = 1 to Inactive = 4).
+	column 'Account Status Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8d57fe6e-9215-4ec8-ad05-d29ab4ae2f70
+		summarizeBy: none
+		sourceColumn: Account Status Sort
+
+	/// Net Sales in the trailing 12 months ending at the snapshot date.
+	column 'Net Sales T12M'
+		dataType: decimal
+		isHidden
+		formatString: #,0
+		isAvailableInMdx: false
+		lineageTag: df89f7b9-9f2a-48e0-8aa8-792bff5e57c2
+		summarizeBy: none
+		sourceColumn: Net Sales T12M
+
+	/// Gross Profit (standard cost) in the trailing 12 months ending at the snapshot date.
+	column 'Gross Profit T12M'
+		dataType: decimal
+		isHidden
+		formatString: #,0
+		isAvailableInMdx: false
+		lineageTag: d278300f-74b0-491a-abda-5f3c8b4a8b11
+		summarizeBy: none
+		sourceColumn: Gross Profit T12M
+
+	/// Net Sales in the 12 months before the trailing 12 months (months 13 to 24).
+	column 'Net Sales Prior T12M'
+		dataType: decimal
+		isHidden
+		formatString: #,0
+		isAvailableInMdx: false
+		lineageTag: b98bcdaf-22ac-4a35-a824-26388d4a42e1
+		summarizeBy: none
+		sourceColumn: Net Sales Prior T12M
+
+	/// Trailing 12 months versus the 12 before, first match: New (first observed within T12M), No activity, Lost activity (no positive T12M sales), Resumed, Growing (> +10%), Declining (< -10%), Stable. Snapshot classification; distinct from the reporting-period Account Bridge steps.
+	column 'Account Trend'
+		dataType: string
+		lineageTag: 98f2916e-6de1-4883-92ef-8e119993c662
+		summarizeBy: none
+		sourceColumn: Account Trend
+		sortByColumn: 'Account Trend Sort'
+
+	/// Sort order for Account Trend (New = 1 to No activity = 7).
+	column 'Account Trend Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 3b9a889a-c105-4850-8124-b840941f089d
+		summarizeBy: none
+		sourceColumn: Account Trend Sort
+
+	/// Tier by positive T12M Net Sales over all observed resellers at the snapshot date: A while higher-ranked accounts hold under 50% of sales, B under 80%, else C; 'No sales' for zero, negative or no T12M sales. Fixed per snapshot: filters never reassign tiers.
+	column 'Value Tier'
+		dataType: string
+		lineageTag: 05f18e6d-d9e0-476d-afb1-c5a0d4093e69
+		summarizeBy: none
+		sourceColumn: Value Tier
+		sortByColumn: 'Value Tier Sort'
+
+	/// Sort order for Value Tier (A = 1 to No sales = 4).
+	column 'Value Tier Sort'
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 5661fd57-cd69-46ef-9ce7-b268cada1a65
+		summarizeBy: none
+		sourceColumn: Value Tier Sort
+
+	partition Fact_ResellerSnapshot = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "reporting", Item = "vw_Fact_ResellerSnapshot"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"Snapshot Date", "Customer Key", "Observed Owner Employee Key", "Sales Territory Key", "Last Order Date", "Months Since Last Order", "Account Status", "Account Status Sort", "Net Sales T12M", "Gross Profit T12M", "Net Sales Prior T12M", "Account Trend", "Account Trend Sort", "Value Tier", "Value Tier Sort"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"Snapshot Date", type date}, {"Customer Key", Int64.Type}, {"Observed Owner Employee Key", Int64.Type}, {"Sales Territory Key", Int64.Type}, {"Last Order Date", type date}, {"Months Since Last Order", Int64.Type}, {"Account Status", type text}, {"Account Status Sort", Int64.Type}, {"Net Sales T12M", Currency.Type}, {"Gross Profit T12M", Currency.Type}, {"Net Sales Prior T12M", Currency.Type}, {"Account Trend", type text}, {"Account Trend Sort", Int64.Type}, {"Value Tier", type text}, {"Value Tier Sort", Int64.Type}})
+				in
+				    Typed
+

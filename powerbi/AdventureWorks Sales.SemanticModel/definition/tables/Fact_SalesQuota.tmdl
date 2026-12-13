@@ -1,0 +1,75 @@
+/// Quarterly sales quota per employee, 163 rows, 12 quarters 2011-Q1 to 2013-Q4. Grain: employee x quota quarter. The source quota date is mapped to the nearest quarter start (offsets 0 to 4 days; the refresh fails beyond 7 days or on duplicates). Related to Dim_Date on Quota Quarter Start only for navigation: quota measures decide complete-quarter eligibility themselves. Quota currency and revenue basis are unconfirmed. Columns are hidden; use the Quota measures. Source: reporting.vw_Fact_SalesQuota. Rules: metrics.md section 10.
+table Fact_SalesQuota
+	lineageTag: 648bcdc7-bda7-40c5-832a-13d72ca2a126
+
+	/// Foreign key to Dim_Employee (quota holder).
+	column 'Employee Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: 7fb6fe75-498a-4f96-9f5e-faac34210d6a
+		summarizeBy: none
+		sourceColumn: Employee Key
+
+	/// First day of the quota quarter; foreign key to Dim_Date. Calendar and fiscal quarters coincide.
+	column 'Quota Quarter Start'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
+		lineageTag: d60dcdfe-c287-4181-b1b8-23a2bf5685b9
+		summarizeBy: none
+		sourceColumn: Quota Quarter Start
+
+	/// Last day of the quota quarter. A quarter is complete in a window only when start and end both lie in it and the end is on or before the effective As Of Date.
+	column 'Quota Quarter End'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
+		lineageTag: 83aff977-ed87-4dca-adf6-6fa98aed9126
+		summarizeBy: none
+		sourceColumn: Quota Quarter End
+
+	/// Full-quarter quota amount. Never pro-rated or allocated. Currency and revenue basis unconfirmed.
+	column 'Sales Amount Quota'
+		dataType: decimal
+		isHidden
+		formatString: #,0
+		isAvailableInMdx: false
+		lineageTag: 24b55b8b-4c6e-48dd-8242-3e9eb91e43ff
+		summarizeBy: none
+		sourceColumn: Sales Amount Quota
+
+	/// Quota date as recorded in the source (retained for traceability).
+	column 'Source Quota Date'
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		isAvailableInMdx: false
+		lineageTag: 7ad9ce0f-6c74-4a0c-9d4a-75d02f298d5b
+		summarizeBy: none
+		sourceColumn: Source Quota Date
+
+	/// Days between the source quota date and the quota quarter start (0 to -4).
+	column 'Date Offset Days'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: 2954a9d8-1766-4ec8-a14d-4b2fc6da515e
+		summarizeBy: none
+		sourceColumn: Date Offset Days
+
+	partition Fact_SalesQuota = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "reporting", Item = "vw_Fact_SalesQuota"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"Employee Key", "Quota Quarter Start", "Quota Quarter End", "Sales Amount Quota", "Source Quota Date", "Date Offset Days"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"Employee Key", Int64.Type}, {"Quota Quarter Start", type date}, {"Quota Quarter End", type date}, {"Sales Amount Quota", Currency.Type}, {"Source Quota Date", type date}, {"Date Offset Days", Int64.Type}})
+				in
+				    Typed
+

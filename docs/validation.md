@@ -371,6 +371,67 @@ Recorded values at the 2013-11-30 cutoff: 635 accounts observed (Current 455, Ov
 
 Findings: quota dates are up to 4 days (not 3, as stated in the design) before the quarter start; sales without a quota 1,444,683; quota currency and basis unresolved ([data-discovery.md](data-discovery.md) §13). Deployment note: the model loads the `config` tables, so its next refresh picks up the new rows; they are inert until measures exist, and both new rules are narrowed to reseller metrics.
 
+### 9.27 Reseller & Sales Force semantic model (Step 29.3, 2026-12-12, Power BI Desktop, localhost)
+
+Model: Dim_Employee, Fact_SalesQuota, Fact_ResellerSnapshot and Param_AccountBridge; Employee Key on Fact_Sales; two reactivation columns on Dim_Order; 6 single-direction relationships; quota, account, snapshot and bridge measures ([metrics.md](metrics.md) §10.1). Oracle: `sql/validation/112_reseller_model_oracle.sql`, which reads only the original DW tables. Step 29.3 adds employee and sales-group flows (FLOWX) and core sales anchors for both channels (CORE2) to it. Customer smoke anchors come from `101_customer_model_oracle.sql`.
+
+**Gates:**
+- `check_model_metadata.ps1`: **PASS** (193 columns, 97 with MDX disabled, no violations).
+- A fresh Desktop session opened the PBIP. A full refresh of all 32 tables succeeded.
+- All work in the Desktop session was queries and refresh only, with no metadata edits. Desktop was not saved because the on-disk TMDL is the source it loaded.
+
+**Live-engine spot checks** (MCP queries, default cutoff 2013-11-30, Fiscal YTD unless stated):
+
+| Check | Result |
+|---|---|
+| Row counts: employees 18; quota rows 163 totalling 95,714,000; snapshot rows 14,083; Fact_Sales rows without an employee 0; reactivation orders 60 | **PASS** |
+| Latest complete quarter: quota 8,051,000, eligible sales 7,644,679.64, attainment **94.95%** (anchor ~95%); PY 98.33% | **PASS** |
+| Snapshot: observed 635; at-risk 62 = Overdue 16 + Lapsed 46 | **PASS** (Current 455 and Inactive 118 are covered by the targeted status check below) |
+| Reseller Net Sales variance **3,692,809.78** (anchor 3,692,810). Bridge total equals CY 14,375,515.27. Each class (accounts and value) equals the oracle exactly. | **PASS** |
+| Coverage suppression, 2012-03-31 R12M: CY quota 25,982,000; PY blank; Var Display "N/A"; Status "Not available"; note explains 1 vs 4 quarters | **PASS** |
+| In-progress quarter Q4 2013: full quota 10,359,000, sales to date 6,730,835.64, "In progress: 2 of 3 months", no attainment. As Of 2013-10-15 gives sales 0 and "0 of 3 months". The displaced-posting note appears on Q3 2011. | **PASS** |
+| Calculation items apply to nested catalog measures. Quota and bridge per-quarter logic therefore uses `SUM('Fact_Sales'[Sales Amount])`. | Confirmed |
+
+**Targeted runner** `dax/validation/run_reseller_targeted_checks.ps1`: 34 grouped queries, 60 s watchdog ([T1–T7](../sql/validation/results/29_3_targeted_t1_t7_2026-12-12.txt), [T2/T5 re-run](../sql/validation/results/29_3_targeted_t2_t5_rerun_2026-12-12.txt), [T0 smoke](../sql/validation/results/29_3_targeted_t0_smoke_2026-12-12.txt)):
+
+| Group | Scope | Result |
+|---|---|---|
+| T0 smoke | Engine responds. A 400M-step loop with a 5 s limit was cancelled by the client watchdog at 5.1 s. The engine responded immediately afterwards, with no orphaned server command. | **PASS** 5/5 |
+| QUOTA | Quota CY/PY, eligible sales, attainment, variance, complete quarters and quarters meeting quota: all employees (8 cases), each sales group (8 cases), each of 17 employees (2013-11-30 FYTD, 2012-03-31 R12M); no quota outside the quota population | **PASS** 662/662 |
+| FLOW | Active, new, returning and reactivated accounts CY/PY per employee and sales group (2 cases); New + Returning = Active | **PASS** 382/382 |
+| ACC | Accounts Served and Net Sales per Account CY per employee and group; the matrix total is the distinct 461 and the employee rows sum to more | **PASS** 42/42 after the tolerance fix below |
+| GUARD | Product, territory, business type, order type, snapshot status and Internet channel blank all quota measures with a note, while Net Sales is kept. The Reseller channel and a sales group keep the oracle quota. On a product × business type visual axis, quota is blank on every row. | **PASS** 73/73 |
+| BRIDGE / RECON / MOVE | Employee 283, United States and Warehouse (FY2014 YTD), plus employee 283 at FY2013 H1 (transfer case: 23 lost to another rep, 27 moved in). Classes, Prior Year and totals match the oracle, and classes sum exactly to the Net Sales variance. The representative note appears only under the employee filter. | **PASS** 60 + 8 + 8 |
+| SNAP / SNAPCAT | Totals, status counts, tier counts, tier sales and shares (sum = 1) at 2013-11-30 and 2012-11-30 | **PASS** 12 + 30 after the runner fix below |
+| OWNER / FIXED | Observed accounts, at-risk and T12M for each of 17 observed owners; owner × status; owners sum to 635. Tier membership is fixed under owner, Warehouse and United States filters. | **PASS** 107 + 22 |
+| ISO | Snapshot results identical for every reporting period × calendar type at 2013-11-30, and under the CY/PY/Var items and a Dim_Date filter | **PASS** 57/57 |
+| CORE | Net Sales, Gross Profit, Orders and Units Sold CY/PY by channel and in total | **PASS** 24/24 |
+| CUST | Customer Analytics flows (2013-11-30 Calendar YTD), snapshot totals and 10 decile counts | **PASS** 23/23 |
+
+**Total: 1,508 of 1,510 on the first run.** Two mismatches came from the runner, not the model. T2 and T5 were re-run after fixing them: **595 of 595**.
+- **Net Sales per Account (employee 290):** 12,249.8708 against 12,249.87075. The measure returns a 4-decimal Currency value, and the tolerance was 0.00005. The tolerance is now 0.0001.
+- **At-Risk Year Earlier, 2012-11-30:** the oracle emits this value only for its own snapshot months, so the missing key was read as blank. Independent SQL on FactResellerSales gives 11 at-risk accounts at 2011-11-30, which equals the model.
+
+**Performance** (warm engine):
+- Grouped quota queries: 4–6.4 s for 8 cases or 17 employees.
+- Supported-context quota rows: about 2.5 s, dominated by Quota Notes and comparison text.
+- Everything else: 1.3 s or less.
+- No query approached the 60 s limit. No production DAX was changed.
+
+**Runner history:** the full `run_reseller_model_checks.ps1` sweep (381 single-context queries) was abandoned.
+- Run 1 hung at the 3,600 s XMLA timeout. A customer runner was running at the same time.
+- Run 2 stopped on a null-array lookup (the subtotal row key).
+- Run 3 recorded one query error after 319 s and wrote nothing, because results were written only at the end.
+- The run-3 query completed in 9.4 s with correct values when isolated, so the slowdown was engine contention or cold cache, not a DAX defect.
+- That runner now logs progress incrementally and accepts `-Sections` and `-Cases`.
+
+**Not tested:**
+- Report visuals and interactions (Step 29.4).
+- The full Customer Analytics regression suite (replaced by the CUST and CORE smoke tests) and G3/G5 regression suites. Existing measure definitions are unchanged: the TMDL diff of `*Measures.tmdl` is insertion-only apart from one serializer line reflow.
+- Bridge under business-type and territory filters at historical cases, beyond the FY2014 YTD case.
+- Zero or negative order totals and quota rows without sales do not occur in the data (CORE: 0 and 0). Their handling is verified by design and in the Step 29.2 synthetic tests only.
+- Quota currency and revenue basis remain unconfirmed. The warning is retained.
+
 ## 10. Approved exceptions
 
 None.

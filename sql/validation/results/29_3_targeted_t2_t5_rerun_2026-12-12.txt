@@ -1,0 +1,20 @@
+﻿Reseller targeted checks 2026-12-12 17:00:01 | localhost:51928 | 3 s | queries 10 | oracle values 2482 + 601
+FLOW    match  382  mismatch 0
+ACC     match   42  mismatch 0
+SNAP    match   12  mismatch 0
+SNAPCAT match   30  mismatch 0
+OWNER   match  107  mismatch 0
+FIXED   match   22  mismatch 0
+Query durations:
+     0.9 s  Q1 T2 flows by Employee Key, 2 cases
+     0.8 s  Q2 T2 flows by Sales Group, 2 cases
+     0.1 s  Q3 T2 Accounts Served matrix with total
+     0.1 s  Q4 T5 snapshot totals, 2 dates
+     0.1 s  Q5 T5 snapshot Account Status, 2 dates
+     0.1 s  Q6 T5 snapshot Value Tier, 2 dates
+     0.1 s  Q7 T5 observed owner totals
+     0.0 s  Q8 T5 owner x status x tier
+     0.0 s  Q9 T5 fixed tiers under Bt:Warehouse
+     0.0 s  Q10 T5 fixed tiers under Country:United States
+TOTAL   match 595  mismatch 0
+OVERALL: PASS

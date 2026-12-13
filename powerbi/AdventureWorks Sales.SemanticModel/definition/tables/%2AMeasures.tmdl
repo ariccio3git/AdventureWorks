@@ -1468,8 +1468,8 @@ table *Measures
 			    2, [Observed Gross Profit to Date]
 			)
 		formatString: #,0
-		displayFolder: Presentation
 		isHidden
+		displayFolder: Presentation
 		lineageTag: 217b09c6-130e-471d-9e31-a7afdb5a48e3
 
 	/// Background color (hex) for the Recency by Frequency matrix cells: a sequential blue scale from light (lowest cell) to darker (highest cell) of the selected lifecycle metric, scaled across the populated Recency x Frequency cells of the current selection (Month Ending, territory and other cross-filters; the cell's own Recency and Frequency filters are removed to find the lowest and highest cell). Blank for totals and for empty cells. Magnitude only; not good or bad. Conditional formatting only.
@@ -1510,8 +1510,7 @@ table *Measures
 		lineageTag: 2b00dde8-01c5-45ed-a947-b753848a39e8
 
 	/// All active consumers in the month across first observed purchase years (Current Year trend). Tooltip for the Customer Mix chart.
-	measure 'Customer Mix Month Total' =
-			CALCULATE ( [Active Consumers Trend CY], REMOVEFILTERS ( 'Dim_Order'[First Observed Year] ) )
+	measure 'Customer Mix Month Total' = CALCULATE ( [Active Consumers Trend CY], REMOVEFILTERS ( 'Dim_Order'[First Observed Year] ) )
 		formatString: #,0
 		displayFolder: Presentation
 		lineageTag: 47865467-472b-4330-96fb-49c8d9f53fd9
@@ -1676,6 +1675,836 @@ table *Measures
 			    "Net Sales per Active Customer" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
 		displayFolder: Presentation
 		lineageTag: 7dd82e7e-e84d-403f-9f18-3adb4a77ff06
+
+	/// True when the filter context can be compared with quota, which exists only per employee and quarter: Reseller is in the Sales Channel selection and no Product, Sales Territory, Customer (reseller, business type), Order, Fact_Sales or snapshot filter is present, directly or through cross-filtering. Date, period, calendar and Dim_Employee (Sales Group, representative) filters are supported. Rules: specs/reseller-sales-force.md section 5.
+	measure 'Quota Context Is Supported' =
+			VAR _channels = VALUES ( 'Dim_SalesChannel'[Sales Channel] )
+			RETURN
+			    "Reseller" IN _channels
+			        && NOT (
+			            ISCROSSFILTERED ( 'Dim_Product' )
+			                || ISCROSSFILTERED ( 'Dim_SalesTerritory' )
+			                || ISCROSSFILTERED ( 'Dim_Customer' )
+			                || ISCROSSFILTERED ( 'Dim_Order' )
+			                || ISFILTERED ( 'Fact_Sales' )
+			                || ISFILTERED ( 'Fact_ResellerSnapshot' )
+			                || ISFILTERED ( 'Fact_CustomerSnapshot' )
+			        )
+		isHidden
+		displayFolder: Internal
+		lineageTag: 75412639-bbd4-4c0f-bc6f-fd5f7afcd3aa
+
+	/// Number of quota quarters with a quota row in the filter context that are complete in the Dim_Date context: every day of the quarter is in context and the quarter ends on or before the effective As Of Date. The Dim_Date relationship on Quota Quarter Start alone never makes a quarter eligible. Blank when none.
+	measure 'Quota Quarters in Context' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _dates = VALUES ( 'Dim_Date'[Date] )
+			VAR _quarters =
+			    FILTER (
+			        VALUES ( 'Fact_SalesQuota'[Quota Quarter Start] ),
+			        VAR _qs = 'Fact_SalesQuota'[Quota Quarter Start]
+			        VAR _qe = EOMONTH ( _qs, 2 )
+			        RETURN
+			            _qe <= _asOf
+			                && COUNTROWS ( FILTER ( _dates, 'Dim_Date'[Date] >= _qs && 'Dim_Date'[Date] <= _qe ) ) = DATEDIFF ( _qs, _qe, DAY ) + 1
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _asOf ), COUNTROWS ( _quarters ) )
+		formatString: 0
+		isHidden
+		displayFolder: Internal
+		lineageTag: f712f827-d23d-4a17-be56-9e50ccaf02c1
+
+	/// False only when the date context is the prior-year window and it holds a different number of complete quota quarters than the current-year window (in the same employee context), for example R12M windows that reach before the first quota quarter (2011-Q1). The quota measures then return blank for the prior year only, so current-year values stay and Var, Var % and Comparison Status show no comparison. True in every other context.
+	measure 'Quota Coverage Is Comparable' =
+			VAR _cyStart = [CY Window Start]
+			VAR _cyEnd = [CY Window End]
+			VAR _pyStart = [PY Window Start]
+			VAR _pyEnd = [PY Window End]
+			VAR _isPriorWindow =
+			    NOT ISBLANK ( _pyStart )
+			        && _pyStart <> _cyStart
+			        && MIN ( 'Dim_Date'[Date] ) = _pyStart
+			        && MAX ( 'Dim_Date'[Date] ) = _pyEnd
+			RETURN
+			    IF (
+			        _isPriorWindow,
+			        [Quota Quarters in Context] + 0
+			            = CALCULATE ( [Quota Quarters in Context], REMOVEFILTERS ( 'Dim_Date' ), DATESBETWEEN ( 'Dim_Date'[Date], _cyStart, _cyEnd ) ) + 0,
+			        TRUE ()
+			    )
+		isHidden
+		displayFolder: Internal
+		lineageTag: 7fd2b9ab-1ea9-4889-acb5-566511fb6c36
+
+	/// Full quota of the complete quota quarters in the date context (the CY or PY window under Calc_Comparison): a quarter counts only when its start and end both lie in the window and it ends on or before the effective As Of Date, so a quarter in progress is excluded. Never pro-rated or allocated. Blank under unsupported filters (Product, Sales Territory, reseller, Business Type, order attributes, Sales Channel without Reseller), without a complete quarter, and for a prior-year window whose complete-quarter coverage differs from the current year. Currency and revenue basis unconfirmed. Definition: metrics.md section 10.
+	measure 'Sales Quota' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _dates = VALUES ( 'Dim_Date'[Date] )
+			VAR _quarters =
+			    FILTER (
+			        VALUES ( 'Fact_SalesQuota'[Quota Quarter Start] ),
+			        VAR _qs = 'Fact_SalesQuota'[Quota Quarter Start]
+			        VAR _qe = EOMONTH ( _qs, 2 )
+			        RETURN
+			            _qe <= _asOf
+			                && COUNTROWS ( FILTER ( _dates, 'Dim_Date'[Date] >= _qs && 'Dim_Date'[Date] <= _qe ) ) = DATEDIFF ( _qs, _qe, DAY ) + 1
+			    )
+			VAR _value = CALCULATE ( SUM ( 'Fact_SalesQuota'[Sales Amount Quota] ), KEEPFILTERS ( _quarters ) )
+			RETURN
+			    IF ( NOT ISBLANK ( _asOf ) && [Quota Context Is Supported] && [Quota Coverage Is Comparable], _value )
+		formatString: #,0
+		displayFolder: Quota
+		lineageTag: 45539595-60ae-41ab-a5eb-cd60a0fdb757
+
+	/// Net Sales of exactly the employee-quarter combinations that carry a quota row in the complete quota quarters of the date context (same quarters as Sales Quota). Zero, not blank, for a quota-bearing combination with no recorded sales. Sales without a quota (for example 2010-Q4) stay in Net Sales and are never removed from it. Same blanking rules as Sales Quota. Definition: metrics.md section 10.
+	measure 'Quota-Eligible Sales' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _dates = VALUES ( 'Dim_Date'[Date] )
+			VAR _quarters =
+			    FILTER (
+			        VALUES ( 'Fact_SalesQuota'[Quota Quarter Start] ),
+			        VAR _qs = 'Fact_SalesQuota'[Quota Quarter Start]
+			        VAR _qe = EOMONTH ( _qs, 2 )
+			        RETURN
+			            _qe <= _asOf
+			                && COUNTROWS ( FILTER ( _dates, 'Dim_Date'[Date] >= _qs && 'Dim_Date'[Date] <= _qe ) ) = DATEDIFF ( _qs, _qe, DAY ) + 1
+			    )
+			VAR _rows =
+			    CALCULATETABLE (
+			        SUMMARIZE ( 'Fact_SalesQuota', 'Fact_SalesQuota'[Employee Key], 'Fact_SalesQuota'[Quota Quarter Start] ),
+			        KEEPFILTERS ( _quarters )
+			    )
+			VAR _value =
+			    SUMX (
+			        _rows,
+			        VAR _employee = 'Fact_SalesQuota'[Employee Key]
+			        VAR _qs = 'Fact_SalesQuota'[Quota Quarter Start]
+			        RETURN
+			            CALCULATE (
+			                SUM ( 'Fact_Sales'[Sales Amount] ),
+			                REMOVEFILTERS ( 'Dim_Date' ),
+			                DATESBETWEEN ( 'Dim_Date'[Date], _qs, EOMONTH ( _qs, 2 ) ),
+			                'Dim_Employee'[Employee Key] = _employee
+			            )
+			    )
+			RETURN
+			    IF ( NOT ISEMPTY ( _rows ) && [Quota Context Is Supported] && [Quota Coverage Is Comparable], _value + 0 )
+		formatString: #,0
+		displayFolder: Quota
+		lineageTag: 6971db10-c3d9-46e8-9065-0e5cbfb58d6e
+
+	/// Quota-Eligible Sales divided by Sales Quota, both aggregated first (never an average of ratios). Blank without a complete quota quarter, under unsupported filters, and for a prior-year window with different complete-quarter coverage. Variance in percentage points. Assumes quotas use the Net Sales basis and currency, which the source does not state. Definition: metrics.md section 10.
+	measure 'Quota Attainment %' =
+			VAR _quota = [Sales Quota]
+			RETURN
+			    IF ( NOT ISBLANK ( _quota ), DIVIDE ( [Quota-Eligible Sales], _quota ) )
+		formatString: 0.0%
+		displayFolder: Quota
+		lineageTag: 96739d35-a28c-4105-b454-f6bae66c4e63
+
+	/// Quota-Eligible Sales minus Sales Quota for the complete quota quarters in the date context; negative when behind quota. Same blanking rules as Sales Quota. Definition: metrics.md section 10.
+	measure 'Quota Variance' =
+			VAR _quota = [Sales Quota]
+			VAR _sales = [Quota-Eligible Sales]
+			RETURN
+			    IF ( NOT ISBLANK ( _quota ) && NOT ISBLANK ( _sales ), _sales - _quota )
+		formatString: #,0
+		displayFolder: Quota
+		lineageTag: 017e1320-4690-4bf0-ac14-b47fcc5683e2
+
+	/// Number of complete quota quarters in the current-year reporting window that carry quota in the filter context (the quarters behind Quota Attainment %). Always the CY window: ignores Calc_Comparison and Dim_Date axes. Zero when quota exists but no quarter is complete (Daily, WTD, MTD, or QTD before quarter end); blank under unsupported filters or without quota. Definition: metrics.md section 10.
+	measure 'Complete Quota Quarters' =
+			VAR _start = [CY Window Start]
+			VAR _end = [CY Window End]
+			VAR _hasQuota = NOT ISEMPTY ( CALCULATETABLE ( 'Fact_SalesQuota', REMOVEFILTERS ( 'Dim_Date' ) ) )
+			VAR _quarters =
+			    CALCULATETABLE (
+			        FILTER (
+			            VALUES ( 'Fact_SalesQuota'[Quota Quarter Start] ),
+			            'Fact_SalesQuota'[Quota Quarter Start] >= _start
+			                && EOMONTH ( 'Fact_SalesQuota'[Quota Quarter Start], 2 ) <= _end
+			        ),
+			        REMOVEFILTERS ( 'Dim_Date' )
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _start ) && _hasQuota && [Quota Context Is Supported], COUNTROWS ( _quarters ) + 0 )
+		formatString: 0
+		displayFolder: Quota
+		lineageTag: fdca1a5e-985e-4757-aba8-8405a80c9775
+
+	/// Of the Complete Quota Quarters in the current-year window, the number in which Quota-Eligible Sales reached Sales Quota in the filter context: per representative on a representative row, for the combined group or total on a Sales Group or total row (aggregate, not a count of representatives). Always the CY window. Definition: metrics.md section 10.
+	measure 'Quarters Meeting Quota' =
+			VAR _start = [CY Window Start]
+			VAR _end = [CY Window End]
+			VAR _rows =
+			    CALCULATETABLE (
+			        FILTER (
+			            SUMMARIZE ( 'Fact_SalesQuota', 'Fact_SalesQuota'[Employee Key], 'Fact_SalesQuota'[Quota Quarter Start] ),
+			            'Fact_SalesQuota'[Quota Quarter Start] >= _start
+			                && EOMONTH ( 'Fact_SalesQuota'[Quota Quarter Start], 2 ) <= _end
+			        ),
+			        REMOVEFILTERS ( 'Dim_Date' )
+			    )
+			VAR _scored =
+			    ADDCOLUMNS (
+			        _rows,
+			        "@Quota", CALCULATE ( SUM ( 'Fact_SalesQuota'[Sales Amount Quota] ), REMOVEFILTERS ( 'Dim_Date' ) ),
+			        "@Sales",
+			            VAR _employee = 'Fact_SalesQuota'[Employee Key]
+			            VAR _qs = 'Fact_SalesQuota'[Quota Quarter Start]
+			            RETURN
+			                CALCULATE (
+			                    SUM ( 'Fact_Sales'[Sales Amount] ),
+			                    REMOVEFILTERS ( 'Dim_Date' ),
+			                    DATESBETWEEN ( 'Dim_Date'[Date], _qs, EOMONTH ( _qs, 2 ) ),
+			                    'Dim_Employee'[Employee Key] = _employee
+			                ) + 0
+			    )
+			VAR _byQuarter =
+			    GROUPBY (
+			        _scored,
+			        'Fact_SalesQuota'[Quota Quarter Start],
+			        "@Q", SUMX ( CURRENTGROUP (), [@Quota] ),
+			        "@S", SUMX ( CURRENTGROUP (), [@Sales] )
+			    )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _start ) && [Quota Context Is Supported] && NOT ISBLANK ( [Complete Quota Quarters] ),
+			        COUNTROWS ( FILTER ( _byQuarter, [@S] >= [@Q] ) ) + 0
+			    )
+		formatString: 0
+		displayFolder: Quota
+		lineageTag: c43f7ef8-4c30-409f-b3b5-4915d2e05ab0
+
+	/// For a quarter axis (Quarterly Sales vs Quota): the full quota of each quota quarter whose recorded days up to the effective As Of Date are all in the date context, including the quarter in progress (full-quarter quota, never pro-rated). Pair with Quarterly Quota-Eligible Sales; use Quota Attainment % (blank for the quarter in progress) for the ratio. Not a Calc_Comparison metric. Blank under unsupported filters. Definition: metrics.md section 10.
+	measure 'Quarterly Quota' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _dates = VALUES ( 'Dim_Date'[Date] )
+			VAR _quarters =
+			    FILTER (
+			        VALUES ( 'Fact_SalesQuota'[Quota Quarter Start] ),
+			        VAR _qs = 'Fact_SalesQuota'[Quota Quarter Start]
+			        VAR _qe = MIN ( EOMONTH ( _qs, 2 ), _asOf )
+			        RETURN
+			            _qs <= _asOf
+			                && COUNTROWS ( FILTER ( _dates, 'Dim_Date'[Date] >= _qs && 'Dim_Date'[Date] <= _qe ) ) = DATEDIFF ( _qs, _qe, DAY ) + 1
+			    )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _asOf ) && [Quota Context Is Supported],
+			        CALCULATE ( SUM ( 'Fact_SalesQuota'[Sales Amount Quota] ), KEEPFILTERS ( _quarters ) )
+			    )
+		formatString: #,0
+		displayFolder: Quota
+		lineageTag: b77b1a4c-a9de-49b8-b8f7-bfe8644b01f0
+
+	/// For a quarter axis: Net Sales of the quota-bearing employee-quarters of Quarterly Quota, recorded from the quarter start to the quarter end or the effective As Of Date, whichever is earlier. For the quarter in progress this is sales to date against the full quota, with no attainment percentage. Definition: metrics.md section 10.
+	measure 'Quarterly Quota-Eligible Sales' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _dates = VALUES ( 'Dim_Date'[Date] )
+			VAR _quarters =
+			    FILTER (
+			        VALUES ( 'Fact_SalesQuota'[Quota Quarter Start] ),
+			        VAR _qs = 'Fact_SalesQuota'[Quota Quarter Start]
+			        VAR _qe = MIN ( EOMONTH ( _qs, 2 ), _asOf )
+			        RETURN
+			            _qs <= _asOf
+			                && COUNTROWS ( FILTER ( _dates, 'Dim_Date'[Date] >= _qs && 'Dim_Date'[Date] <= _qe ) ) = DATEDIFF ( _qs, _qe, DAY ) + 1
+			    )
+			VAR _rows =
+			    CALCULATETABLE (
+			        SUMMARIZE ( 'Fact_SalesQuota', 'Fact_SalesQuota'[Employee Key], 'Fact_SalesQuota'[Quota Quarter Start] ),
+			        KEEPFILTERS ( _quarters )
+			    )
+			VAR _value =
+			    SUMX (
+			        _rows,
+			        VAR _employee = 'Fact_SalesQuota'[Employee Key]
+			        VAR _qs = 'Fact_SalesQuota'[Quota Quarter Start]
+			        RETURN
+			            CALCULATE (
+			                SUM ( 'Fact_Sales'[Sales Amount] ),
+			                REMOVEFILTERS ( 'Dim_Date' ),
+			                DATESBETWEEN ( 'Dim_Date'[Date], _qs, MIN ( EOMONTH ( _qs, 2 ), _asOf ) ),
+			                'Dim_Employee'[Employee Key] = _employee
+			            )
+			    )
+			RETURN
+			    IF ( NOT ISEMPTY ( _rows ) && [Quota Context Is Supported], _value + 0 )
+		formatString: #,0
+		displayFolder: Quota
+		lineageTag: 9131f138-a26a-4991-b528-50415de64573
+
+	/// Label for one quarter on a quarter axis: Complete, or 'In progress: n of 3 months' for the quarter containing the effective As Of Date (complete months elapsed). Blank when the context is not within one quarter or has no Quarterly Quota.
+	measure 'Quota Quarter Status' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _first = MIN ( 'Dim_Date'[Date] )
+			VAR _qs = DATE ( YEAR ( _first ), ROUNDDOWN ( ( MONTH ( _first ) - 1 ) / 3, 0 ) * 3 + 1, 1 )
+			VAR _qe = EOMONTH ( _qs, 2 )
+			VAR _months = DATEDIFF ( _qs, _asOf, MONTH ) + IF ( _asOf = EOMONTH ( _asOf, 0 ), 1, 0 )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _asOf ) && MAX ( 'Dim_Date'[Date] ) <= _qe && NOT ISBLANK ( [Quarterly Quota] ),
+			        IF ( _qe <= _asOf, "Complete", "In progress: " & _months & " of 3 months" )
+			    )
+		displayFolder: Presentation
+		lineageTag: 5fa200cc-06e3-4af9-9ce0-2df57597425c
+
+	/// Tooltip text for one quarter on a quarter axis: completion status, the displaced reseller posting note when a displaced posting (Config_SourceDataEvent) moves sales across this quarter's boundary (2011-Q2 and 2011-Q3), and the unconfirmed quota basis.
+	measure 'Quota Quarter Notes' =
+			VAR _status = [Quota Quarter Status]
+			VAR _first = MIN ( 'Dim_Date'[Date] )
+			VAR _qs = DATE ( YEAR ( _first ), ROUNDDOWN ( ( MONTH ( _first ) - 1 ) / 3, 0 ) * 3 + 1, 1 )
+			VAR _qe = EOMONTH ( _qs, 2 )
+			VAR _displaced =
+			    NOT ISEMPTY (
+			        FILTER (
+			            ALL ( 'Config_SourceDataEvent' ),
+			            VAR _recorded = 'Config_SourceDataEvent'[Recorded Date]
+			            VAR _suspected = EOMONTH ( 'Config_SourceDataEvent'[Suspected Attributable Month], 0 )
+			            RETURN
+			                'Config_SourceDataEvent'[Is Active] = TRUE ()
+			                    && 'Config_SourceDataEvent'[Event Type] = "DisplacedPosting"
+			                    && 'Config_SourceDataEvent'[Sales Channel] = "Reseller"
+			                    && ( ( _recorded >= _qs && _recorded <= _qe ) <> ( _suspected >= _qs && _suspected <= _qe ) )
+			        )
+			    )
+			VAR _rule = CALCULATETABLE ( 'Config_ComparisonRule', REMOVEFILTERS ( 'Config_ComparisonRule' ), 'Config_ComparisonRule'[Is Active] = TRUE (), 'Config_ComparisonRule'[Approval Status] = "Approved" )
+			VAR _displacedMessage = MAXX ( FILTER ( _rule, 'Config_ComparisonRule'[Rule Code] = "DISPLACED_POSTING" ), 'Config_ComparisonRule'[Message] )
+			VAR _basisMessage = MAXX ( FILTER ( _rule, 'Config_ComparisonRule'[Rule Code] = "QUOTA_BASIS_UNCONFIRMED" ), 'Config_ComparisonRule'[Message] )
+			VAR _bullet = UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " "
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _status ),
+			        _status
+			            & IF ( _status <> "Complete", _bullet & "Sales to date against the full-quarter quota; no attainment percentage." )
+			            & IF ( _displaced && NOT ISBLANK ( _displacedMessage ), _bullet & _displacedMessage )
+			            & IF ( NOT ISBLANK ( _basisMessage ), _bullet & _basisMessage )
+			    )
+		displayFolder: Presentation
+		lineageTag: 741f8be7-296b-4647-8c86-3432ba357caa
+
+	/// Subtitle and tooltip text for the quota KPI and scorecard: the complete quarters used in the current-year window, or why quota results are blank (unsupported filters, no complete quarter), a note when the prior-year window has different complete-quarter coverage (comparison suppressed), and the Comparison Message lines of Quota Attainment % (including the unconfirmed quota basis).
+	measure 'Quota Notes' =
+			VAR _cyStart = [CY Window Start]
+			VAR _cyEnd = [CY Window End]
+			VAR _pyStart = [PY Window Start]
+			VAR _pyEnd = [PY Window End]
+			VAR _supported = [Quota Context Is Supported]
+			VAR _cyQuarters =
+			    CALCULATETABLE (
+			        FILTER ( VALUES ( 'Fact_SalesQuota'[Quota Quarter Start] ), 'Fact_SalesQuota'[Quota Quarter Start] >= _cyStart && EOMONTH ( 'Fact_SalesQuota'[Quota Quarter Start], 2 ) <= _cyEnd ),
+			        REMOVEFILTERS ( 'Dim_Date' )
+			    )
+			VAR _pyCount =
+			    COUNTROWS (
+			        CALCULATETABLE (
+			            FILTER ( VALUES ( 'Fact_SalesQuota'[Quota Quarter Start] ), 'Fact_SalesQuota'[Quota Quarter Start] >= _pyStart && EOMONTH ( 'Fact_SalesQuota'[Quota Quarter Start], 2 ) <= _pyEnd ),
+			            REMOVEFILTERS ( 'Dim_Date' )
+			        )
+			    ) + 0
+			VAR _cyCount = COUNTROWS ( _cyQuarters ) + 0
+			VAR _list =
+			    CONCATENATEX ( _cyQuarters, "Q" & QUARTER ( 'Fact_SalesQuota'[Quota Quarter Start] ) & " " & YEAR ( 'Fact_SalesQuota'[Quota Quarter Start] ), ", ", 'Fact_SalesQuota'[Quota Quarter Start], ASC )
+			VAR _message = CALCULATE ( [Quota Attainment %], 'Calc_Comparison'[Comparison] = "Comparison Message" )
+			VAR _main =
+			    SWITCH (
+			        TRUE (),
+			        NOT _supported,
+			            "Quota results are blank: quota exists only per representative and quarter, so Product, Sales Territory, reseller, Business Type and order filters, or a Sales Channel selection without Reseller, are not supported.",
+			        _cyCount = 0, "No complete quota quarter in the selected window; a quarter in progress is excluded from attainment.",
+			        "Complete quarters: " & _list
+			    )
+			VAR _coverage =
+			    IF (
+			        _supported && _cyCount > 0 && NOT ISBLANK ( _pyStart ) && _pyCount <> _cyCount,
+			        UNICHAR ( 10 ) & "No prior-year comparison: the prior-year window has " & _pyCount & " complete quota quarter(s), the current window " & _cyCount & "."
+			    )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _cyStart ),
+			        _main & _coverage & IF ( NOT ISBLANK ( _message ), UNICHAR ( 10 ) & _message )
+			    )
+		displayFolder: Presentation
+		lineageTag: 5e3856a2-1039-4dc7-bdb5-158c89d88c1e
+
+	/// Distinct resellers with a recorded order in the filter context (the reporting window under Calc_Comparison) whose first observed order, with any representative, is on or after the start of the context's date range. Order-based: any order line counts, including zero or negative Net Sales. Zero when resellers are active but none is new. First observed is not confirmed acquisition (records start 2010-12-29). Definition: metrics.md section 10.
+	measure 'New Accounts' =
+			VAR _windowStart = MIN ( 'Dim_Date'[Date] )
+			VAR _active = [Active Resellers]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _active ),
+			        CALCULATE ( [Active Resellers], KEEPFILTERS ( 'Dim_Order'[First Observed Order Date] >= _windowStart ) ) + 0
+			    )
+		formatString: #,0
+		displayFolder: Accounts
+		lineageTag: 08e6277b-f044-44a2-b38e-7ceec8975787
+
+	/// Distinct resellers with a recorded order in the filter context whose first observed order is before the start of the context's date range. New Accounts + Returning Accounts = Active Resellers. Zero when resellers are active but none is returning. Definition: metrics.md section 10.
+	measure 'Returning Accounts' =
+			VAR _windowStart = MIN ( 'Dim_Date'[Date] )
+			VAR _active = [Active Resellers]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _active ),
+			        CALCULATE ( [Active Resellers], KEEPFILTERS ( 'Dim_Order'[First Observed Order Date] < _windowStart ) ) + 0
+			    )
+		formatString: #,0
+		displayFolder: Accounts
+		lineageTag: 1e179a7c-2aee-4315-9986-fdc45077906c
+
+	/// Returning Accounts whose first order in the filter context (lowest Order Sequence among the orders in the window, under the current filters) is a reactivation order: 7 or more calendar months after the account's previous order with any representative. Equals the Reactivated class of the Account Bridge. Zero when resellers are active but none is reactivated. Definition: metrics.md section 10.
+	measure 'Reactivated Accounts' =
+			VAR _windowStart = MIN ( 'Dim_Date'[Date] )
+			VAR _active = [Active Resellers]
+			VAR _accounts =
+			    CALCULATETABLE (
+			        VALUES ( 'Fact_Sales'[Customer Key] ),
+			        KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Reseller" ),
+			        KEEPFILTERS ( 'Dim_Order'[First Observed Order Date] < _windowStart )
+			    )
+			VAR _reactivated =
+			    FILTER (
+			        _accounts,
+			        VAR _firstOrder =
+			            CALCULATETABLE (
+			                TOPN ( 1, SUMMARIZE ( 'Fact_Sales', 'Dim_Order'[Order Sequence], 'Dim_Order'[Is Reactivation Order] ), 'Dim_Order'[Order Sequence], ASC )
+			            )
+			        RETURN
+			            MAXX ( _firstOrder, IF ( 'Dim_Order'[Is Reactivation Order], 1, 0 ) ) = 1
+			    )
+			RETURN
+			    IF ( NOT ISBLANK ( _active ), COUNTROWS ( _reactivated ) + 0 )
+		formatString: #,0
+		displayFolder: Accounts
+		lineageTag: 3295b3c6-385f-44e7-9ebd-f277d891a1c7
+
+	/// Reseller Net Sales divided by Active Resellers (accounts served), recalculated at every level, never averaged across representatives. In the filter context as is: not a Calc_Comparison metric, so use Net Sales per Account CY or PY for the reporting window. Definition: metrics.md section 10.
+	measure 'Net Sales per Account' =
+			DIVIDE (
+			    CALCULATE ( [Net Sales], KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Reseller" ) ),
+			    [Active Resellers]
+			)
+		formatString: #,0
+		displayFolder: Accounts
+		lineageTag: 70f846a1-9c68-4b79-9597-97f29372b373
+
+	/// Net Sales per Account over the current-year reporting window (CY calculation item on both numerator and denominator).
+	measure 'Net Sales per Account CY' =
+			DIVIDE (
+			    CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "CY", KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Reseller" ) ),
+			    CALCULATE ( [Active Resellers], 'Calc_Comparison'[Comparison] = "CY" )
+			)
+		formatString: #,0
+		displayFolder: Accounts
+		lineageTag: a7435368-5691-442c-ae6c-3a27d3c28a72
+
+	/// Net Sales per Account over the prior-year reporting window (PY calculation item on both numerator and denominator).
+	measure 'Net Sales per Account PY' =
+			DIVIDE (
+			    CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "PY", KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Reseller" ) ),
+			    CALCULATE ( [Active Resellers], 'Calc_Comparison'[Comparison] = "PY" )
+			)
+		formatString: #,0
+		displayFolder: Accounts
+		lineageTag: 66a0b2de-0025-45f7-87d7-f7285effee73
+
+	/// Snapshot used by the Account Snapshot measures: the effective As Of Date when a reseller snapshot exists for it (calendar month-ends 2011-01-31 to the cutoff); blank otherwise. Independent of Reporting Period, Calendar Type and Calc_Comparison.
+	measure 'Reseller Snapshot Date' =
+			VAR _asOf = [Effective As Of Date]
+			RETURN
+			    IF ( NOT ISBLANK ( _asOf ) && _asOf IN ALL ( 'Fact_ResellerSnapshot'[Snapshot Date] ), _asOf )
+		formatString: yyyy-mm-dd
+		displayFolder: Account Snapshot
+		lineageTag: adf3655f-c3ff-46a0-8fe8-5686842e7c72
+
+	/// Resellers observed by the snapshot date (first recorded order on or before it) in the filter context, at the single Reseller Snapshot Date. Dim_Employee filters by observed owner (inferred). Never summed across months. Not in Config_MetricCatalog, so Calc_Comparison passes it through unchanged. Definition: metrics.md section 10.
+	measure 'Observed Accounts' =
+			VAR _snapshot = [Reseller Snapshot Date]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _snapshot ),
+			        CALCULATE (
+			            COUNTROWS ( 'Fact_ResellerSnapshot' ),
+			            REMOVEFILTERS ( 'Fact_ResellerSnapshot'[Snapshot Date] ),
+			            'Fact_ResellerSnapshot'[Snapshot Date] = _snapshot
+			        )
+			    )
+		formatString: #,0
+		displayFolder: Account Snapshot
+		lineageTag: c9086286-24aa-4b33-8fad-245b8edc5f6e
+
+	/// Observed accounts whose Account Status at the snapshot date is Overdue (4-6 months since the last order month) or Lapsed (7-12). Descriptive; not a churn prediction. Zero is valid when accounts are observed. Definition: metrics.md section 10.
+	measure 'At-Risk Accounts' =
+			VAR _observed = [Observed Accounts]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _observed ),
+			        CALCULATE ( [Observed Accounts], KEEPFILTERS ( 'Fact_ResellerSnapshot'[Account Status] IN { "Overdue", "Lapsed" } ) ) + 0
+			    )
+		formatString: #,0
+		displayFolder: Account Snapshot
+		lineageTag: 1945215c-8995-4ac3-9661-874c0d48f9ae
+
+	/// At-Risk Accounts at the same month-end one year before the Reseller Snapshot Date, in the same filter context. Blank when that snapshot does not exist (before 2012-01-31).
+	measure 'At-Risk Accounts Year Earlier' =
+			VAR _snapshot = [Reseller Snapshot Date]
+			VAR _prior = IF ( NOT ISBLANK ( _snapshot ), EOMONTH ( _snapshot, -12 ) )
+			VAR _hasPrior = NOT ISBLANK ( _prior ) && _prior IN ALL ( 'Fact_ResellerSnapshot'[Snapshot Date] )
+			VAR _observed =
+			    IF (
+			        _hasPrior,
+			        CALCULATE (
+			            COUNTROWS ( 'Fact_ResellerSnapshot' ),
+			            REMOVEFILTERS ( 'Fact_ResellerSnapshot'[Snapshot Date] ),
+			            'Fact_ResellerSnapshot'[Snapshot Date] = _prior
+			        )
+			    )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _observed ),
+			        CALCULATE (
+			            COUNTROWS ( 'Fact_ResellerSnapshot' ),
+			            REMOVEFILTERS ( 'Fact_ResellerSnapshot'[Snapshot Date] ),
+			            'Fact_ResellerSnapshot'[Snapshot Date] = _prior,
+			            KEEPFILTERS ( 'Fact_ResellerSnapshot'[Account Status] IN { "Overdue", "Lapsed" } )
+			        ) + 0
+			    )
+		formatString: #,0
+		displayFolder: Account Snapshot
+		lineageTag: 38f30124-1875-4562-b4a6-a40ec8fb7120
+
+	/// Observed accounts whose snapshot Account Trend is Declining (trailing 12 months Net Sales more than 10% below the 12 months before). Zero is valid when accounts are observed. Definition: metrics.md section 10.
+	measure 'Declining Accounts' =
+			VAR _observed = [Observed Accounts]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _observed ),
+			        CALCULATE ( [Observed Accounts], KEEPFILTERS ( 'Fact_ResellerSnapshot'[Account Trend] = "Declining" ) ) + 0
+			    )
+		formatString: #,0
+		displayFolder: Account Snapshot
+		lineageTag: 40068a05-eacb-4d3e-bf4b-5f6fdbb92c48
+
+	/// Net Sales of the observed accounts in the trailing 12 months ending at the Reseller Snapshot Date. Never summed across snapshot dates. Definition: metrics.md section 10.
+	measure 'Account Net Sales T12M' =
+			VAR _snapshot = [Reseller Snapshot Date]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _snapshot ),
+			        CALCULATE (
+			            SUM ( 'Fact_ResellerSnapshot'[Net Sales T12M] ),
+			            REMOVEFILTERS ( 'Fact_ResellerSnapshot'[Snapshot Date] ),
+			            'Fact_ResellerSnapshot'[Snapshot Date] = _snapshot
+			        )
+			    )
+		formatString: #,0
+		displayFolder: Account Snapshot
+		lineageTag: 8193e044-998c-4b2d-b5f9-fc03d247e23b
+
+	/// Gross Profit (standard cost) of the observed accounts in the trailing 12 months ending at the Reseller Snapshot Date; reseller Gross Profit can be negative and is shown as recorded. Definition: metrics.md section 10.
+	measure 'Account Gross Profit T12M' =
+			VAR _snapshot = [Reseller Snapshot Date]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _snapshot ),
+			        CALCULATE (
+			            SUM ( 'Fact_ResellerSnapshot'[Gross Profit T12M] ),
+			            REMOVEFILTERS ( 'Fact_ResellerSnapshot'[Snapshot Date] ),
+			            'Fact_ResellerSnapshot'[Snapshot Date] = _snapshot
+			        )
+			    )
+		formatString: #,0
+		displayFolder: Account Snapshot
+		lineageTag: 813e09b8-c553-4f74-8b43-9499993691e0
+
+	/// Account Gross Profit T12M divided by Account Net Sales T12M at the snapshot date, recalculated at every level.
+	measure 'Account Gross Margin % T12M' = DIVIDE ( [Account Gross Profit T12M], [Account Net Sales T12M] )
+		formatString: 0.0%
+		displayFolder: Account Snapshot
+		lineageTag: 4f0bf488-dde1-45b6-b01c-e8798687e94c
+
+	/// Share of Account Net Sales T12M held by the accounts in the current segment (Value Tier, Account Status or Account Trend) within the slicer selection (territory, business type, observed owner). The segment axes do not define the 100% total.
+	measure 'Account Net Sales T12M Share %' =
+			VAR _total =
+			    CALCULATE (
+			        [Account Net Sales T12M],
+			        REMOVEFILTERS (
+			            'Fact_ResellerSnapshot'[Value Tier],
+			            'Fact_ResellerSnapshot'[Value Tier Sort],
+			            'Fact_ResellerSnapshot'[Account Status],
+			            'Fact_ResellerSnapshot'[Account Status Sort],
+			            'Fact_ResellerSnapshot'[Account Trend],
+			            'Fact_ResellerSnapshot'[Account Trend Sort]
+			        )
+			    )
+			RETURN
+			    DIVIDE ( [Account Net Sales T12M], _total )
+		formatString: 0.0%
+		displayFolder: Account Snapshot
+		lineageTag: 26b0f33d-ea30-47a4-a3fe-d2eb8f809578
+
+	/// Subtitle text for the Account Snapshot visuals: the month-end the state refers to and that ownership is inferred, or why no snapshot is available for the selected date.
+	measure 'Reseller Snapshot Context' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _snapshot = [Reseller Snapshot Date]
+			VAR _first = MINX ( ALL ( 'Fact_ResellerSnapshot'[Snapshot Date] ), 'Fact_ResellerSnapshot'[Snapshot Date] )
+			VAR _last = MAXX ( ALL ( 'Fact_ResellerSnapshot'[Snapshot Date] ), 'Fact_ResellerSnapshot'[Snapshot Date] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _asOf ), "Select one Month Ending date",
+			        ISBLANK ( _snapshot ),
+			            "No reseller snapshot for " & FORMAT ( _asOf, "yyyy-mm-dd" ) & ": snapshots exist for month-ends "
+			                & FORMAT ( _first, "yyyy-mm-dd" ) & " to " & FORMAT ( _last, "yyyy-mm-dd" ),
+			        "As of " & FORMAT ( _snapshot, "mmm d, yyyy" ) & "; owner = representative on the latest order (inferred)"
+			    )
+		displayFolder: Account Snapshot
+		lineageTag: ecceee60-dbe6-4068-a37e-2d581410ba9a
+
+	/// Font color comparing At-Risk Accounts with the same month-end a year earlier: red when higher, green when lower, grey when equal; blank without both values. Conditional formatting only.
+	measure 'At-Risk Accounts Change Color' =
+			VAR _current = [At-Risk Accounts]
+			VAR _prior = [At-Risk Accounts Year Earlier]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _current ) || ISBLANK ( _prior ), BLANK (), _current > _prior, "#C0392B", _current < _prior, "#1E7B45", "#5B6573" )
+		displayFolder: Presentation
+		lineageTag: 74d90abf-0725-40ba-ad9d-afb5de1c0c86
+
+	/// Net Sales bridge by account classification for the reporting period (CY window versus PY window, current filters, reseller accounts with a recorded order in either window). Prior Year step: PY Net Sales of the population. Class steps: the CY minus PY Net Sales of the accounts in that class (blank treated as 0), so the classes sum exactly to the Net Sales variance, including zero and negative amounts; the total (no step filter) is CY Net Sales. Each account gets one class by precedence: New (first observed order with any representative on or after the CY start), Lost Activity (no order in CY), Reactivated (first CY order is a reactivation order), Growing, Declining, Unchanged. Order presence, not sales sign, decides activity. Blank when the PY window is not valid. Under a representative filter the classes use credited orders: see Account Bridge Notes. Not a Calc_Comparison metric. Definition: metrics.md section 10.
+	measure 'Account Bridge Value' =
+			VAR _cyStart = [CY Window Start]
+			VAR _cyEnd = [CY Window End]
+			VAR _pyStart = [PY Window Start]
+			VAR _pyEnd = [PY Window End]
+			VAR _valid = NOT ISBLANK ( _cyStart ) && NOT ISBLANK ( _cyEnd ) && NOT ISBLANK ( _pyStart ) && NOT ISBLANK ( _pyEnd )
+			VAR _codes = VALUES ( 'Param_AccountBridge'[Class Code] )
+			VAR _accounts =
+			    CALCULATETABLE (
+			        VALUES ( 'Fact_Sales'[Customer Key] ),
+			        KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Reseller" ),
+			        REMOVEFILTERS ( 'Dim_Date' ),
+			        FILTER (
+			            ALL ( 'Dim_Date'[Date] ),
+			            ( 'Dim_Date'[Date] >= _cyStart && 'Dim_Date'[Date] <= _cyEnd )
+			                || ( 'Dim_Date'[Date] >= _pyStart && 'Dim_Date'[Date] <= _pyEnd )
+			        )
+			    )
+			VAR _values =
+			    ADDCOLUMNS (
+			        _accounts,
+			        "@CY", CALCULATE ( SUM ( 'Fact_Sales'[Sales Amount] ), REMOVEFILTERS ( 'Dim_Date' ), DATESBETWEEN ( 'Dim_Date'[Date], _cyStart, _cyEnd ) ) + 0,
+			        "@PY", CALCULATE ( SUM ( 'Fact_Sales'[Sales Amount] ), REMOVEFILTERS ( 'Dim_Date' ), DATESBETWEEN ( 'Dim_Date'[Date], _pyStart, _pyEnd ) ) + 0,
+			        "@CYOrders", CALCULATE ( COUNTROWS ( 'Fact_Sales' ), REMOVEFILTERS ( 'Dim_Date' ), DATESBETWEEN ( 'Dim_Date'[Date], _cyStart, _cyEnd ) ) + 0,
+			        "@First", CALCULATE ( MINX ( 'Fact_Sales', RELATED ( 'Dim_Order'[First Observed Order Date] ) ), REMOVEFILTERS ( 'Dim_Date' ) ),
+			        "@Reactivated",
+			            VAR _firstOrder =
+			                CALCULATETABLE (
+			                    TOPN ( 1, SUMMARIZE ( 'Fact_Sales', 'Dim_Order'[Order Sequence], 'Dim_Order'[Is Reactivation Order] ), 'Dim_Order'[Order Sequence], ASC ),
+			                    REMOVEFILTERS ( 'Dim_Date' ),
+			                    DATESBETWEEN ( 'Dim_Date'[Date], _cyStart, _cyEnd )
+			                )
+			            RETURN
+			                MAXX ( _firstOrder, IF ( 'Dim_Order'[Is Reactivation Order], 1, 0 ) ) + 0
+			    )
+			VAR _classified =
+			    ADDCOLUMNS (
+			        _values,
+			        "@Class",
+			            SWITCH (
+			                TRUE (),
+			                [@First] >= _cyStart, 1,
+			                [@CYOrders] = 0, 2,
+			                [@Reactivated] = 1, 3,
+			                [@CY] > [@PY], 4,
+			                [@CY] < [@PY], 5,
+			                6
+			            )
+			    )
+			VAR _prior = IF ( 0 IN _codes, SUMX ( _classified, [@PY] ) )
+			VAR _change = SUMX ( FILTER ( _classified, [@Class] IN _codes ), [@CY] - [@PY] )
+			RETURN
+			    IF ( _valid && NOT ISEMPTY ( _accounts ), _prior + _change )
+		formatString: #,0
+		displayFolder: Account Bridge
+		lineageTag: 683ffc4c-b3ca-4f14-b18b-cab162539606
+
+	/// Number of reseller accounts in each Account Bridge class (same population and precedence as Account Bridge Value); the total is the population with a recorded order in the CY or PY window. Blank for the Prior Year step and when the PY window is not valid. Definition: metrics.md section 10.
+	measure 'Account Bridge Accounts' =
+			VAR _cyStart = [CY Window Start]
+			VAR _cyEnd = [CY Window End]
+			VAR _pyStart = [PY Window Start]
+			VAR _pyEnd = [PY Window End]
+			VAR _valid = NOT ISBLANK ( _cyStart ) && NOT ISBLANK ( _cyEnd ) && NOT ISBLANK ( _pyStart ) && NOT ISBLANK ( _pyEnd )
+			VAR _codes = VALUES ( 'Param_AccountBridge'[Class Code] )
+			VAR _accounts =
+			    CALCULATETABLE (
+			        VALUES ( 'Fact_Sales'[Customer Key] ),
+			        KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Reseller" ),
+			        REMOVEFILTERS ( 'Dim_Date' ),
+			        FILTER (
+			            ALL ( 'Dim_Date'[Date] ),
+			            ( 'Dim_Date'[Date] >= _cyStart && 'Dim_Date'[Date] <= _cyEnd )
+			                || ( 'Dim_Date'[Date] >= _pyStart && 'Dim_Date'[Date] <= _pyEnd )
+			        )
+			    )
+			VAR _values =
+			    ADDCOLUMNS (
+			        _accounts,
+			        "@CY", CALCULATE ( SUM ( 'Fact_Sales'[Sales Amount] ), REMOVEFILTERS ( 'Dim_Date' ), DATESBETWEEN ( 'Dim_Date'[Date], _cyStart, _cyEnd ) ) + 0,
+			        "@PY", CALCULATE ( SUM ( 'Fact_Sales'[Sales Amount] ), REMOVEFILTERS ( 'Dim_Date' ), DATESBETWEEN ( 'Dim_Date'[Date], _pyStart, _pyEnd ) ) + 0,
+			        "@CYOrders", CALCULATE ( COUNTROWS ( 'Fact_Sales' ), REMOVEFILTERS ( 'Dim_Date' ), DATESBETWEEN ( 'Dim_Date'[Date], _cyStart, _cyEnd ) ) + 0,
+			        "@First", CALCULATE ( MINX ( 'Fact_Sales', RELATED ( 'Dim_Order'[First Observed Order Date] ) ), REMOVEFILTERS ( 'Dim_Date' ) ),
+			        "@Reactivated",
+			            VAR _firstOrder =
+			                CALCULATETABLE (
+			                    TOPN ( 1, SUMMARIZE ( 'Fact_Sales', 'Dim_Order'[Order Sequence], 'Dim_Order'[Is Reactivation Order] ), 'Dim_Order'[Order Sequence], ASC ),
+			                    REMOVEFILTERS ( 'Dim_Date' ),
+			                    DATESBETWEEN ( 'Dim_Date'[Date], _cyStart, _cyEnd )
+			                )
+			            RETURN
+			                MAXX ( _firstOrder, IF ( 'Dim_Order'[Is Reactivation Order], 1, 0 ) ) + 0
+			    )
+			VAR _classified =
+			    ADDCOLUMNS (
+			        _values,
+			        "@Class",
+			            SWITCH (
+			                TRUE (),
+			                [@First] >= _cyStart, 1,
+			                [@CYOrders] = 0, 2,
+			                [@Reactivated] = 1, 3,
+			                [@CY] > [@PY], 4,
+			                [@CY] < [@PY], 5,
+			                6
+			            )
+			    )
+			RETURN
+			    IF ( _valid, COUNTROWS ( FILTER ( _classified, [@Class] IN _codes ) ) )
+		formatString: #,0
+		displayFolder: Account Bridge
+		lineageTag: a33f6554-1851-4127-a332-1ed33e96c867
+
+	/// Subtitle and tooltip text for the Account Bridge: validity of the prior-year window, the short-window caveat, and under a representative (Dim_Employee) filter how many accounts moved between representatives (Lost Activity accounts that ordered through another representative in the CY window; accounts classified Growing or Reactivated whose PY orders were credited only to another representative). Lost Activity is not confirmed churn; New is first observed, not confirmed acquisition.
+	measure 'Account Bridge Notes' =
+			VAR _cyStart = [CY Window Start]
+			VAR _cyEnd = [CY Window End]
+			VAR _pyStart = [PY Window Start]
+			VAR _pyEnd = [PY Window End]
+			VAR _period = [Selected Reporting Period]
+			VAR _valid = NOT ISBLANK ( _cyStart ) && NOT ISBLANK ( _cyEnd ) && NOT ISBLANK ( _pyStart ) && NOT ISBLANK ( _pyEnd )
+			VAR _employeeFiltered = ISCROSSFILTERED ( 'Dim_Employee' )
+			VAR _accounts =
+			    CALCULATETABLE (
+			        VALUES ( 'Fact_Sales'[Customer Key] ),
+			        KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Reseller" ),
+			        REMOVEFILTERS ( 'Dim_Date' ),
+			        FILTER (
+			            ALL ( 'Dim_Date'[Date] ),
+			            ( 'Dim_Date'[Date] >= _cyStart && 'Dim_Date'[Date] <= _cyEnd )
+			                || ( 'Dim_Date'[Date] >= _pyStart && 'Dim_Date'[Date] <= _pyEnd )
+			        )
+			    )
+			VAR _moves =
+			    ADDCOLUMNS (
+			        _accounts,
+			        "@First", CALCULATE ( MINX ( 'Fact_Sales', RELATED ( 'Dim_Order'[First Observed Order Date] ) ), REMOVEFILTERS ( 'Dim_Date' ) ),
+			        "@CYHere", CALCULATE ( COUNTROWS ( 'Fact_Sales' ), REMOVEFILTERS ( 'Dim_Date' ), DATESBETWEEN ( 'Dim_Date'[Date], _cyStart, _cyEnd ) ) + 0,
+			        "@PYHere", CALCULATE ( COUNTROWS ( 'Fact_Sales' ), REMOVEFILTERS ( 'Dim_Date' ), DATESBETWEEN ( 'Dim_Date'[Date], _pyStart, _pyEnd ) ) + 0,
+			        "@CYAny", CALCULATE ( COUNTROWS ( 'Fact_Sales' ), REMOVEFILTERS ( 'Dim_Date' ), DATESBETWEEN ( 'Dim_Date'[Date], _cyStart, _cyEnd ), REMOVEFILTERS ( 'Dim_Employee' ) ) + 0,
+			        "@PYAny", CALCULATE ( COUNTROWS ( 'Fact_Sales' ), REMOVEFILTERS ( 'Dim_Date' ), DATESBETWEEN ( 'Dim_Date'[Date], _pyStart, _pyEnd ), REMOVEFILTERS ( 'Dim_Employee' ) ) + 0
+			    )
+			VAR _lostElsewhere = COUNTROWS ( FILTER ( _moves, [@First] < _cyStart && [@CYHere] = 0 && [@CYAny] > 0 ) ) + 0
+			VAR _movedIn = COUNTROWS ( FILTER ( _moves, [@First] < _cyStart && [@CYHere] > 0 && [@PYHere] = 0 && [@PYAny] > 0 ) ) + 0
+			VAR _lines =
+			    {
+			        ( 1, IF ( NOT _valid, "The bridge needs valid current-year and prior-year windows." ) ),
+			        ( 2, IF ( _valid && _period IN { "Daily", "WTD", "MTD", "QTD" }, "Short window: accounts that order every few months can appear as New, Growing or Lost Activity only because they did not order in one window; YTD or R12M is recommended." ) ),
+			        ( 3, IF ( _valid && _employeeFiltered, "Representative filter: classes use orders credited to the selected representatives; New still means the account's first recorded order with any representative." ) ),
+			        ( 4, IF ( _valid && _employeeFiltered && _lostElsewhere > 0, _lostElsewhere & " Lost Activity account(s) ordered through another representative in the current window (moved, not lost)." ) ),
+			        ( 5, IF ( _valid && _employeeFiltered && _movedIn > 0, _movedIn & " account(s) ordered only through another representative in the prior window (moved in, not acquired)." ) ),
+			        ( 6, IF ( _valid, "Lost Activity means no recorded order in the current window, not confirmed churn; New means first recorded order, not confirmed acquisition." ) )
+			    }
+			RETURN
+			    CONCATENATEX ( FILTER ( _lines, NOT ISBLANK ( [Value2] ) ), [Value2], UNICHAR ( 10 ), [Value1], ASC )
+		displayFolder: Account Bridge
+		lineageTag: 1018822b-f90e-440f-9aa7-4bbee4e9fbcf
+
+	/// Consolidated comparability warnings for the five reseller KPIs with a Calc_Comparison comparison (Net Sales, Gross Margin %, Active Accounts, New Accounts, Quota Attainment %), each listed once with the metrics it affects.
+	measure 'Reseller Comparability Notes' =
+			VAR _all =
+			    {
+			        ( 1, "Net Sales", CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 2, "Gross Margin %", CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 3, "Active Accounts", CALCULATE ( [Active Resellers], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 4, "New Accounts", CALCULATE ( [New Accounts], 'Calc_Comparison'[Comparison] = "Comparison Message" ) ),
+			        ( 5, "Quota Attainment", CALCULATE ( [Quota Attainment %], 'Calc_Comparison'[Comparison] = "Comparison Message" ) )
+			    }
+			VAR _lines =
+			    GENERATE (
+			        FILTER ( _all, NOT ISBLANK ( [Value3] ) ),
+			        VAR _path = SUBSTITUTE ( [Value3], UNICHAR ( 10 ), "|" )
+			        RETURN
+			            SELECTCOLUMNS ( GENERATESERIES ( 1, PATHLENGTH ( _path ) ), "@Position", [Value], "@Line", PATHITEM ( _path, [Value] ) )
+			    )
+			VAR _distinct =
+			    ADDCOLUMNS (
+			        DISTINCT ( SELECTCOLUMNS ( _lines, "@Message", [@Line] ) ),
+			        "@Order", VAR _m = [@Message] RETURN MINX ( FILTER ( _lines, [@Line] = _m ), [@Position] * 10 + [Value1] ),
+			        "@Metrics",
+			            VAR _m = [@Message]
+			            VAR _same = FILTER ( _lines, [@Line] = _m )
+			            RETURN
+			                IF ( COUNTROWS ( _same ) = 5, "All five KPIs", CONCATENATEX ( _same, [Value2], ", ", [Value1], ASC ) )
+			    )
+			RETURN
+			    CONCATENATEX (
+			        _distinct,
+			        UNICHAR ( 8226 ) & " " & [@Message] & " (" & [@Metrics] & ")",
+			        UNICHAR ( 10 ),
+			        [@Order], ASC
+			    )
+		displayFolder: Presentation
+		lineageTag: 4a03e1ef-1341-4b15-8d50-d8d4d895d5ce
+
+	/// One consolidated warning indicator for the reseller KPIs; blank when no warning applies.
+	measure 'Reseller Comparability Indicator' = IF ( NOT ISBLANK ( [Reseller Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
+		displayFolder: Presentation
+		lineageTag: 63b84cd8-dc6d-4386-a49a-1b21b7f7bc46
+
+	/// Font color for Active Resellers (Active Accounts) variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'Active Resellers Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Active Resellers], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: 64b0d6de-95a9-40a7-b455-d69cfd0f7749
+
+	/// Font color for New Accounts variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
+	measure 'New Accounts Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [New Accounts], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: e66b0724-93ce-4934-bc54-b2dc991634fa
+
+	/// Font color for Quota Attainment % variance cells, from the Variance Direction calculation item. Blank for other comparison items and when the comparison is suppressed. Conditional formatting only.
+	measure 'Quota Attainment % Variance Color' =
+			IF (
+			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    VAR _direction = CALCULATE ( [Quota Attainment %], 'Calc_Comparison'[Comparison] = "Variance Direction" )
+			    RETURN
+			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
+			)
+		displayFolder: Presentation
+		lineageTag: 7151e17f-fdb9-4326-a032-28b56a715e51
 
 	column Placeholder
 		dataType: string

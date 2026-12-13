@@ -1,0 +1,70 @@
+/// Sales employees: 17 sellers (3 sales managers and 14 sales representatives) plus the -1 'Not applicable (Internet)' row for Internet sales. Filters Fact_Sales as the credited representative (recorded on each sale), Fact_SalesQuota as the quota holder, and Fact_ResellerSnapshot as the observed owner (inferred from the latest order, not an assignment). DimEmployee territory is not used (unreliable). Source: reporting.vw_Dim_Employee. Rules: metrics.md section 10.
+table Dim_Employee
+	lineageTag: 49ea30cb-04b5-4827-a8fe-cdaf2f4c6e84
+
+	/// Technical employee key (DimEmployee.EmployeeKey); -1 for Internet sales, which have no employee.
+	column 'Employee Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: 37a64407-3fcb-4ac8-9d13-afd4845700f9
+		summarizeBy: none
+		sourceColumn: Employee Key
+
+	/// Employee full name. On sales and quota measures this is the credited representative; on Account Snapshot measures it is the observed owner (inferred).
+	column 'Employee Name'
+		dataType: string
+		lineageTag: 75a687b2-b53b-419d-87bf-938b6a169171
+		summarizeBy: none
+		sourceColumn: Employee Name
+
+	/// Source job title.
+	column 'Job Title'
+		dataType: string
+		lineageTag: 8fb81a30-7708-4192-ad7e-6b180f39ac1e
+		summarizeBy: none
+		sourceColumn: Job Title
+
+	/// Sales Manager or Sales Representative. Managers keep their own sales and quota.
+	column 'Employee Role'
+		dataType: string
+		lineageTag: 92bda1ff-d5ff-4640-bb26-ba93577730f4
+		summarizeBy: none
+		sourceColumn: Employee Role
+
+	/// Employee Key of the employee's manager.
+	column 'Manager Employee Key'
+		dataType: int64
+		isHidden
+		formatString: 0
+		isAvailableInMdx: false
+		lineageTag: 4bf7a673-3dbb-47bb-ab90-1e14ae3caaf1
+		summarizeBy: none
+		sourceColumn: Manager Employee Key
+
+	/// Name of the employee's manager.
+	column 'Manager Name'
+		dataType: string
+		lineageTag: e7f94eb2-a36b-4348-9ce7-67090fff9f9f
+		summarizeBy: none
+		sourceColumn: Manager Name
+
+	/// Sales organisation of the employee: North American, European or Pacific (the manager and their reports). 'Not applicable' for the Internet row. A Sales Group total is the manager plus reports; Accounts Served totals are recalculated, never summed.
+	column 'Sales Group'
+		dataType: string
+		lineageTag: 76cd9a40-136a-44fa-889c-cbad6ddcf3bd
+		summarizeBy: none
+		sourceColumn: Sales Group
+
+	partition Dim_Employee = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(Server, Database),
+				    Navigation = Source{[Schema = "reporting", Item = "vw_Dim_Employee"]}[Data],
+				    Selected = Table.SelectColumns(Navigation, {"Employee Key", "Employee Name", "Job Title", "Employee Role", "Manager Employee Key", "Manager Name", "Sales Group"}),
+				    Typed = Table.TransformColumnTypes(Selected, {{"Employee Key", Int64.Type}, {"Employee Name", type text}, {"Job Title", type text}, {"Employee Role", type text}, {"Manager Employee Key", Int64.Type}, {"Manager Name", type text}, {"Sales Group", type text}})
+				in
+				    Typed
+

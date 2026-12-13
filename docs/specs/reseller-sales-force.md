@@ -39,7 +39,7 @@ Net Sales · Gross Margin % · Active Accounts · New Accounts · Quota Attainme
 
 Header, status line and KPI geometry follow [report-design-standards.md](../report-design-standards.md).
 
-## 5. Design for the semantic model
+## 5. Design for the semantic model (implemented in Step 29.3; measure details: metrics.md §10.1)
 
 **Planned tables and relationships** (single-direction, many-to-one, active):
 

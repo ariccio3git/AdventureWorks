@@ -43,6 +43,10 @@ ref table Config_ComparisonRuleMetric
 ref table Config_ComparisonRuleCondition
 ref table Param_CustomerLifecycleMetric
 ref table Param_CustomerValueMetric
+ref table Dim_Employee
+ref table Fact_SalesQuota
+ref table Fact_ResellerSnapshot
+ref table Param_AccountBridge
 
 ref cultureInfo en-US
 
