@@ -283,7 +283,7 @@ All 44 foreign keys are enabled and trusted, so SQL Server guarantees no orphans
 | Inventory | **Requires further investigation** | Daily stock exists; negative balances and carry-forward unresolved |
 | Financial performance | **Requires further investigation** | Actuals to December 2013, budget only to November 2011. Revenue accounts do not match sales facts in a plain sum |
 | Currency conversion | **Requires further investigation** | See §7 |
-| Shipping and fulfillment | **Requires further investigation** | Order, due and ship dates exist; on-time performance not profiled |
+| Shipping and fulfillment | **Not supported** (profiled 2026-12-13, §14) | Due and ship dates are fixed offsets of the order date and freight is a fixed 2.5% of sales, with no late shipments or partial shipments |
 | Customer satisfaction, call center | **Not supported** for current-state reporting | Isolated short windows |
 | Returns, receivables, cash flow by transaction | **Not supported** | No such facts identified |
 
@@ -549,6 +549,63 @@ Read-only profiling of `FactInternetSales` and `DimCustomer` for the Customer An
 - **[V]** `DimEmployee.SalesTerritoryKey` contradicts recorded sales territories; it is not used.
 - **[V]** Resellers order about quarterly (median gap 92 days for every business type), contradicting the declared `OrderFrequency`. 60 reseller orders (56 accounts) follow a gap of more than 6 months.
 - **[V]** The 2011-07-01 reseller posting (713K, suspected June 2011) falls in Q3 2011 quota; recorded dates are preserved.
+
+## 14. Order and fulfillment feasibility (Step 30.1, 2026-12-13)
+
+Targeted, read-only profiling of the due date, ship date, freight and shipping attributes of `FactInternetSales` and `FactResellerSales`, to decide whether an Order & Fulfillment Analytics page is justified. The reporting views expose none of these columns, so the facts were profiled directly. Reproduction scripts: [fulfillment_dw_profiling.sql](../sql/discovery/fulfillment_dw_profiling.sql) (P1–P9) and [fulfillment_followup_and_phase2_signal.sql](../sql/discovery/fulfillment_followup_and_phase2_signal.sql). **Decision (approved 2026-12-13):** the page is deferred ([architecture.md](architecture.md) §12).
+
+### 14.1 Observed date and amount patterns [V]
+
+| Check | Internet | Reseller |
+|---|---|---|
+| Lines / orders | 60,398 / 27,659 | 60,855 / 3,796 |
+| NULL due or ship dates; date keys disagreeing with datetimes; time components | 0 | 0 |
+| Order → ship (days) | 7 on every line | 7 on 60,846 lines; 8 on 9 lines (5 orders) |
+| Order → due (days) | 12 on every line | 12; 13 on the same 5 orders |
+| Ship → due (days) | 5 on every line | 5 on every line |
+| Ship date after due date | 0 | 0 |
+| Ship date before order date | 0 | 0 |
+| Orders with more than one order, ship or due date, territory, tracking number or PO across lines | 0 | 0 |
+| Interval by order year (2010–2014) and territory | One value per year; same in every territory | One value per year, except 2013 (the 5 orders) |
+| Freight ÷ Sales Amount, per line | 2.5% on every line (0.0249–0.0250: rounding only); none zero | Same |
+| Tax ÷ Sales Amount, per line | 8% on every line | 8% on every line |
+| Carrier tracking number, customer PO number | NULL on every line | One per order, never shared between orders; no carrier, method or status attribute |
+| Ship date range | 2011-01-05 to 2014-02-04 | 2011-01-05 to 2013-12-06 |
+| Freight per order / average order value | 26.54 / 1,061.45 | 529.84 / 21,193.52 (both exactly 2.5%) |
+
+- **[V]** The five 8-day reseller orders are SO65089, SO67203, SO67204, SO69309 and SO71691: the small orders dated the 28th of August–November 2013 that precede each month's main posting on the 29th (§11.6). Ship and due dates moved together, so ship → due is still 5 days.
+- **[V]** Ship weekday follows order weekday exactly: even across the week for Internet, the posting-date pattern for Reseller (§11.1).
+- **[V] Cutoff leakage:** of orders dated on or before the 2013-11-30 cutoff, 454 of 24,596 Internet orders and 180 of 3,796 Reseller orders (3,416,235 Net Sales: every reseller order of 2013-11-28 and 11-29) ship after the cutoff.
+
+### 14.2 Observed patterns versus verified generation rules
+
+| Statement | Status |
+|---|---|
+| Ship date = order date + 7, due date = order date + 12, freight = 2.5% and tax = 8% of Sales Amount, in every row except the 5 orders | **[V] Observed** in every row of the current data |
+| These values were **generated** from the order date and sales amount, not recorded by an operational process | **[I] Inferred** from zero variance across 121,253 lines, all years, territories and channels. No documentation, column property or lineage in the warehouse states a generation rule, so the rule is **not independently verified** |
+| The 8-day interval on 5 orders is a side effect of date re-basing, not a genuine delay | **[I] Inferred** from their coincidence with the known 28th-of-month posting anomaly (§11.6); cannot be proven |
+| Ship date is the delivery date | **Not established and not assumed.** No delivery, receipt or carrier event exists |
+
+### 14.3 Metric suitability
+
+| Candidate | Assessment | Reason |
+|---|---|---|
+| Order-to-ship lead time, fulfillment cycle time | **Unsuitable** | Constant 7 days (8 on 5 orders). A KPI, distribution or trend would display a constant. No delivery date exists, so true cycle time cannot be measured |
+| On-time shipment %, late shipment frequency and severity | **Unsuitable** | No line ships after its due date; ship is always 5 days before due. The result is 100% by construction and carries no operational information |
+| Shipment volume, shipment seasonality, weekday pattern | **Unsuitable** | Identical to order volume shifted by one week; order trends are already on the Executive Overview and Channel & Territory pages |
+| Channel and territory fulfillment differences | **Unsuitable** | The same interval applies in every channel and territory |
+| Freight per order, freight % of sales (freight economics) | **Unsuitable** | Freight is 2.5% of Sales Amount on every line, so freight % is a constant and freight per order is 2.5% × Average Order Value (already on Channel & Territory). It is an allocation, not an observed shipping cost |
+| Backlog, unfulfilled or partially shipped orders, fill rate, OTIF, delivery performance | **Not supported** | One ship date per order; no shipped quantity, order status, ship method, carrier or delivery date. Orders shipping after the cutoff are a fixed 7-day offset applied to month-end reseller postings, not a backlog: a ship-date view at 2013-11-30 would show almost all November reseller sales as unshipped, which would mislead |
+
+### 14.4 Phase 2 signal: `AdventureWorks2025` (not Phase 2 discovery)
+
+A single aggregate query per table, to judge whether the transactional database could support operational analytics later. No grain, key, coverage or quality validation was performed.
+
+- **[V] Sales orders:** every `Sales.SalesOrderHeader` row has Status 5 (Shipped); one ship method per channel; the same 7/12-day intervals (8/13 on 9 orders). The OLTP source does not add sales fulfillment variation.
+- **[V] Purchasing:** `Purchasing.PurchaseOrderHeader` (4,012 orders, 5 ship methods) has a fixed 9-day order-to-ship interval, except 12 orders at 25 days.
+- **[V] Production:** `Production.WorkOrder` (72,591 work orders) shows genuine variation: cycle times of 10–32 days (13 distinct values), and 22,790 (31%) end after their due date, by −1 to 21 days.
+- **[V] Date range:** OLTP order and work-order dates run from 2022 to 2025; warehouse transactions run from 2010 to 2014. The two cannot be combined without an explicit alignment decision.
+- **[R]** Manufacturing & Production Analytics (for example work-order punctuality and cycle time) is a potential **Phase 2** candidate. It requires independent source discovery of `AdventureWorks2025` first ([architecture.md](architecture.md) §2).
 
 ## Appendix: reproduction queries
 

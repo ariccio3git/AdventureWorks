@@ -15,9 +15,8 @@ One multi-page report on the shared `AdventureWorks Sales` semantic model (appro
 | 3 | Channel & Territory Performance | Complete |
 | 4 | Customer Analytics | Complete (2026-12-12) |
 | 5 | Reseller & Sales Force Analytics | Complete (2026-12-13) |
-| 6 | Order & Fulfillment Analytics | Planned, subject to feasibility |
 
-Approved roadmap 2026-12-11. The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages.
+Approved roadmap 2026-12-11, revised 2026-12-13. **Order & Fulfillment Analytics is deferred** and has no page: due and ship dates are fixed offsets of the order date and freight is a fixed share of sales, so the source lacks meaningful operational variation ([data-discovery.md](data-discovery.md) §14). **Next: Corporate Branding & Visual Consistency** across the five pages, including the tooltip alignment standard (§9). The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages.
 
 Tooltip pages are hidden. Every visible page has a native **page navigator** across the top (24, 6, 1552 × 32; current page filled primary), which lists new pages automatically.
 

@@ -1,6 +1,6 @@
 # Phase 1 Technical Architecture
 
-**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. **Milestone 2 is implemented and gate G2 has passed** (2026-12-09, [validation.md](validation.md) §9.2): the `AdventureWorks Sales` semantic model (core tables, relationships, base measures) is saved as a PBIP project under `powerbi/` (§7.4). **Milestone 3 is implemented and gate G3 is complete on the model side** (ASOF-03 passed 2026-12-10); report-side checks remain under RPT-01 (2026-12-09, [validation.md](validation.md) §9.3): reporting configuration, `Param_` tables, Effective As Of Date, reporting windows and `Calc_Comparison` CY, PY, Var, Var % (§7.5). Milestone 5 (trends, KPI selectors, formats; §7.6–§7.8) is implemented and gate G5 is complete on the model side; report-side acceptance tests remain open (2026-12-10, [validation.md](validation.md) §9.9). **Milestone 6 is complete:** the Executive Overview report in `Executive Overview.Report` passed final acceptance testing (2026-12-10, [validation.md](validation.md) §9.11). It is not published. **Milestone 7 is complete** (2026-12-10): the report became one multi-page report and the Product Performance page passed manual validation ([specs/product-performance.md](specs/product-performance.md), [validation.md](validation.md) §9.12–9.15). **Milestone 8 is complete** (2026-12-11): the Channel & Territory Performance page passed manual validation ([specs/channel-territory-performance.md](specs/channel-territory-performance.md), [validation.md](validation.md) §9.16–9.19). **Milestone 9 (Customer Analytics) is in progress:** its SQL foundation (§5.5) is deployed locally and validated (Step 28.1, 2026-12-11, [validation.md](validation.md) §9.20); model and page work have not started. The SQL deployment sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
+**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. **Milestone 2 is implemented and gate G2 has passed** (2026-12-09, [validation.md](validation.md) §9.2): the `AdventureWorks Sales` semantic model (core tables, relationships, base measures) is saved as a PBIP project under `powerbi/` (§7.4). **Milestone 3 is implemented and gate G3 is complete on the model side** (ASOF-03 passed 2026-12-10); report-side checks remain under RPT-01 (2026-12-09, [validation.md](validation.md) §9.3): reporting configuration, `Param_` tables, Effective As Of Date, reporting windows and `Calc_Comparison` CY, PY, Var, Var % (§7.5). Milestone 5 (trends, KPI selectors, formats; §7.6–§7.8) is implemented and gate G5 is complete on the model side; report-side acceptance tests remain open (2026-12-10, [validation.md](validation.md) §9.9). **Milestone 6 is complete:** the Executive Overview report in `Executive Overview.Report` passed final acceptance testing (2026-12-10, [validation.md](validation.md) §9.11). It is not published. **Milestone 7 is complete** (2026-12-10): the report became one multi-page report and the Product Performance page passed manual validation ([specs/product-performance.md](specs/product-performance.md), [validation.md](validation.md) §9.12–9.15). **Milestone 8 is complete** (2026-12-11): the Channel & Territory Performance page passed manual validation ([specs/channel-territory-performance.md](specs/channel-territory-performance.md), [validation.md](validation.md) §9.16–9.19). **Milestones 9 (Customer Analytics, 2026-12-12) and 10 (Reseller & Sales Force Analytics, 2026-12-13) are complete**, giving five analytical report pages. **Milestone 11 (Order & Fulfillment Analytics) is deferred** (2026-12-13): the source data lacks meaningful operational variation ([data-discovery.md](data-discovery.md) §14). Corporate Branding & Visual Consistency is next. The SQL deployment sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
 
 **Where things live**
 
@@ -8,7 +8,7 @@
 |---|---|
 | Source structure, data quality, evidence and SQL | [data-discovery.md](data-discovery.md) (§ references marked "discovery" point there) |
 | Metric definitions, calendar, dates, periods, variance and comparability **business rules** | [metrics.md](metrics.md) |
-| Page behavior | [specs/executive-overview.md](specs/executive-overview.md), [specs/product-performance.md](specs/product-performance.md), [specs/channel-territory-performance.md](specs/channel-territory-performance.md), [specs/customer-analytics.md](specs/customer-analytics.md) |
+| Page behavior | [specs/executive-overview.md](specs/executive-overview.md), [specs/product-performance.md](specs/product-performance.md), [specs/channel-territory-performance.md](specs/channel-territory-performance.md), [specs/customer-analytics.md](specs/customer-analytics.md), [specs/reseller-sales-force.md](specs/reseller-sales-force.md) |
 | Shared report presentation standards | [report-design-standards.md](report-design-standards.md) |
 | Validation framework, tests and results | [validation.md](validation.md) |
 | Technical architecture and implementation roadmap | This document |
@@ -34,6 +34,8 @@ Where an older statement in the discovery document differs from this document, [
 |---|---|
 | Finance and budgets | Budget ends November 2011; revenue accounts do not match sales in a plain sum (discovery §9) |
 | Inventory | Negative balances and carried-forward values (discovery §7) |
+| Order fulfillment: lead time, on-time shipment, freight economics, backlog (deferred 2026-12-13) | Due and ship dates are fixed offsets of the order date, freight is a fixed 2.5% of sales, and no order status, shipped quantity or delivery date exists (discovery §14) |
+| Manufacturing & Production Analytics | **Potential Phase 2 candidate** on `AdventureWorks2025` work orders, which show genuine cycle-time and lateness variation. OLTP dates run 2022–2025, unlike the warehouse's 2010–2014; independent source discovery is required first (discovery §14.4). Not started |
 
 ## 3. Solution overview
 
@@ -50,7 +52,7 @@ AdventureWorks Sales semantic model (Import, PBIP/TMDL)
         │  live connection
         ▼
 One multi-page report: Executive Overview, Product Performance, Channel & Territory,
-Customer Analytics, Reseller & Sales Force (complete); Order & Fulfillment (planned)
+Customer Analytics, Reseller & Sales Force (complete); Order & Fulfillment (deferred)
 ```
 
 | Principle | Decision |
@@ -102,6 +104,7 @@ Technical keys and helper columns are hidden. Measures are organized in display 
 | `sql/reporting/` | One script per `vw_` view |
 | `sql/config/` | Configuration table definitions and versioned data scripts |
 | `sql/validation/` | Automated, read-only validation and benchmark queries ([validation.md](validation.md)) |
+| `sql/discovery/` | Read-only source profiling scripts that reproduce discovery findings ([data-discovery.md](data-discovery.md)); never deployed |
 
 ### 5.3 Deployment standards
 
@@ -232,7 +235,7 @@ Key validation (details in [validation.md](validation.md)): stability across ref
 - **Geographic naming:** `Dim_Customer` exposes **Customer Country** (where the buyer is located) and `Dim_SalesTerritory` exposes **Sales Territory Country** (the sales region's country). Both are preserved.
 - **Territory:** analyze by the fact's territory (discovery §5). Geography is flattened into `Dim_Customer`, so there is no second path to territory.
 - `Sales Territory` key 11 (`NA`) has no sales in either fact [V] and is **excluded** in `vw_Dim_SalesTerritory` (approved 2026-12-09, leaving 10 members). KEY-04c re-verifies the exclusion on every deployment; if a fact row ever references key 11 it fails and the exclusion is reconsidered.
-- **[Deferred]:** Due and Ship dates (as inactive relationships to `Dim_Date`), Promotion, Currency, discount, tax and freight columns, order and line numbers in the model. Employee was added in Step 29.3 (`Dim_Employee`, `Fact_Sales[Employee Key]`).
+- **[Deferred]:** Due and Ship dates (as inactive relationships to `Dim_Date`; profiled 2026-12-13 as fixed offsets of the order date, so they would add no analytical information, discovery §14), Promotion, Currency, discount, tax and freight columns, order and line numbers in the model. Employee was added in Step 29.3 (`Dim_Employee`, `Fact_Sales[Employee Key]`).
 
 ### 7.2 Relationships
 
@@ -580,10 +583,11 @@ Milestones 1–6 delivered Executive Overview; milestone 7 onward adds pages to 
 | 7 | **Product Performance page**, page navigation, two per-unit metrics | 6 | Proposal approval | New functionality only ([validation.md](validation.md) §9.12) |
 | 8 | **Channel & Territory Performance page**, Average Order Value | 7 | Design approval (2026-12-11) | New functionality only ([validation.md](validation.md) §9.16) |
 | 9 | **Customer Analytics page** (Internet consumers, B2C). **Complete (2026-12-12):** 28.1 SQL foundation; 28.2 model, measures, field parameters and warnings; 28.3 page; 28.4a–g refinements; 28.5 final validation | 8 | Design approval (2026-12-11); separate SQL deployment authorization (given for 28.1 and 28.2) | 28.1: [validation.md](validation.md) §9.20; 28.2: §9.21; 28.3–28.4: §9.17–§9.24 (Customer Analytics block); 28.5: §9.25 |
-| 10 | **Reseller & Sales Force Analytics page** (B2B reseller accounts, sales force). **In progress:** 29.2 SQL foundation complete (2026-12-12) | 9 | Design approval (2026-12-12) | 29.2: [validation.md](validation.md) §9.26 |
-| 11 | **Order & Fulfillment Analytics page**, subject to feasibility (due and ship dates) | 10 | Feasibility review, then design approval | [Pending] |
+| 10 | **Reseller & Sales Force Analytics page** (B2B reseller accounts, sales force). **Complete (2026-12-13)** | 9 | Design approval (2026-12-12) | [validation.md](validation.md) §9.26–§9.30 |
+| 11 | **Order & Fulfillment Analytics page**. **[Deferred] (2026-12-13):** feasibility review found no meaningful operational variation (discovery §14) | 10 | Feasibility review (Step 30.1); deferral approved (Step 30.2) | Profiling: [data-discovery.md](data-discovery.md) §14 |
+| 12 | **Corporate Branding & Visual Consistency** across the five pages, including the tooltip alignment standard ([report-design-standards.md](report-design-standards.md) §9). **Next** | 10 | Scope approval | [Pending] |
 
-**Approved report roadmap (2026-12-11):** 1 Executive Overview (complete), 2 Product Performance (complete), 3 Channel & Territory Performance (complete), 4 Customer Analytics (complete 2026-12-12), 5 Reseller & Sales Force Analytics, 6 Order & Fulfillment Analytics (subject to feasibility). The standalone Internet Sales Performance and Reseller Sales Performance pages are **eliminated** because they overlap the existing pages; their deferred decisions (§13) move to the pages that now need them.
+**Approved report roadmap (2026-12-11, revised 2026-12-13):** 1 Executive Overview (complete), 2 Product Performance (complete), 3 Channel & Territory Performance (complete), 4 Customer Analytics (complete 2026-12-12), 5 Reseller & Sales Force Analytics (complete 2026-12-13). Order & Fulfillment Analytics is **deferred** (2026-12-13, discovery §14); Corporate Branding & Visual Consistency is next. The standalone Internet Sales Performance and Reseller Sales Performance pages are **eliminated** because they overlap the existing pages; their deferred decisions (§13) move to the pages that now need them.
 
 Milestone 9 final state (validated 2026-12-12): **28 tables, 133 measures, 8 relationships.** Customer flow measures (Active, New, Returning, shares and per-customer ratios) run on `Fact_Sales` through `Dim_Order` and use `Calc_Comparison`; trend measures (`… Trend CY`) feed the monthly charts. Point-in-time measures read `Fact_CustomerSnapshot`, which relates only to `Dim_Customer` and `Dim_SalesTerritory`. The snapshot is therefore isolated from `Dim_Date`, Reporting Period, Calendar Type and the calculation items, and evaluates one snapshot date, the effective As Of Date. Presentation measures added for the page: KPI variance colours and tooltip notes, `Customer Value Group Notes`, `Lifecycle Cell Notes`, `Lifecycle Heatmap Color` (with hidden `Lifecycle Selected Value`), `Customer Mix Share %` / `Customer Mix Month Total`, and `Lifecycle Net Sales` / `Lifecycle Gross Profit`. The last two equal the Observed measures and carry dynamic K/M format strings for the matrix. Field parameters: `Param_CustomerLifecycleMetric`, `Param_CustomerValueMetric`. Development lessons from this page: [report-design-standards.md](report-design-standards.md) §14.
 
@@ -616,4 +620,5 @@ Milestone 6 added display-only objects: presentation measures (`Presentation` fo
 - **Completeness cannot be verified** (§11.5).
 - **Daily and WTD variances that include Reseller are shown with a warning.** They compare very few recorded posting dates and can be large or erratic.
 - **Warnings are advisory.** Variances are shown for suspected displaced postings, coverage and composition cases; a report must display `Comparison Message` wherever it shows those variances (Milestone 6).
+- **Fulfillment dates and freight are not operational measures.** Due and ship dates are fixed offsets of the order date, and freight is a fixed 2.5% of Net Sales. This is observed in every row; the generating rule is inferred, not documented. Ship date is not a delivery date (discovery §14).
 - **Sample data:** findings describe a fictional business.
