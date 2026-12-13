@@ -432,6 +432,29 @@ Model: Dim_Employee, Fact_SalesQuota, Fact_ResellerSnapshot and Param_AccountBri
 - Zero or negative order totals and quota rows without sales do not occur in the data (CORE: 0 and 0). Their handling is verified by design and in the Step 29.2 synthetic tests only.
 - Quota currency and revenue basis remain unconfirmed. The warning is retained.
 
+### 9.28 Reseller & Sales Force report page construction (Step 29.4, 2026-12-13, Power BI Desktop, localhost)
+
+Page, 9 hidden tooltip pages and a Reset Filters bookmark built from scripted PBIR. Model: 9 measures added (metrics.md §10.1), insertion-only TMDL change. Construction checks only; Step 29.3 suites not repeated. Manual validation pending.
+
+**Offline gates:** `powerbi-report-author validate` 0 errors (warnings: unreachable schema URLs only); bookmark copy at schema 2.1.0 0 errors; all field references resolve; `check_model_metadata.ps1` **PASS** (193 columns, 97 MDX disabled).
+
+**Live checks** (Desktop after refresh; default Latest = 2013-11-30, Fiscal YTD, Reseller; not saved):
+
+| Check | Result |
+|---|---|
+| KPIs: Net Sales 14,375,515 (PY 10,682,705), Active 461, quota 8,051,000, eligible 7,644,680, attainment 94.95% (PY 98.33%, strip −3.4 pp red), at-risk 62 | **PASS** (§9.27 anchors) |
+| At-Risk Accounts Change −1 (year earlier 63), green | **PASS** |
+| Trailing window CY2012 Q1–CY2013 Q4; Q4 in progress (quota 10,359,000, sales 6,730,836, no attainment) | **PASS** |
+| Scorecard row and quarterly chart agree under one representative (Linda Mitchell, Q3 2013: 894,000 / 964,509 / 107.9%) | **PASS** |
+| Bridge: Prior Year + classes = Total (14,375,515) | **PASS** |
+| Value tiers: A/B/C/No sales 70/78/345/142, shares sum to 1, total 635 | **PASS** |
+
+**Construction defects fixed:** a column projection with `"active": true` in a `tableEx` shows only that field (Value Tiers showed only Tier); a combo chart with the secondary axis hidden plotted attainment on the primary axis with its display units ("0.0M%").
+
+**Performance** (warm engine, while Desktop rendered): scorecard query 5.8 s; KPI set 4.6 s; quarter and tier queries under 0.6 s. The Quota Attainment % strip (PY, Variance and the variance color through `Calc_Comparison`) took **11.3 s**, formula-engine bound, in Step 29.3 measures. No production DAX changed; follow-up candidate.
+
+**Not tested:** Reset Filters click-through, slicer synchronization across pages, tooltip rendering for every visual and non-default contexts (manual validation).
+
 ## 10. Approved exceptions
 
 None.

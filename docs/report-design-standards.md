@@ -14,7 +14,7 @@ One multi-page report on the shared `AdventureWorks Sales` semantic model (appro
 | 2 | Product Performance | Complete |
 | 3 | Channel & Territory Performance | Complete |
 | 4 | Customer Analytics | Complete (2026-12-12) |
-| 5 | Reseller & Sales Force Analytics | Planned |
+| 5 | Reseller & Sales Force Analytics | Built (Step 29.4, 2026-12-13); manual validation pending |
 | 6 | Order & Fulfillment Analytics | Planned, subject to feasibility |
 
 Approved roadmap 2026-12-11. The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages.

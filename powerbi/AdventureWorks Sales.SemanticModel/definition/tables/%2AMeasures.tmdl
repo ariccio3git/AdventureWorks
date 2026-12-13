@@ -2506,6 +2506,104 @@ table *Measures
 		displayFolder: Presentation
 		lineageTag: 7151e17f-fdb9-4326-a032-28b56a715e51
 
+	/// 1 for a quarter on a quarter axis that lies in the trailing 8 quarters ending with the quarter of the effective As Of Date (that quarter and the 7 before it); blank otherwise, including later quarters. Calendar and fiscal quarters share boundaries (fiscal year starts 1 July), so the window is the same for both calendar types. Independent of Reporting Period. Visual filter for Quarterly Sales vs Quota.
+	measure 'Quota Quarter In Trailing Window' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _lastStart = IF ( NOT ISBLANK ( _asOf ), DATE ( YEAR ( _asOf ), ( QUARTER ( _asOf ) - 1 ) * 3 + 1, 1 ) )
+			VAR _firstStart = EDATE ( _lastStart, -21 )
+			VAR _lastEnd = EOMONTH ( _lastStart, 2 )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _asOf )
+			            && MIN ( 'Dim_Date'[Date] ) >= _firstStart
+			            && MAX ( 'Dim_Date'[Date] ) <= _lastEnd,
+			        1
+			    )
+		formatString: 0
+		isHidden
+		displayFolder: Internal
+		lineageTag: 15162228-ab17-4b2a-94ed-c96074a637d1
+
+	/// At-Risk Accounts minus At-Risk Accounts Year Earlier (same month-end a year before the Reseller Snapshot Date, same filter context). Signed; an increase is unfavorable (At-Risk Accounts Change Color). Blank without both snapshots. Snapshot measure: independent of Reporting Period, Calendar Type and calculation items.
+	measure 'At-Risk Accounts Change' =
+			VAR _current = [At-Risk Accounts]
+			VAR _prior = [At-Risk Accounts Year Earlier]
+			RETURN
+			    IF ( NOT ISBLANK ( _current ) && NOT ISBLANK ( _prior ), _current - _prior )
+		formatString: +#,0;-#,0;0
+		displayFolder: Account Snapshot
+		lineageTag: 4f7956a3-854e-4d96-9085-5ece830af2d1
+
+	/// Sales Quota for the current-year reporting window, for visuals that cross-filter (no Calc_Comparison field or filter in the visual). Quota filter guards apply unchanged.
+	measure 'Sales Quota CY' = CALCULATE ( [Sales Quota], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 73ae1cf2-2815-46e3-8d03-cf9ec1aa15b6
+
+	/// Quota-Eligible Sales for the current-year reporting window, for visuals that cross-filter. Quota filter guards apply unchanged.
+	measure 'Quota-Eligible Sales CY' = CALCULATE ( [Quota-Eligible Sales], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 0d8a6cf3-514d-4e0f-8b60-f336c0ee14b8
+
+	/// Quota Attainment % for the current-year reporting window, for visuals that cross-filter. Quota filter guards apply unchanged.
+	measure 'Quota Attainment % CY' = CALCULATE ( [Quota Attainment %], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: 0.0%
+		displayFolder: Presentation
+		lineageTag: 06cfaaf2-2cee-41f1-bd5d-6eeba5c2c8fd
+
+	/// Quota Variance (Quota-Eligible Sales minus Sales Quota) for the current-year reporting window, signed, for visuals that cross-filter. Quota filter guards apply unchanged.
+	measure 'Quota Variance CY' = CALCULATE ( [Quota Variance], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: +#,0;-#,0;0
+		displayFolder: Presentation
+		lineageTag: 91e40e92-ca94-4846-b6e6-c1f838b24b27
+
+	/// Active Resellers (Accounts Served under a credited representative) for the current-year reporting window, for visuals that cross-filter. Distinct count: totals are recalculated, never summed.
+	measure 'Active Resellers CY' = CALCULATE ( [Active Resellers], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0
+		displayFolder: Presentation
+		lineageTag: 6d93aa5e-c220-4039-aa74-154969526878
+
+	/// One-line coverage text for the Quota Attainment KPI: the complete quota quarters in the current-year window (same quarters as Quota Notes), or why quota results are blank. Full explanation: Quota Notes.
+	measure 'Quota Coverage Label' =
+			VAR _cyStart = [CY Window Start]
+			VAR _cyEnd = [CY Window End]
+			VAR _quarters =
+			    CALCULATETABLE (
+			        FILTER (
+			            VALUES ( 'Fact_SalesQuota'[Quota Quarter Start] ),
+			            'Fact_SalesQuota'[Quota Quarter Start] >= _cyStart
+			                && EOMONTH ( 'Fact_SalesQuota'[Quota Quarter Start], 2 ) <= _cyEnd
+			        ),
+			        REMOVEFILTERS ( 'Dim_Date' )
+			    )
+			VAR _count = COUNTROWS ( _quarters ) + 0
+			VAR _first = MINX ( _quarters, 'Fact_SalesQuota'[Quota Quarter Start] )
+			VAR _last = MAXX ( _quarters, 'Fact_SalesQuota'[Quota Quarter Start] )
+			VAR _firstLabel = "Q" & QUARTER ( _first ) & " " & YEAR ( _first )
+			VAR _lastLabel = "Q" & QUARTER ( _last ) & " " & YEAR ( _last )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _cyStart ),
+			        SWITCH (
+			            TRUE (),
+			            NOT [Quota Context Is Supported], "Not available for the current filters",
+			            _count = 0, "No complete quota quarter yet",
+			            _count = 1, "Complete quarter: " & _lastLabel,
+			            "Complete quarters: " & _firstLabel & " to " & _lastLabel & " (" & _count & ")"
+			        )
+			    )
+		displayFolder: Presentation
+		lineageTag: 473ba98a-cea8-405d-8fc5-3daebfd07186
+
+	/// Font color for current-window Quota Attainment % and Quota Variance: green when attainment is 100% or more (quota met, as in Quarters Meeting Quota), red when below; blank without attainment. Conditional formatting only.
+	measure 'Quota Attainment CY Color' =
+			VAR _attainment = [Quota Attainment % CY]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _attainment ), BLANK (), _attainment >= 1, "#1E7B45", "#C0392B" )
+		displayFolder: Presentation
+		lineageTag: ff75036f-988c-45e5-ad16-0759e116689f
+
 	column Placeholder
 		dataType: string
 		isHidden

@@ -1,6 +1,6 @@
 # Reseller & Sales Force Analytics: Page Specification
 
-**Status:** **SQL foundation complete and deployed (Step 29.2, 2026-12-12, [validation.md](../validation.md) §9.26).** Semantic model, measures and page are not built. Design approved 2026-12-12 (Step 29.1 proposal with the Step 29.2 refinements). Not published.
+**Status:** **SQL foundation complete and deployed (Step 29.2, 2026-12-12, [validation.md](../validation.md) §9.26).** Semantic model complete (Step 29.3, §9.27). **Page built (Step 29.4, 2026-12-13, [validation.md](../validation.md) §9.28); manual validation pending.** Design approved 2026-12-12 (Step 29.1 proposal with the Step 29.2 refinements). Not published.
 
 Page behavior and the design for the model work. Metric definitions: [metrics.md](../metrics.md) §10. SQL objects: [architecture.md](../architecture.md) §5.6. Profiling: [data-discovery.md](../data-discovery.md) §13.
 
@@ -78,6 +78,18 @@ A reactivated account is never also counted as Growing or Declining. Short windo
 **Flow counts:** Active Accounts reuses `Active Resellers`. New = first observed order in the window. Returning = active and first observed before the window (New + Returning = Active). Reactivated = returning accounts whose first order in the window is a reactivation order.
 
 **Snapshot versus reporting period.** Status, Account Trend (trailing 12 months), Value Tier and observed owner come from the snapshot at the effective As Of Date: they ignore Reporting Period, Calendar Type and the calculation items, and are never summed across dates. The bridge and the flow counts follow the reporting window. The two classifications are different by design and use different names; do not mix them in one visual.
+
+## 5a. As built (Step 29.4)
+
+- **Slicers:** Month Ending, Reporting Period, Calendar and Sales Territory are synchronized. Sales Group (892) and Business Type (1380; "Not applicable" excluded by a visual filter) are local. Sales Channel is fixed to Reseller by a hidden page filter; Product Category is not on the page. The title is 520 wide and the context card 880 (title longer than 31 characters, design standards §4).
+- **KPIs:** Quota Attainment % shows a one-line `Quota Coverage Label` under its strip; the full `Quota Notes` are in its tooltip. At-Risk Accounts compares with the same month-end a year earlier (Year earlier, Change colored by `At-Risk Accounts Change Color`; an increase is unfavorable).
+- **Scorecard:** explicit current-window measures (`Net Sales CY`, `Sales Quota CY`, `Quota Attainment % CY`, `Quota Variance CY`, `Active Resellers CY`, `Net Sales per Account CY`, `Gross Margin % CY`), no `Calc_Comparison` field or filter. Attainment and variance colored by `Quota Attainment CY Color`; margin by `Profit Value Color`. Quota-Eligible Sales, quarters met and complete quarters are in its tooltip.
+- **Quarterly Sales vs Quota:** combo chart, calendar-quarter axis, trailing 8 quarters by the visual filter `Quota Quarter In Trailing Window = 1`; attainment on a secondary percentage axis; fiscal quarter label in the tooltip.
+- **Bridge:** native waterfall over `Param_AccountBridge` (Unchanged excluded; it is zero by definition). Native limits: the Prior Year bar is colored as an increase and the end bar is labelled "Total".
+- **Value tiers:** table; Gross Profit and Margin % red for a T12M loss (rules-based on `Account Gross Profit T12M`, same rule as `Profit Value Color`, whose CY basis does not apply to snapshot rows). Declining accounts in the tooltip.
+- **Interactions:** the scorecard cross-filters the quarterly chart, bridge, KPIs 1–5 with their strips, the quota coverage line and the warning indicator. It does not filter the snapshot visuals, where the same employee filter would mean observed owner. Account Status and Value Tiers cross-filter each other. Every other visual filters nothing.
+- **Tooltip pages (hidden):** Reseller Comparability Notes, Active Accounts, New Accounts, Quota Attainment, At-Risk Accounts, Rep Scorecard, Quota Quarter, Account Bridge, Value Tier. Net Sales and Gross Margin % reuse the existing tooltips.
+- **Reset Filters:** targets the six slicers and five analytical visuals; stores the Business Type, trailing-window and bridge visual filters.
 
 ## 6. Limitations
 
