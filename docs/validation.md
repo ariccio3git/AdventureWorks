@@ -513,6 +513,36 @@ Targeted offline validation after the correction: report validation 0 errors (3 
 
 **Step 31.2 complete.**
 
+### 9.32 Report-wide visual consistency (Step 31.3, 2026-12-13)
+
+**Scope (PBIR only; no SQL, DAX, TMDL, theme, branding, bookmark, filter, interaction, sort or label change):**
+- Smoothed interpolation (`lineChartType` smooth, `interpolationSmooth` monotoneX) on the three historical trend charts: Executive Overview, Product Performance, Channel & Territory. The Reseller quarterly quota combo chart stays linear (intentional exception).
+- Conditional font colors extended to totals and subtotals (`matchingOption` 1 to 0) on 14 rules: Channel Performance 3, Sales Territory Performance 4, Product matrix 2 (Net Sales Change, Var %), Sales Representative Scorecard 3, Account Value Tiers 2. Aggregate validity was established from the DAX before the change: Variance Direction evaluates Var at any level; `Quota Attainment %` is a ratio of sums, never an average of ratios; Net Sales Change, Gross Profit CY and Account Gross Profit T12M are additive; no color measure uses a row-only guard. The Product GM % Change rule and the Customer heatmap totals were left unchanged.
+- Tooltip alignment standard (report-design-standards §9) applied to Tooltip Channel Sales and Tooltip Region Sales.
+
+**Offline checks:** `powerbi-report-author validate` 0 errors (3 warnings: online schemas unreachable); a copy with the edited 2.15.0 visuals pointed at 2.9.0 also validated with 0 errors. Property-level diffs contained only the intended changes; all other files were byte-identical to `221bf45`.
+
+**Manual validation (user, Power BI Desktop): 26 of 27 checks passed.** Passed: the three smoothed trends, the linear quota chart, all 14 total-coloring rules, the existing Product GM % Change formatting, analytical table readability, no unwanted horizontal scrollbars, Account Value Tiers explicit widths, uncolored Customer heatmap totals. **Failed:** the Channel Sales and Region Sales tooltips wrapped and did not show all values.
+
+**Tooltip remediation.** Cause: the first build used 68 px numeric columns with value word-wrap on. After cell padding, values such as `+8,989,492` (about 59–67 px at 9 pt) wrapped and were clipped in the 100 px table, and "United Kingdom" wrapped in a 76 px label column. Fix, identical on both tooltips:
+
+| Setting | First build | Final |
+|---|---|---|
+| Canvas | 380 × 112 | 476 × 112 |
+| Table | 364 × 100 at x 8 | 460 × 100 at x 8 |
+| Label / CY / PY / Variance / Var % | 76 / 68 / 68 / 68 / 68 | 104 / 88 / 88 / 88 / 76 |
+| Auto-size; header wrap; value wrap | off; on; on | off; on; **off** |
+
+Numeric values stay centered, labels left-aligned; measures, formats, colors, filters and tooltip context unchanged. Only the two tooltip pages and their table visuals changed during remediation; report validation 0 errors.
+
+**Targeted revalidation (user, Power BI Desktop): 10 of 10 passed.** Both tooltips correct, larger reporting-period values fit, numbers centered and fully visible, no unwanted wrapping, clipping or tooltip scrolling. **All 27 original requirements are satisfied.**
+
+**Desktop was closed without saving** after both validation rounds. The final check found no Desktop save changes: only the 12 intended PBIR files and the standards document differ from `221bf45`. Branding, navigation, bookmarks, filters, interactions, sorts, unrelated visuals, the theme, SQL, DAX and TMDL are unchanged. Reconciliation suites were not repeated.
+
+**Accepted exceptions:** smaller table fonts retained as space-saving exceptions (report-design-standards §3); visual spacing of 12 px versus 16 px between pages is left as is.
+
+**Step 31.3 complete.**
+
 ## 10. Approved exceptions
 
 None.

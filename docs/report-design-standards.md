@@ -16,7 +16,7 @@ One multi-page report on the shared `AdventureWorks Sales` semantic model (appro
 | 4 | Customer Analytics | Complete (2026-12-12) |
 | 5 | Reseller & Sales Force Analytics | Complete (2026-12-13) |
 
-Approved roadmap 2026-12-11, revised 2026-12-13. **Order & Fulfillment Analytics is deferred** and has no page: due and ship dates are fixed offsets of the order date and freight is a fixed share of sales, so the source lacks meaningful operational variation ([data-discovery.md](data-discovery.md) §14). **In progress: Corporate Branding & Visual Consistency** across the five pages: corporate identity and header (Step 31.2) complete (validated 2026-12-13, [validation.md](validation.md) §9.31); report-wide refinements, including the tooltip alignment standard (§9), follow in Step 31.3. The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages.
+Approved roadmap 2026-12-11, revised 2026-12-13. **Order & Fulfillment Analytics is deferred** and has no page: due and ship dates are fixed offsets of the order date and freight is a fixed share of sales, so the source lacks meaningful operational variation ([data-discovery.md](data-discovery.md) §14). **In progress: Corporate Branding & Visual Consistency** across the five pages: corporate identity and header (Step 31.2) complete (validated 2026-12-13, [validation.md](validation.md) §9.31); report-wide visual consistency (Step 31.3: smoothed trends, colors on totals, tooltip alignment) complete (validated 2026-12-13, [validation.md](validation.md) §9.32). Next: Step 31.4, final visual validation and completion. The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages.
 
 Tooltip pages are hidden. Every visible page has the corporate header (§4): the AdventureWorks logo and wordmark on the left and a native **page navigator** to their right (272, 8, 1304 × 32; current page filled primary), which lists new pages automatically.
 
@@ -81,6 +81,8 @@ Set a visual `stylePreset` only where a theme defines that preset for the visual
 | KPI comparison strip: headers / values | Segoe UI | 8 / 9 |
 | Period comparison line | Segoe UI, secondary | 10 |
 | Tooltip pages | Segoe UI | 8–9 |
+
+**Accepted smaller-font exceptions** (space-saving; confirmed readable in manual validation, Step 31.3): Product Top 5 / Bottom 5 Products by Gross Profit tables, values 8 pt and titles 11 pt; Customer Territory Performance, Sales Representative Scorecard and Account Value Tiers, values 9 pt. Account Value Tiers keeps its explicit column widths with auto-size off.
 
 ## 4. Layout
 
@@ -159,7 +161,7 @@ Six cards, each 242 × 140, at x = 24, 286, 548, 810, 1072, 1334. Each is three 
 | Gains and declines bar | Top 5 positive and top 5 negative changes in one diverging bar, sorted descending, favorable green and unfavorable red, data labels with sign, value axis hidden; ranks at the current drill level. Every measure in the visual (value, color, tooltips) is blank for non-contributors. Do not use a visual-level measure filter: on a drillable axis it is evaluated at the lowest level |
 | Dimension tables | CY, PY, Var, Var %, right-aligned, variance colored, totals off, rows with no CY and no PY hidden. Territory table |
 | Period matrix | `Param_ReportingPeriod` rows, `Calc_Comparison` columns (`CY`, `PY`, `Variance`, `Variance %`), totals off |
-| Trend line | `Dim_Date[Month Year]` axis; Current Year solid 3 px with markers, Prior Year dashed 2 px gray; legend top right; no axis titles; automatic Y minimum |
+| Trend line | `Dim_Date[Month Year]` axis; Current Year solid 3 px with markers, Prior Year dashed 2 px gray; legend top right; no axis titles; automatic Y minimum; **smoothed interpolation** (`lineChartType` smooth, `interpolationSmooth` monotoneX, which does not overshoot the data points). Exception: the Reseller quarterly quota combo chart stays linear, because quota is a discrete quarterly target (Step 31.3, validated) |
 | Comparison values | In visuals that **cannot** cross-filter (cards, comparison strips, period matrix, trend), `Calc_Comparison` columns and filters are allowed. In visuals that **can** cross-filter, use explicit measures (for example `Net Sales CY`); see §12 |
 
 ### Small multiples with independent Y scales (line chart)
@@ -186,6 +188,7 @@ Independent scales hide cross-panel magnitude differences, so pair them with a v
 - No currency symbols or codes. Amounts and counts: whole numbers with thousands separators. Percentages: one decimal. Margin variance: `pp`.
 - Variances carry an explicit + or −. Unavailable shows **N/A**; not meaningful shows **N/M**. Values are never replaced with zero.
 - Variance color follows the model's favorable direction, never the sign alone.
+- **Colors on totals and subtotals** (Step 31.3, validated in Desktop): conditional font colors apply to totals and subtotals as well as values (`dataViewWildcard.matchingOption` 0) where the color measure is valid at aggregate level. That means it uses ratios of sums or additive values, with no row-only guard. Applied to Channel Performance, Sales Territory Performance, the Product matrix (Net Sales Change and Var %), the Sales Representative Scorecard and Account Value Tiers. Exceptions: the Customer Analytics heatmap totals stay uncolored (by design), and the Product matrix GM % Change rule keeps its original setting (option 1, values only). Its existing formatting passed manual validation and is not changed.
 - Profit is labeled standard-cost based.
 - Number formats come from the model, not from per-visual settings.
 
@@ -198,7 +201,7 @@ Independent scales hide cross-panel magnitude differences, so pair them with a v
 | Driver visuals (default tooltip) | — | CY, PY, Var, Var % |
 | Trend (default tooltip) | — | Values and `Trend Tooltip Basis`; no variance or warnings, for performance ([validation.md](validation.md) §9.10) |
 
-**Tooltip alignment (adopted 2026-12-13, Reseller & Sales Force Analytics):** in tooltip-page tables, metric labels (column headers) stay left-aligned and numeric values are centered (`columnFormatting.alignment` Center, applied to values only). Numeric columns are no wider than needed (about 110 px at most) so a value sits close to its label; headers wrap. Text columns (notes, periods) stay left-aligned. Numeric formats and conditional colors are unchanged. Analytical tables and matrices keep their own (right) numeric alignment. Earlier pages adopt this in the Corporate Branding & Visual Consistency phase.
+**Tooltip alignment (adopted 2026-12-13, Reseller & Sales Force Analytics):** in tooltip-page tables, metric labels (column headers) stay left-aligned and numeric values are centered (`columnFormatting.alignment` Center, applied to values only). Numeric columns are no wider than needed (about 110 px at most) so a value sits close to its label; headers wrap. Text columns (notes, periods) stay left-aligned. Numeric formats and conditional colors are unchanged. Analytical tables and matrices keep their own (right) numeric alignment. Adopted on the Channel & Territory tooltips (Channel Sales, Region Sales) in Step 31.3 (validated). Final specification for both: canvas 476 × 112, Actual Size; table 460 × 100 at x 8; columns label 104 px, Current year / Prior year / Variance 88 px each, Var % 76 px (444 px); auto-size off; header word-wrap on; **value word-wrap off**; numeric values centered, labels left-aligned. The first build (380 px page, 68 px numeric columns, value wrap on) wrapped and clipped values in Desktop. A tooltip table with several numeric columns needs about 88 px per full amount at 9 pt; widen the page rather than abbreviate values. The other tooltip pages hold text tables only.
 
 Tooltip pages use a white background, Actual Size, and are hidden.
 

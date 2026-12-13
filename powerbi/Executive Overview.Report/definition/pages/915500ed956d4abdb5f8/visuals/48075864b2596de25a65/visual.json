@@ -303,7 +303,14 @@
             "lineChartType": {
               "expr": {
                 "Literal": {
-                  "Value": "'linear'"
+                  "Value": "'smooth'"
+                }
+              }
+            },
+            "interpolationSmooth": {
+              "expr": {
+                "Literal": {
+                  "Value": "'monotoneX'"
                 }
               }
             }
