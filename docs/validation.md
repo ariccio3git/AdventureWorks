@@ -25,7 +25,8 @@ The framework has five gates (§2). Report pages were then accepted page by page
 | Model organization and governance | Manual validation 7 of 7 | §9.38 |
 | About page and navigation | Manual acceptance passed | §9.39 |
 | Portfolio screenshots and final documentation | Screenshots accepted; integrity verified | §9.40 |
-| Publication readiness audit, repository cleanup and licensing | Audit complete; remediation verified; portfolio links and final release check pending | §9.41–§9.42 |
+| Publication readiness audit, repository cleanup and licensing | Audit complete; remediation verified; final release check pending | §9.41–§9.42 |
+| Professional identity and portfolio links | Manual validation 16 of 16; About screenshot recaptured | §9.43 |
 
 **Not covered or still open:**
 - Nothing is published: live or Service connection behavior is untested (§9.11, §9.39).
@@ -1583,6 +1584,22 @@ Historical reconciliation suites were not rerun: no measure, DAX, relationship o
 - **History:** the redacted identifiers remain accessible in historical commits. History is preserved by decision; no commit was rewritten.
 - **Step 35.4:** the redistribution terms of the Microsoft-provided Power BI base theme (`Fluent2-CY26SU10.json`) are unverified. The theme is unchanged.
 - **Step 35.4:** Microsoft's sample repository states that its samples and templates are MIT-licensed but does not name the sample databases in that statement.
+
+### 9.43 Professional identity and portfolio links (Step 35.3, 2026-12-14)
+
+**Scope.** Two native Web URL buttons on the hidden About page (*GitHub Repository*, *LinkedIn Profile*), the same two links in the README, and a new `about.png` ([specs/about.md](specs/about.md)). No semantic model, analytical page, tooltip page, SQL, DAX or `diagramLayout.json` change. No refresh, publish or save.
+
+**Offline checks.** `powerbi-report-author validate`: 0 errors and 3 schema-unreachable warnings, the same counts as before the change. Both actions hold the exact addresses; the page remains hidden.
+
+**Manual validation (report owner): all 16 checks passed.** Both destinations open correctly, report navigation works, and the appearance, alignment, spacing and branding are accepted. The owner also had an About page screenshot reviewed with ChatGPT and accepted. Automated requests could not verify the addresses (GitHub returns 404 while the repository is private; LinkedIn blocks automated clients), so the manual check is the verification of record.
+
+**Screenshot.** `about.png` is 2326 × 1366, a native render with nothing resized or resampled.
+- **Method (differs from §9.40):** `powerbi-report-author preview --screenshot` at scale 1, with the Desktop window temporarily widened so the canvas rendered at exactly 2326 × 1366. That rectangle was extracted losslessly from the 2392 × 1600 window capture, and the window was restored.
+- **Review:** canvas only, with both links; no Desktop chrome, cursor, tooltip or selection outline; aligned with the previous image at zero pixel offset. Text anti-aliasing differs slightly from the manual captures.
+
+**Integrity.** 626 files were hashed before Desktop opened. After Desktop closed without saving (no unsaved changes, no save prompt), only `about.png` differed, including both button definitions and the git-ignored local files. Historical reconciliation suites were not rerun.
+
+**Step 35.3 complete. Step 35.4 is next.** The open items in §9.42 and the technical debt in §9.40 and [architecture.md](architecture.md) §13 are unchanged.
 
 ## 10. Approved exceptions
 

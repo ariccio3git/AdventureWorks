@@ -62,9 +62,9 @@ Pages open at the latest month end, fiscal year to date.
 
 ### About page (informational)
 
-A hidden page, opened from the information button in each page header, that summarizes the architecture, validation approach and authorship.
+A hidden page, opened from the information button in each page header, that summarizes the architecture, validation approach and authorship, with links to the GitHub repository and the author's LinkedIn profile.
 
-![About page with project overview, architecture diagram, report guide, technical capabilities, validation approach, authorship and data attribution](assets/screenshots/about.png)
+![About page with project overview, architecture diagram, report guide, technical capabilities, validation approach, authorship, GitHub and LinkedIn links and data attribution](assets/screenshots/about.png)
 
 ## Solution Architecture
 
@@ -157,6 +157,8 @@ These results cover the stated scopes only. Scripts are in [sql/validation/](sql
 - **Documented AI governance.** [CLAUDE.md](CLAUDE.md) holds the project instructions given to Claude Code: approval gates, source database safety, Git discipline and validation requirements for AI-assisted work.
 
 **Authorship.** Anthony Riccio designed and directed the project, including business requirements, solution architecture, data modeling decisions, reporting standards and functional acceptance testing.
+
+[GitHub repository](https://github.com/ariccio3git/AdventureWorks) · [LinkedIn profile](https://www.linkedin.com/in/ar3works)
 
 **AI-assisted development.** ChatGPT and Claude Code supported solution planning, technical implementation, documentation and quality assurance within a human-directed workflow, with scope and changes subject to human review and approval.
 

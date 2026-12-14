@@ -4,6 +4,8 @@ Step 33, About Page & Portfolio Authorship. Design approved 2026-12-13.
 
 **Status: complete (2026-12-13).** PBIR validation passed (0 errors), and manual visual and functional acceptance passed ([validation.md](../validation.md) §9.39). Screenshot: `assets/screenshots/about.png`.
 
+**Step 35.3, portfolio links: complete (2026-12-14).** Manual Desktop validation passed all 16 checks, both destinations were verified, and `about.png` was recaptured with the links ([validation.md](../validation.md) §9.43).
+
 ## Purpose
 
 The About page presents the project to hiring managers, technical interviewers, BI and data engineering leaders, and recruiters. It covers the project's purpose, solution architecture, technical capabilities, validation approach, authorship, and the use of AI assistance.
@@ -19,7 +21,7 @@ It demonstrates technical depth without making claims the project documentation 
 | Visibility | Hidden (`visibility = HiddenInViewMode`), last in page order. Not listed in the page navigator; opened from the information button on each analytical page (see Navigation). Executive Overview remains the opening page (`activePageName`) |
 | Canvas | 1600 × 940, Fit to Page, background `#F4F6F9` |
 | Data | None. No slicers, Reset Filters button, KPI cards, model fields, filters, bookmarks, or visual interactions |
-| Objects | 46 native objects: header copies (4), shapes and text boxes. The architecture diagram is fully editable |
+| Objects | 48 native objects: header copies (4), shapes, text boxes and two link buttons. The architecture diagram is fully editable |
 
 ## Layout
 
@@ -35,7 +37,7 @@ Positions are x, y, width × height.
 | Middle cards | x 24 / 546 / 1068, y 448, 508 × 300 | Report Guide · Technical Capabilities · Data Quality & Validation |
 | Authorship card | 24, 760, 1030 × 172 | Two columns: author (left), AI-assisted development (right) |
 | Attribution card | 1068, 760, 508 × 172 | Data source and disclaimer |
-| **Reserved: portfolio links** | 40, 892, 484 × 32 (lower left of the authorship card) | Empty. GitHub and LinkedIn links go here before public release (Step 35). Placeholders are not displayed |
+| **Portfolio links** | 40, 892, 308 × 36 (lower left of the authorship card) | Two link buttons (see Portfolio links) |
 
 **Typography.** Card titles: Segoe UI Semibold 13 pt, primary. Body: Segoe UI 10 pt, `#1F2937`. Labels and secondary lines: `#5B6573`.
 
@@ -106,12 +108,27 @@ Positions are x, y, width × height.
 >
 > Independent portfolio project, not affiliated with, sponsored by or endorsed by Microsoft.
 
+## Portfolio links
+
+Added in Step 35.3 in the area reserved for them. Both are native `actionButton` visuals with a **Web URL** action; no image or external resource.
+
+| Label | Position | Destination |
+|---|---|---|
+| GitHub Repository | 40, 892, 150 × 36 | `https://github.com/ariccio3git/AdventureWorks` |
+| LinkedIn Profile | 198, 892, 150 × 36 | `https://www.linkedin.com/in/ar3works` (supplied by the author) |
+
+**Style.** Segoe UI Semibold 10 pt, accent `#1F6FD1`, 1 px accent outline, white fill; on hover `#F4F6F9` fill with navy `#0B2E59` text; `#E1E5EB` fill when pressed. No icon. The tooltip shows the address, and each button has alt text.
+
+**Deviation from the reserved area.** The height is 36 rather than 32, so the labels are not clipped. The buttons end at y 928, inside the card (932).
+
+**Behavior.** In Desktop, **Ctrl+click** follows a button. The repository link fails for signed-out visitors while the repository is private (until Step 35.5).
+
 ## Content decisions (2026-12-13)
 
 - "Five-gate validation framework" is used rather than a claim that every gate closed (decision 2026-12-13; gate status is in [validation.md](../validation.md)).
 - Model counts (tables, measures) are not shown, because they would go stale after future model changes.
 - Detailed currency and fulfillment limitations stay in the project documentation ([architecture.md](../architecture.md) §14, [data-discovery.md](../data-discovery.md) §14), not on this page.
-- Link placeholders are not displayed. Space is reserved instead.
+- Link placeholders are not displayed. Space is reserved instead (links added 2026-12-14, Step 35.3).
 
 ## Evidence for claims
 
@@ -147,8 +164,17 @@ Manual visual and functional acceptance by the report owner passed:
 3. Information buttons open About; About's navigator returns to each analytical page.
 4. Executive Overview opens first; the analytical pages are unchanged apart from the header navigation.
 
+## Acceptance (2026-12-14, portfolio links)
+
+Manual validation by the report owner passed all 16 checks:
+- Both buttons open the correct GitHub and LinkedIn destinations.
+- Report navigation works correctly.
+- Button appearance, alignment, spacing and branding are accepted; no further design change is required.
+
+The new `about.png` is 2326 × 1366.
+
 ## Maintenance
 
-- **Links:** add the verified GitHub and LinkedIn links in the reserved area before public release (Step 35).
+- **Links:** keep the two addresses current. After publication, verify that both open from the Service (Step 36).
 - **Service:** verify that the information buttons open the hidden About page in the Power BI Service (Step 36).
 - **Accuracy:** update the page if the pages, the architecture, or the validation approach changes.
