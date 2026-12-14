@@ -11,6 +11,7 @@ Phase 1 discovery ahead of the **Executive Overview** report. All queries were r
 - **[V]** Gross margin differs sharply by channel (sales less standard product cost): internet about **41%**, reseller about **0.6%** over all years and **negative in 2013**.
 - **[V]** Core sales data is internally consistent: no null measures, no orphaned declared keys, and line arithmetic reconciles.
 - **[V]** Quotas cover reseller sales reps only and end at Q3 2013. Finance budget data ends in November 2011.
+  - *Later clarification:* the quota coverage finding is superseded by §13. Mapping each source date to its nearest quarter start gives Q1 2011 to Q4 2013, for 14 representatives and 3 managers.
 - **[V]** `DimDate.FiscalYear` is inconsistent: its naming convention changes on 2011-01-01 (§4). Do not use it as supplied.
 - **[R]** Candidate As Of Date: **2013-11-30**, the latest month-end where both channels are complete. Since adopted; see [metrics.md](metrics.md) §4.
 
@@ -188,6 +189,8 @@ All 44 foreign keys are enabled and trusted, so SQL Server guarantees no orphans
 | Call center | 2014-05-01 | 2014-05-30 | 30 days |
 
 **DimDate [V]:** 2005-01-01 to 2014-12-31, one row per day with no gaps. It extends well beyond the transactions, so reports must not treat its last date as current.
+
+*Later clarification:* the quota dates above are raw source dates. §13 maps them to quarters and supersedes the quota coverage statements in this section and §1, including "no Q4 2013 quota" below.
 
 ### Partial periods **[V]**
 

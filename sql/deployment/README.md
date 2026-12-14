@@ -32,6 +32,17 @@
 
 `sqlcmd -S localhost -E -C -b -I -i sql/deployment/deploy_all.sql` runs steps 1–6c (including 4b to 4l) in order and stops at the first error. **Always pass `-I`** (QUOTED_IDENTIFIER ON): `sqlcmd` defaults to OFF, which filtered indexes and views reject. The scripts also set it themselves.
 
+## Test-only scripts (not part of deployment)
+
+Two scripts in `sql/config/` exist only for validation test ASOF-03 ([docs/validation.md](../../docs/validation.md) section 9.9). `deploy_all.sql` does not run them, and they are not a deployment step.
+
+| Script | Effect |
+|---|---|
+| `90_asof03_apply_temporary_cutoff.sql` | Marks the approved 2013-11-30 cutoff row inactive and superseded, and inserts a temporary active cutoff of 2013-10-31. Runs only if 2013-11-30 is the single active, approved cutoff |
+| `91_asof03_restore_cutoff.sql` | Reactivates the 2013-11-30 row and keeps the temporary row as superseded history. Runs only if the temporary row is active |
+
+**Warning:** both scripts change the active reporting cutoff. After the next refresh, every report date follows it. Each run needs explicit approval, `90` must always be followed by `91`, and the model must be refreshed after each.
+
 ## After changing configuration data
 The model loads the `config` tables by import. After any change to `config.MetricCatalog`, rules, events, coverage boundaries or the reporting cutoff (for example a new metric row), run a **full refresh** of the model in Power BI Desktop (Refresh, not only reopening the project: a reopened project can hold the previous data). Before the refresh, a new metric is not eligible for the comparison calculation group and shows unmodified, all-history values with identical CY, PY and variance cells. Published datasets need a dataset refresh as well.
 

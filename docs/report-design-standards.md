@@ -23,11 +23,10 @@ Approved roadmap 2026-12-11, revised 2026-12-13. **Order & Fulfillment Analytics
 
 One PNG per visible page in `assets/screenshots/` (`executive-overview`, `product-performance`, `channel-territory-performance`, `customer-analytics`, `reseller-sales-force-analytics`), plus `about` for the hidden About page, used by the README. Hidden tooltip pages are not captured.
 
-- **Pending (Step 34):** the five analytical screenshots predate Step 33 (navigator 1304 px, no information button) and are replaced in Step 34.
-
 - **State:** default view after Reset Filters: Month Ending *Latest*, YTD, Fiscal, approved default slicers; the page's own tab selected in the navigator (About: no tab selected); no visual selected, no hover icons or tooltips.
-- **Content:** canvas only: no Desktop chrome, gray margins or Filters pane; the complete header and every visual visible.
-- **Size:** the 1600 × 940 aspect ratio (80:47) at 1600 × 940 or a higher native resolution, the same for every captured page; lossless PNG; never upscaled, resized or retouched. The 2026-12-13 set is 2328 × 1368.
+- **Content:** canvas only: no Desktop chrome, gray margins or Filters pane; the complete header and every visual visible. Limited cropping is permitted to remove Desktop pixels outside the canvas, identical for every captured page, and never removing report content.
+- **Accepted exception (2026-12-14):** the thin navy outline around the header is part of the canvas capture and is kept.
+- **Size:** the 1600 × 940 aspect ratio (80:47) at 1600 × 940 or a higher native resolution, the same for every captured page; lossless PNG; never upscaled, resized, resampled, distorted or retouched. The current set (2026-12-14) is 2326 × 1366: 2328 × 1368 raw captures with the one-pixel Desktop surround removed from each side ([validation.md](validation.md) §9.40).
 - **Method:** manual capture of the Desktop canvas (Snipping Tool) after closing and reopening Desktop without saving. Automated capture (`powerbi-report-author preview --screenshot`) renders genuinely at higher scale but records the whole window, including margins, the Filters strip and the current interaction state, and its page size follows the window; it was not used for the final set ([validation.md](validation.md) §9.33).
 - Do not save Desktop after a capture session; verify the definitions against a pre-capture hash baseline.
 

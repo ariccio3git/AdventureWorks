@@ -1,162 +1,224 @@
-# AdventureWorks Power BI Portfolio
+# AdventureWorks Sales Analytics: SQL Server and Power BI
+
+A sales, profitability, customer and sales-force analytics solution built end to end: a SQL reporting layer, a shared Power BI semantic model and a five-page report, with key measures reconciled to independent SQL.
 
 ## Project Overview
 
-An AI-assisted enterprise business intelligence portfolio built on Microsoft's public AdventureWorks sample data. It is designed to demonstrate senior-level BI development across SQL, semantic modeling, data validation, report design, and source control.
+**The business problem.** A sales organization that sells both online to consumers and through resellers needs one consistent answer to *"Where is the business at today?"*, and a way to follow that answer into products, regions, customers and sales representatives.
 
-> **Status:** Five analytical report pages are complete and validated: **Executive Overview**, **Product Performance**, **Channel & Territory Performance**, **Customer Analytics** and **Reseller & Sales Force Analytics** (2026-12-13), on a validated SQL reporting layer and semantic model. **Corporate Branding & Visual Consistency is complete** (2026-12-13): all five pages share the AdventureWorks corporate header and navigation. Order & Fulfillment Analytics was deferred after a feasibility review. **Semantic Model Organization & Governance is complete** (Step 32, 2026-12-13). **About Page & Portfolio Authorship is complete** (Step 33, 2026-12-13): a hidden About page, opened from an information button in each page header, presents the project, its architecture and its authorship. Next: **Final Portfolio Documentation** (Step 34). Nothing has been published to the Power BI Service.
+**Analytical objectives**
 
-### Report pages
+- Compare current performance with the prior year on aligned, like-for-like periods.
+- Explain what is driving sales and profit by product, channel and territory.
+- Separate new from returning customers without using information from the future.
+- Track reseller accounts and sales quota attainment.
+- Say when a comparison may be misleading, without changing the recorded numbers.
 
-Default view of each page: Month Ending *Latest* (As Of Date 2013-11-30), Fiscal year to date, approved default slicers.
+**Intended users:** executives, product, channel and territory managers, customer analysts, and reseller sales leaders.
 
-**Executive Overview:** headline KPIs against prior year, performance by reporting period, monthly trend, and sales by channel, product category and territory.
-
-![Executive Overview page: six KPI cards, reporting-period table, monthly current-year versus prior-year trend, and Net Sales by channel, product category and sales territory](assets/screenshots/executive-overview.png)
-
-**Product Performance:** category, subcategory and product performance, top gains and declines, sales versus gross margin, and the top and bottom products by gross profit.
-
-![Product Performance page: product KPI cards, category-to-product matrix, monthly trend, top gains and declines, sales versus gross margin scatter, and top and bottom five products by gross profit](assets/screenshots/product-performance.png)
-
-**Channel & Territory Performance:** channel comparison, territory hierarchy, regional sales and regional gains and declines.
-
-![Channel & Territory Performance page: channel KPI cards, Net Sales by channel, channel performance table, monthly trend, sales territory hierarchy, Net Sales by region, and top regional gains and declines](assets/screenshots/channel-territory-performance.png)
-
-**Customer Analytics:** Internet consumers: new versus returning customers, customer mix by first purchase year, recency by frequency, concentration and territory performance.
-
-![Customer Analytics page: consumer KPI cards, monthly new versus returning customers, customer mix by first purchase year, recency-by-frequency heatmap, customer concentration and customer territory performance](assets/screenshots/customer-analytics.png)
-
-**Reseller & Sales Force Analytics:** sales representative scorecard against quota, quarterly sales versus quota, account growth bridge, account status and account value tiers.
-
-![Reseller & Sales Force Analytics page: reseller KPI cards, sales representative scorecard, quarterly sales versus quota, Net Sales growth bridge, account status by observed owner and account value tiers](assets/screenshots/reseller-sales-force-analytics.png)
-
-**About:** project overview, solution architecture diagram, report guide, technical capabilities, validation approach, authorship and AI-assisted development, and data attribution. A hidden informational page, opened from the information button at the far right of each analytical page's header.
-
-![About page: project overview, a four-stage solution architecture diagram from AdventureWorksDW2025 to the Power BI report, report guide, technical capabilities, data quality and validation, authorship and AI-assisted development, and data source attribution](assets/screenshots/about.png)
-
-**Semantic model:** one shared star-schema model `AdventureWorks Sales`, with four fact tables at different grains (sales transactions, quarterly quota, and customer and reseller month-end snapshots), shared dimensions, and disconnected calculation group, configuration and parameter tables. Technical fields are hidden.
-
-![Model View of the AdventureWorks Sales semantic model: Fact_Sales, Fact_SalesQuota, Fact_CustomerSnapshot and Fact_ResellerSnapshot related to the shared date, channel, product, order, employee, customer and sales territory dimensions, with the measures, calculation group, configuration and parameter tables grouped on the right](assets/screenshots/enterprise-model.png)
-
-## Business Objectives
-
-- Deliver an **Executive Overview** as the first report, answering: *"Where is the business at today?"*
-- Establish a reusable enterprise reporting foundation: one shared semantic model serving multiple purpose-built reports.
-
-Report roadmap (pages of one multi-page report, approved 2026-12-11, revised 2026-12-13):
-
-1. Executive Overview: complete
-2. Product Performance: complete
-3. Channel & Territory Performance: complete
-4. Customer Analytics: complete (2026-12-12)
-5. Reseller & Sales Force Analytics: complete (2026-12-13)
-
-Order & Fulfillment Analytics was **deferred** (2026-12-13): profiling showed that due and ship dates are fixed offsets of the order date and freight is a fixed 2.5% of sales, so lead time, on-time shipment, freight economics and backlog would carry no operational information ([data-discovery.md](docs/data-discovery.md) §14). Corporate Branding & Visual Consistency and Semantic Model Organization & Governance are complete (2026-12-13). Next: About Page & Portfolio Authorship.
-
-Standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the pages above.
-
-Because AdventureWorks contains historical sample data, "today" is defined by a documented, approved As Of Date (2013-11-30) rather than the calendar date. Reporting dates are selected by month end.
-
-## Technology Stack
-
-| Area | Tools |
+| At a glance | |
 |---|---|
-| Database | SQL Server 2025, SQL Server Management Studio |
-| BI and modeling | Power BI Desktop, SQL, Power Query, DAX |
-| Project formats | PBIP, TMDL, PBIR |
-| Development | VS Code, Claude Code, Microsoft Power BI authoring tools |
-| Source control | Git, GitHub |
+| Data | Microsoft AdventureWorks sample warehouse (fictional company) |
+| Scope | Five analytical report pages on one shared semantic model |
+| Stack | SQL Server 2025, T-SQL, Power BI (PBIP, TMDL, PBIR), DAX, Power Query, Git |
+| Reporting date | November 30, 2013, a documented historical cutoff |
+| Status | Report complete and validated locally; **not published** to the Power BI Service |
 
-## Project Roadmap
+This applies enterprise-style BI architecture to sample data. It is a portfolio project, not a production deployment.
 
-| Phase | Scope | Source | Status |
-|---|---|---|---|
-| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory, Customer Analytics, Reseller & Sales Force complete; Order & Fulfillment deferred; Corporate Branding & Visual Consistency and Semantic Model Organization & Governance and About Page & Portfolio Authorship complete; Final Portfolio Documentation next |
-| 2 | Analytics engineering and ETL | `AdventureWorks2025` | Planned. Potential candidate: Manufacturing & Production Analytics (work orders), subject to independent source discovery |
-| 3 | Azure or Microsoft Fabric integration | To be determined | Under consideration |
+![Executive Overview page with six KPI cards, a reporting-period comparison table, a monthly current versus prior year trend, and Net Sales by channel, product category and territory](assets/screenshots/executive-overview.png)
 
-Phase 1 steps after Corporate Branding & Visual Consistency (Step 31):
+## Report Showcase
 
-| Step | Milestone | Status |
+Pages open at the latest month end, fiscal year to date.
+
+### Executive Overview (shown above)
+
+**Where is the business today?** Six headline KPIs against the prior year, performance across six reporting periods (Daily to rolling 12 months), a selectable trend, and sales by channel, category and territory.
+
+### Product Performance
+
+**What are we selling, what is driving growth, and how profitable is it?** A category-to-product matrix, the largest sales gains and declines, sales versus gross margin, and the top and bottom products by gross profit.
+
+![Product Performance page with product KPI cards, a category to product matrix, monthly trend, top gains and declines, a sales versus gross margin scatter chart, and top and bottom products by gross profit](assets/screenshots/product-performance.png)
+
+### Channel & Territory Performance
+
+**Where do sales come from, and how profitable is each channel and region?** Internet versus Reseller economics, a territory hierarchy, and regional gains and declines.
+
+![Channel and Territory Performance page with channel KPI cards, a channel comparison table, monthly trend, sales territory hierarchy and regional gains and declines](assets/screenshots/channel-territory-performance.png)
+
+### Customer Analytics
+
+**Who is buying, do they come back, and how concentrated is customer value?** For Internet consumers: new versus returning customers, customer mix by first purchase year, a recency-by-frequency matrix, value concentration by decile and territory performance.
+
+![Customer Analytics page with consumer KPI cards, monthly new versus returning customers, customer mix by first purchase year, a recency by frequency heatmap, value concentration and territory performance](assets/screenshots/customer-analytics.png)
+
+### Reseller & Sales Force Analytics
+
+**Who is on quota, which accounts have slipped, and where is reseller growth coming from?** A representative scorecard, quarterly sales against quota, a sales bridge by account classification, account status by observed owner and value tiers.
+
+![Reseller and Sales Force Analytics page with reseller KPI cards, a sales representative scorecard, quarterly sales versus quota, a Net Sales bridge, account status by observed owner and account value tiers](assets/screenshots/reseller-sales-force-analytics.png)
+
+### About page (informational)
+
+A hidden page, opened from the information button in each page header, that summarizes the architecture, validation approach and authorship.
+
+![About page with project overview, architecture diagram, report guide, technical capabilities, validation approach, authorship and data attribution](assets/screenshots/about.png)
+
+## Solution Architecture
+
+```mermaid
+flowchart LR
+    DW[("AdventureWorksDW2025<br/>source warehouse, read-only")]
+    subgraph RPT["AdventureWorks_Reporting (SQL Server)"]
+        CFG["config tables<br/>cutoff, rules, thresholds, metrics"]
+        V["reporting views<br/>facts, dimensions, snapshots"]
+        CFG --> V
+    end
+    SM["Power BI semantic model<br/>AdventureWorks Sales (Import)"]
+    R["Power BI report<br/>five analytical pages"]
+    ORA["Independent validation SQL"]
+
+    DW --> V
+    V --> SM
+    CFG --> SM
+    SM --> R
+    DW --> ORA
+    ORA -. reconciled against .-> SM
+```
+
+| Layer | Responsibility |
+|---|---|
+| Source warehouse | Unchanged system of record; also the reference for reconciliation |
+| SQL reporting layer | 12 views for conformed facts, dimensions and month-end snapshots; configuration tables that hold reporting policy as data |
+| Semantic model | Relationships, measures, time intelligence, comparisons and warnings, shared by every page |
+| Report | Page design, navigation, slicers, bookmarks and tooltips |
+
+Reusable transformations live in SQL, Power Query is kept to ingestion and light shaping, and DAX handles query-time logic. All database objects are created by version-controlled scripts.
+
+Read more: [technical architecture](docs/architecture.md) · [SQL deployment runbook](sql/deployment/README.md)
+
+## Semantic Model
+
+![Model view of the AdventureWorks Sales semantic model with four fact tables related to shared dimensions, and disconnected parameter, configuration and measure tables grouped to the right](assets/screenshots/enterprise-model.png)
+
+| Tables | Measures | Columns | Relationships | Hierarchies | Calculation items |
+|---:|---:|---:|---:|---:|---:|
+| 32 | 181 | 193 | 14 | 5 | 23 |
+
+| Fact table | Grain |
+|---|---|
+| `Fact_Sales` | Sales order line, Internet and Reseller combined |
+| `Fact_SalesQuota` | Sales employee × quota quarter |
+| `Fact_CustomerSnapshot` | Internet consumer × month end |
+| `Fact_ResellerSnapshot` | Reseller × month end |
+
+**Modeling decisions**
+
+- **A star schema with shared dimensions.** Date, customer, product, channel, territory, order and employee dimensions filter the facts. All relationships are many-to-one, single-direction and active, with no bidirectional or fact-to-fact paths.
+- **Channel and customer type stay separate.** *How* an order was placed and *who* bought it coincide in this data but are different business concepts.
+- **Snapshots are deliberately not related to the date table.** Measures select a single snapshot date, so point-in-time values can never be summed across months.
+- **One calculation group, `Calc_Comparison`,** provides current year, prior year, variance, trend and status logic.
+- **Six native field parameters** let readers switch metrics without duplicate visuals.
+- **Business rules are data.** The reporting cutoff, coverage boundaries, warning rules and metric metadata are imported from configuration tables.
+
+Metric definitions: [metrics.md](docs/metrics.md)
+
+## Engineering Highlights
+
+- **Repeatable SQL deployment.** Scripts create objects only if absent, verify the target database, never drop or delete, and report conflicting configuration instead of overwriting it. A repeat deployment added no configuration rows. ([runbook](sql/deployment/README.md), [evidence](docs/validation.md))
+- **Keys that fail loudly.** Type-qualified customer and order keys are computed deterministically in SQL. A malformed order number raises a conversion error rather than becoming a silent `NULL` or a wrong key. ([identifier strategy](docs/architecture.md))
+- **One reporting date.** A single approved cutoff, stored in configuration, drives the default date for every measure. No `TODAY()` or `GETDATE()`, and changing the cutoff needs a data refresh, not a measure edit. ([reporting date](docs/metrics.md))
+- **Catalog-driven comparisons.** The calculation group transforms only measures registered in a metric catalog (matched with `SELECTEDMEASURENAME()`), so helper and text measures pass through unchanged and ordinary metrics do not need their own prior-year copy. ([DAX architecture](docs/architecture.md))
+- **Point-in-time customer and reseller lifecycles.** SQL window functions build month-end snapshots (status, recency, frequency, value tier) from orders dated on or before each snapshot, preventing future information from leaking into history. ([customer and reseller metrics](docs/metrics.md))
+- **Guarded numbers.** Comparability warnings flag suspected posting displacement, coverage limits and composition changes without altering values. Quota measures return blank under filters that quota data cannot support, such as product or territory. ([comparability](docs/metrics.md))
+- **Aligned time intelligence.** Fiscal and calendar periods use 364-day alignment for daily and weekly views and leap-safe month-end alignment for longer ones. ([period rules](docs/metrics.md))
+
+## Data Quality & Validation
+
+Validation follows five gates: SQL reporting layer, core model, time intelligence, comparability, and trends and presentation ([framework](docs/validation.md)). Its central rule is **independence**: expected values are computed from the original warehouse tables, not from the reporting views they are meant to check. Report pages then went through manual acceptance testing, with defects and accepted limitations recorded.
+
+Selected results, each from its own suite:
+
+| Check | Result | Evidence |
 |---|---|---|
-| 32 | Semantic Model Organization & Governance | Complete (2026-12-13) |
-| 33 | About Page & Portfolio Authorship | Complete (2026-12-13) |
-| 34 | Final Portfolio Documentation | Next, not started |
-| 35 | Public GitHub Repository Preparation | Planned |
-| 36 | Power BI Service Publication | Planned |
-| 37 | Performance Optimization & Technical Debt | Planned |
+| Time intelligence: six primary KPIs across periods, dates, calendar types, channels and filter contexts, DAX against SQL | 31,008 cells compared (25,106 non-blank), 0 mismatches | [reconciliation output](sql/validation/results/g3_reconciliation_2026-12-09.txt) |
+| Customer measures against an independent SQL oracle | 892 of 892 matched | [check output](sql/validation/results/101_customer_model_checks_2026-12-12.txt) |
+| Reseller sales bridge, FY2014 year to date | Prior year 10,682,705 plus account classes equals current year 14,375,515; each class matches the oracle | [validation record](docs/validation.md) |
 
-Phase 2 Manufacturing & Production Analytics remains a deferred candidate.
+These results cover the stated scopes only. Scripts are in [sql/validation/](sql/validation/) and [dax/validation/](dax/validation/); dated outputs are in [sql/validation/results/](sql/validation/results/).
 
-## Repository Structure
+## Development Approach & Governance
 
-| Folder | Intended contents |
+- **Source controlled.** SQL, DAX tests, model definitions (TMDL) and report definitions (PBIR) are text files in Git, so changes can be reviewed line by line.
+- **Incremental checkpoints.** Work moved through defined scopes, each approved before implementation and validated before acceptance.
+- **Controlled change.** Source databases are read-only, database changes are explicit scripts, and report saves are checked for unintended changes.
+
+**Authorship.** Anthony Riccio designed and directed the project, including business requirements, solution architecture, data modeling decisions, reporting standards and functional acceptance testing.
+
+**AI-assisted development.** ChatGPT and Claude Code supported solution planning, technical implementation, documentation and quality assurance within a human-directed workflow, with scope and changes subject to human review and approval.
+
+## Repository & Technical Documentation
+
+```
+assets/     Theme, branding and screenshots
+dax/        DAX validation queries and runners
+docs/       Architecture, metrics, discovery, validation and page specifications
+powerbi/    PBIP project: semantic model and report
+sql/        deployment/, reporting/ (views), config/, validation/, discovery/
+```
+
+> The Power BI project is named **Executive Overview** because that was its first page. It now holds the whole multi-page report; the semantic model is **AdventureWorks Sales**.
+
+| Document | What you will find |
 |---|---|
-| `assets/` | Images and report design resources |
-| `dax/` | `validation/`: read-only DAX queries that validate the semantic model (row counts, keys, measure reconciliation, non-additive counts). They pair with the SQL reconciliation scripts in `sql/validation/` |
-| `docs/` | Architecture, data discovery, metric definitions, validation, and report specifications |
-| `powerbi/` | Power BI project (PBIP): the `AdventureWorks Sales` semantic model and the `Executive Overview` report |
-| `sql/` | Reporting-layer scripts: `deployment/`, `reporting/` (views), `config/` (configuration tables), `validation/` (tests), `discovery/` (read-only source profiling) |
+| [Architecture](docs/architecture.md) | Data flow, model design, DAX architecture and decisions |
+| [Metric definitions](docs/metrics.md) | Business rules, calendar, periods, variance and comparability |
+| [Data discovery](docs/data-discovery.md) | Source profiling and data quality findings |
+| [Validation](docs/validation.md) | Test framework, results and accepted exceptions |
+| [Report design standards](docs/report-design-standards.md) | Theme, layout and interaction rules |
+| Page specifications | [Executive Overview](docs/specs/executive-overview.md), [Product](docs/specs/product-performance.md), [Channel & Territory](docs/specs/channel-territory-performance.md), [Customer](docs/specs/customer-analytics.md), [Reseller & Sales Force](docs/specs/reseller-sales-force.md), [About](docs/specs/about.md) |
+| [Deployment runbook](sql/deployment/README.md) | SQL script order and safety properties |
 
-Folders will appear in the repository as content is added.
+### Run locally
 
-## Development Approach
+**Prerequisites**
 
-- **AI-assisted, human-directed:** Anthony Riccio designed and directed the project, including business requirements, solution architecture, data modeling decisions, reporting standards and functional acceptance testing. ChatGPT and Claude Code supported solution planning, technical implementation, documentation and quality assurance; scope and changes are subject to human review and approval ([About page](docs/specs/about.md)).
-- **Requirements-driven:** Business questions shape the architecture and report design.
-- **Source controlled:** Text-based Power BI formats make model and report changes reviewable.
-- **Independently validated:** Source data quality is checked, and key measures are reconciled to separate SQL results.
-- **Reusable:** Semantic models are built to serve more than one report.
-- **Consistent:** Reports follow a common enterprise design standard.
+- SQL Server 2025 with Windows Authentication and permission to create a database
+- Microsoft's `AdventureWorksDW2025` sample database, restored ([installation guide](https://learn.microsoft.com/en-us/sql/samples/adventureworks-install-configure))
+- `sqlcmd`
+- Power BI Desktop with PBIP support (developed with version 2.160.1233.0)
 
-## Project Status
+**Steps**
 
-**Completed**
+1. From the repository root, deploy the reporting database (creates `AdventureWorks_Reporting`):
 
-- Development environment established
-- Both sample databases restored and validated
-- Repository and development instructions established
-- [Source data discovery](docs/data-discovery.md)
-- Business requirements for the [Executive Overview](docs/specs/executive-overview.md) and its [metric definitions](docs/metrics.md)
-- [Technical architecture](docs/architecture.md): SQL reporting layer, star-schema semantic model, time intelligence and comparability design
-- [Validation framework](docs/validation.md)
-- SQL reporting layer (`AdventureWorks_Reporting`), validated at gate G1
-- Core semantic model `AdventureWorks Sales` with base measures, validated at gate G2 (results and limitations in [validation.md](docs/validation.md) §9.2)
-- Reporting date, time intelligence, comparability warnings, historical trends and KPI selectors (milestones 3–5)
-- Executive Overview report and acceptance testing (milestone 6; results and accepted limitations in [validation.md](docs/validation.md) §9.10–§9.11)
-- [Product Performance](docs/specs/product-performance.md) and [Channel & Territory Performance](docs/specs/channel-territory-performance.md) pages (milestones 7–8; [validation.md](docs/validation.md) §9.12–§9.19)
-- [Customer Analytics](docs/specs/customer-analytics.md) page for Internet consumers: customer SQL foundation, month-end snapshot, flow and snapshot measures reconciled to the original warehouse (milestone 9; [validation.md](docs/validation.md) §9.20–§9.25)
-- [Reseller & Sales Force Analytics](docs/specs/reseller-sales-force.md) page for reseller accounts and the sales force: quota attainment by credited representative, account growth bridge, observed-owner account status and value tiers; SQL foundation, model measures reconciled to the original warehouse, and manual validation (Steps 29.1–29.5; [validation.md](docs/validation.md) §9.26–§9.30)
-- [Order & Fulfillment feasibility review](docs/data-discovery.md) (§14): source profiling, metric suitability assessment and an evidence-based decision to defer the page (Steps 30.1–30.2)
-- Corporate Branding & Visual Consistency (Step 31): AdventureWorks logo, corporate header and native page navigation on all five pages; smoothed trends, conditional colours on totals and aligned tooltips; final visual validation 10 of 10 checks passed; five portfolio screenshots ([report-design-standards.md](docs/report-design-standards.md), [validation.md](docs/validation.md) §9.31–§9.33)
-- Semantic Model Organization & Governance (Step 32):
-  - a Measure Killer audit and dependency review, after which every model object was kept;
-  - technical tables and measures hidden, and visible measures organized in business display folders;
-  - one Model View layout, kept under version control;
-  - the Filters pane hidden from report viewers, with all 75 authored filters unchanged;
-  - final manual validation passed 7 of 7 checks.
+   ```powershell
+   sqlcmd -S localhost -E -C -b -I -i sql/deployment/deploy_all.sql
+   ```
 
-  See [architecture.md](docs/architecture.md) §11 and [validation.md](docs/validation.md) §9.34–§9.38.
-- [About Page & Portfolio Authorship](docs/specs/about.md) (Step 33): a hidden About page with the project overview, an editable architecture diagram, report guide, technical capabilities, validation approach, authorship, AI-assisted development and data attribution. The page navigators list the five analytical pages, with hidden and tooltip pages explicitly excluded, and each analytical page has an information button to About. Manual acceptance passed; no semantic model, SQL or analytical visual changed ([architecture.md](docs/architecture.md) §11.5, [validation.md](docs/validation.md) §9.39)
+2. Open `powerbi/Executive Overview.pbip` in Power BI Desktop.
+3. The model parameters `Server` and `Database` default to `localhost` and `AdventureWorks_Reporting`. For a different server, change `Server` under **Transform data > Edit parameters**.
+4. Refresh the model. Data is not stored in the repository.
 
-**Next**
+Read the [runbook](sql/deployment/README.md) before deploying. The deployment was run and validated on the author's local instance; the steps above have **not** been independently tested on a clean machine.
 
-- Step 34, Final Portfolio Documentation ([architecture.md](docs/architecture.md) §12)
+## Limitations, Roadmap & Attribution
 
-**Release follow-up**
+**Limitations**
 
-- Add verified GitHub and LinkedIn links to the About page's reserved area before public release (Step 35)
-- Replace the five analytical page screenshots, which predate the Step 33 header change (Step 34)
-- Verify in the Power BI Service that the information buttons open the hidden About page (Step 36)
-- Verify in Service reading view that the Filters pane is hidden (Step 36)
+- The data is fictional sample data; findings describe no real business.
+- Reporting stops at November 30, 2013. The fiscal year runs July to June and is named for its ending year.
+- The source currency is unconfirmed, so amounts carry no currency symbol.
+- Source completeness cannot be verified.
+- Gross profit is based on standard cost, not accounting profit.
+- Some comparisons carry warnings: reseller orders post on very few dates each month, four 2011 reseller postings appear displaced, and Internet order composition changes from December 2012.
+- "First observed purchase" is not confirmed acquisition, account ownership is inferred from the latest order, and the quota currency and basis are not stated by the source.
+- The quota attainment comparison has a known slow query (11.3 seconds), accepted for now.
+- Order fulfillment analysis was deferred: due and ship dates are fixed offsets of the order date and freight is a fixed share of sales, so they carry no operational information.
+- Not implemented: Power BI Service publication, row-level security, incremental refresh and CI/CD.
 
-**Deferred**
+**Possible future work** (not built): analytics engineering and ETL on the transactional `AdventureWorks2025` database, exploration of Azure or Microsoft Fabric integration, and performance optimization.
 
-- Publishing, and live-service connection testing, until deployment (Step 36; see Release follow-up)
-- Quota measure performance review: the Quota Attainment % comparison strip measured 11.3 s ([validation.md](docs/validation.md) §9.28); accepted, optimization deferred
-- Order & Fulfillment Analytics: due and ship dates are fixed offsets of the order date, freight is a fixed share of sales, and no order status, shipped quantity or delivery date exists ([data-discovery.md](docs/data-discovery.md) §14)
-- Phase 2 candidate: Manufacturing & Production Analytics on `AdventureWorks2025` work orders. Its dates (2022–2025) differ from the warehouse (2010–2014), and independent source discovery is required first. Not started
-
-## Data Source
-
-This project uses Microsoft's AdventureWorks sample databases. See the official [AdventureWorks installation and configuration documentation](https://learn.microsoft.com/en-us/sql/samples/adventureworks-install-configure). The data is fictional sample data and does not represent a real business.
+**Attribution.** Built on Microsoft's AdventureWorks sample databases. AdventureWorks is a fictional company, and the project logo was created for this portfolio. This is an independent project, not affiliated with, sponsored by or endorsed by Microsoft.

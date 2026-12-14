@@ -2,7 +2,7 @@
 
 Reusable definitions and calculation rules for every report on this project. Report behavior is in `docs/specs/`; evidence is in [data-discovery.md](data-discovery.md).
 
-Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approval) or **Open** (undecided). Definitions remain **subject to source validation**. Implementation status (2026-12-09): the §2 metrics (Milestone 2) and the §4 effective date, §5 periods and prior-year alignment and §7 variance arithmetic (Milestone 3) are implemented and reconciled to the original warehouse tables; the §7 display and favorable-direction rules and the §8 warnings (Milestone 4) are implemented and validated; §6 trends (Milestone 5) are implemented and reconciled. Implementation details are in [architecture.md](architecture.md) §7.4–§7.5, results in [validation.md](validation.md). No business definition here was changed by the implementation.
+Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approval) or **Open** (undecided). Implementation status (2026-12-13): the approved metrics and the date, period, trend, variance and comparability rules are implemented in the semantic model and used by the five report pages. Implementation: [architecture.md](architecture.md) §5 and §7; validation scope and results: [validation.md](validation.md). Metrics listed as under consideration are not implemented.
 
 ## 1. Sources
 
@@ -39,7 +39,6 @@ Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approv
 
 | Metric | Proposed formula |
 |---|---|
-| Average Order Value | Net Sales ÷ Orders |
 | Units per Order | Units Sold ÷ Orders |
 | Discount Amount | `SUM(DiscountAmount)` |
 | Discount % | Discount Amount ÷ `SUM(ExtendedAmount)` |
@@ -64,11 +63,11 @@ Content is **stakeholder-approved** unless labeled **Proposed** (awaiting approv
 - With no date selected, the effective date is the approved cutoff. A reset restores that default.
 - Users may select an earlier historical date, never later than the cutoff. Granularity is set per report:
 
-| Report | Date selection | Earliest | Partial months |
+| Report page | Date selection | Earliest | Partial months |
 |---|---|---|:-:|
 | Executive Overview (also Product Performance, Channel & Territory Performance) | Month-end only | 2012-12-31 | No |
 | Customer Analytics | Month-end only (Executive Overview profile) | 2012-12-31 | No |
-| Reseller & Sales Force Analytics (future) | Deferred to report design | Deferred to report design | Deferred |
+| Reseller & Sales Force Analytics | Month-end only (Executive Overview profile) | 2012-12-31 | No |
 
 The standalone Internet Sales Performance (daily selection) and Reseller Sales Performance pages were eliminated on 2026-12-11 (roadmap: [architecture.md](architecture.md) §12).
 
@@ -177,10 +176,10 @@ Evidence: [data-discovery.md](data-discovery.md) §11 and [validation.md](valida
 | Warning | Applies when | Metrics |
 |---|---|---|
 | Reseller Daily and WTD | Period is Daily or WTD and Reseller is included (Reseller only, or combined) | All |
-| Suspected displaced reseller postings | Reseller included, and a posting's recorded date and suspected attributable month fall on opposite sides of a CY or PY window boundary | Those that can be affected: the six primary KPIs, Standard Product Cost and Active Resellers |
+| Suspected displaced reseller postings | Reseller included, and a posting's recorded date and suspected attributable month fall on opposite sides of a CY or PY window boundary | Those flagged in the metric catalog: the six primary KPIs, Standard Product Cost, Active Resellers, Average Selling Price, Gross Profit per Unit, Average Order Value, and the reseller account and quota metrics except Sales Quota |
 | Outside accepted historical coverage | A CY or PY window extends outside an included channel's accepted coverage | All |
-| Partial-month reseller reporting | Reseller data in a partial month. Inactive: none of the three reports in §4 allows this | All |
-| Internet order composition change (from 2012-12-28) | Internet included, CY window reaching the change and PY window ending before it | Orders, Units Sold, Active Customers, and supporting ratio metrics once approved |
+| Partial-month reseller reporting | Reseller data in a partial month. Inactive: no current report page allows partial months (§4) | All |
+| Internet order composition change (from 2012-12-28) | Internet included, CY window reaching the change and PY window ending before it | Orders, Units Sold, Active Customers, Average Selling Price, Gross Profit per Unit, Average Order Value and the five Customer Analytics flow metrics added in Step 28 (§9) |
 | Reseller posting concentration | Reseller included | All |
 
 - **Channel scope** is the effective channel selection, not the presence of transaction rows. No channel filter includes both channels. An Internet-only selection receives no reseller warnings.
@@ -280,7 +279,7 @@ All warn only and are Internet scope. Two child tables narrow a rule without cha
 | `INTERNET_REPEAT_HISTORY` | The CY or PY window starts before 2012-12-28 | Returning Customers, Returning Customer Share % | First repeat Internet order 2012-12-28; none earlier ([data-discovery.md](data-discovery.md) §12) |
 | `INTERNET_ACQUISITION_STEP` | CY reaches 2013-01-28 and PY ends before it | New Customers, Returning Customer Share %, Orders per Active Customer, Net Sales per Active Customer | Daily first observed customers 3–10 to 2013-01-27, then 41 on 2013-01-28 and about 38 a day afterwards |
 
-The existing composition rule (§8) also applies to all six customer KPIs through their catalog flag. **Deployment dependency:** this configuration must be deployed together with the Step 28.2 model. A model without the rule-narrowing logic would show the three messages on every Internet metric.
+The existing composition rule (§8) also applies, through the catalog flag, to the five flow metrics added in Step 28. It does not apply to Active Consumers, whose flag is undetermined ([validation.md](validation.md) §9.4). **Deployment dependency:** this configuration must be deployed together with the Step 28.2 model. A model without the rule-narrowing logic would show the three messages on every Internet metric.
 
 ### Excluded (approved 2026-12-11)
 
@@ -295,7 +294,7 @@ Cohort retention curves and heatmaps (their pattern is a calendar artifact; see 
 
 ## 10. Reseller and sales force metrics (approved 2026-12-12, Step 29.2)
 
-Scope: reseller accounts (B2B) and sales employees. Page behavior, measure design, quota guards and bridge precedence: [specs/reseller-sales-force.md](specs/reseller-sales-force.md). SQL foundation deployed (Step 29.2); measures built in the model (Step 29.3, below).
+Scope: reseller accounts (B2B) and sales employees. Page behavior, measure design, quota guards and bridge precedence: [specs/reseller-sales-force.md](specs/reseller-sales-force.md). SQL foundation deployed (Step 29.2); measures built in the model (Step 29.3, below); page complete (2026-12-13).
 
 | Term | Definition |
 |---|---|

@@ -1,6 +1,8 @@
 # Phase 1 Technical Architecture
 
-**Status:** technical architecture **stakeholder-approved**. Milestone 1 is **deployed locally and gate G1 has passed** (2026-12-09, [validation.md](validation.md) §9.1): `AdventureWorks_Reporting` holds the `reporting` and `config` objects. **Milestone 2 is implemented and gate G2 has passed** (2026-12-09, [validation.md](validation.md) §9.2): the `AdventureWorks Sales` semantic model (core tables, relationships, base measures) is saved as a PBIP project under `powerbi/` (§7.4). **Milestone 3 is implemented and gate G3 is complete on the model side** (ASOF-03 passed 2026-12-10); report-side checks remain under RPT-01 (2026-12-09, [validation.md](validation.md) §9.3): reporting configuration, `Param_` tables, Effective As Of Date, reporting windows and `Calc_Comparison` CY, PY, Var, Var % (§7.5). Milestone 5 (trends, KPI selectors, formats; §7.6–§7.8) is implemented and gate G5 is complete on the model side; report-side acceptance tests remain open (2026-12-10, [validation.md](validation.md) §9.9). **Milestone 6 is complete:** the Executive Overview report in `Executive Overview.Report` passed final acceptance testing (2026-12-10, [validation.md](validation.md) §9.11). It is not published. **Milestone 7 is complete** (2026-12-10): the report became one multi-page report and the Product Performance page passed manual validation ([specs/product-performance.md](specs/product-performance.md), [validation.md](validation.md) §9.12–9.15). **Milestone 8 is complete** (2026-12-11): the Channel & Territory Performance page passed manual validation ([specs/channel-territory-performance.md](specs/channel-territory-performance.md), [validation.md](validation.md) §9.16–9.19). **Milestones 9 (Customer Analytics, 2026-12-12) and 10 (Reseller & Sales Force Analytics, 2026-12-13) are complete**, giving five analytical report pages. **Milestone 11 (Order & Fulfillment Analytics) is deferred** (2026-12-13): the source data lacks meaningful operational variation ([data-discovery.md](data-discovery.md) §14). **Milestone 12 (Corporate Branding & Visual Consistency, Step 31) is complete** (2026-12-13, [validation.md](validation.md) §9.31–§9.33): five branded analytical pages share one corporate header and native page navigation. **Milestone 13 (Semantic Model Organization & Governance, Step 32) is complete** (2026-12-13, §11). **Milestone 14 (About Page & Portfolio Authorship, Step 33) is complete** (2026-12-13, §11.5): a hidden About page opened from header information buttons. Next: Step 34, Final Portfolio Documentation (§12). The SQL deployment sequence is in [sql/deployment/README.md](../sql/deployment/README.md).
+**Status (2026-12-13):** architecture approved and implemented on a local SQL Server and Power BI Desktop. The solution is a SQL reporting layer (`AdventureWorks_Reporting`), the `AdventureWorks Sales` semantic model and one multi-page report with five analytical pages and a hidden About page. It has not been published to the Power BI Service. Order & Fulfillment Analytics is deferred (§2).
+
+Gate and acceptance status: [validation.md](validation.md). Deployment: [sql/deployment/README.md](../sql/deployment/README.md). Implementation history and remaining roadmap: §12. Dated milestone paragraphs record the state at that time, including counts.
 
 **Where things live**
 
@@ -60,7 +62,7 @@ hidden About page, opened from a header information button (Step 33)
 |---|---|
 | Semantic model | One shared enterprise model |
 | Report | **One multi-page report** on that model, with a page navigator and synchronized global slicers (approved 2026-12-10; replaces the earlier plan for separate thin reports) |
-| Schema | Star schema: one combined fact, five conformed dimensions, single-direction one-to-many relationships |
+| Schema | Star schema: four fact tables at different grains (sales order lines, quota quarters, customer and reseller month-end snapshots) and seven dimensions, joined by 14 many-to-one, single-direction relationships (§7.2) |
 | Transformations | Reusable logic in SQL; Power Query minimal; DAX only for query-time selection, time intelligence and comparability |
 | Business rules | Reporting policy and known source anomalies held as data in SQL configuration tables, evaluated by reusable DAX |
 | Transactions | Keep all source transactions on their recorded dates; never redistribute or silently exclude them |
@@ -190,8 +192,8 @@ Phase 1 uses **deterministic integer keys** computed in the views. Persisted sur
 | Sales Territory Key | Source `SalesTerritoryKey` preserved | Region | Approved |
 | Date | Source `FullDateAlternateKey` as a date; integer `Date Key` (yyyymmdd) retained hidden | Day | Approved |
 | Sales Channel Key | 1 = Internet, 2 = Reseller | Channel | Approved |
-| Customer Key | Consumer: `CAST(CustomerKey AS BIGINT) * 2`; Reseller: `CAST(ResellerKey AS BIGINT) * 2 + 1` | Purchasing entity (type-qualified) | Approved; source-side validation passed 2026-12-09 [V]; view-level KEY-03 pending deployment |
-| Order Key | `CAST(SUBSTRING(SalesOrderNumber, 3, 5) AS INT) * 2` (Internet, even); `* 2 + 1` (Reseller, odd). `CAST`, not `TRY_CAST` | Order; **repeats across its order lines**, not unique per fact row | Approved; source-side validation passed 2026-12-09 [V] (all 121,253 numbers are `SO` + 5 digits; 31,455 orders map one-to-one to 31,455 keys; maximum key 150,247); view-level KEY-02 pending deployment |
+| Customer Key | Consumer: `CAST(CustomerKey AS BIGINT) * 2`; Reseller: `CAST(ResellerKey AS BIGINT) * 2 + 1` | Purchasing entity (type-qualified) | Approved; source-side validation passed 2026-12-09 [V]; view-level KEY-03 passed at G1 ([validation.md](validation.md) §9.1) |
+| Order Key | `CAST(SUBSTRING(SalesOrderNumber, 3, 5) AS INT) * 2` (Internet, even); `* 2 + 1` (Reseller, odd). `CAST`, not `TRY_CAST` | Order; **repeats across its order lines**, not unique per fact row | Approved; source-side validation passed 2026-12-09 [V] (all 121,253 numbers are `SO` + 5 digits; 31,455 orders map one-to-one to 31,455 keys; maximum key 150,247); view-level KEY-02 passed at G1 ([validation.md](validation.md) §9.1) |
 
 - **[V]** Consumer and reseller surrogate keys are each one-to-one with their business keys, and no consumer or reseller has versions (discovery §11.4). The source surrogate keys are therefore valid purchasing-entity identifiers for the approved Active Customers definition.
 - **[V]** No order number is shared between channels, but nothing enforces separation (discovery §11.4); hence channel qualification.
@@ -220,7 +222,7 @@ Key validation (details in [validation.md](validation.md)): stability across ref
 | `Param_TrendType` | Trend type | — | Monthly CY vs PY, Trailing 12 Months, Cumulative YTD | Model (static) |
 | `Param_TrendContext` | — | — | Hidden internal switch for trend warnings (§7.6) | Model (static) |
 | `Param_MatrixKPI`, `Param_TrendKPI` | KPI option | — | Two independent field parameters over the six primary KPIs: performance matrix and historical trend (§7.7) | Model (field parameter) |
-| `Param_ProductTrendKPI` | KPI option | — | Field parameter over the six Product Performance KPIs: that page's trend | Model (field parameter) |
+| `Param_ProductTrendKPI`, `Param_ChannelTrendKPI` | KPI option | — | Field parameters for the Product Performance and Channel & Territory trends | Model (field parameter) |
 | `Calc_Comparison` | — | — | Calculation group (§9.2) | Model |
 | `Config_ReportingCutoff`, `Config_CoverageBoundary`, `Config_SourceDataEvent`, `Config_ComparisonRule`, `Config_MetricCatalog`, `Config_ComparisonRuleMetric`, `Config_ComparisonRuleCondition` | As SQL | — | Hidden; read by DAX | `config.*` |
 | `Dim_Order` | Channel-qualified sales order | Order Key | Order Key, Order Sequence, Is First Observed Order, First Observed Order Date (hidden); First Observed Year, Order Type (sorted by hidden Order Type Sort) | `vw_Dim_Order` (Step 28.2) |
@@ -240,30 +242,35 @@ Key validation (details in [validation.md](validation.md)): stability across ref
 
 ### 7.2 Relationships
 
-All relationships are many-to-one from `Fact_Sales`, single-direction (dimension filters fact), active, with no bidirectional or many-to-many relationships.
+The model has **14 relationships**. All are many-to-one from a fact table to a dimension, single-direction (the dimension filters the fact) and active. There are no bidirectional, many-to-many or fact-to-fact relationships. Source: `definition/relationships.tmdl`.
 
-```
-                         ┌──────────────┐
-                         │   Dim_Date   │  (Order Date, active)
-                         └──────┬───────┘
-                                │ 1
-┌─────────────┐ 1         * ┌───┴────────┐ *          1 ┌────────────────────┐
-│ Dim_Product ├─────────────┤ Fact_Sales ├──────────────┤ Dim_SalesTerritory │
-└─────────────┘             └──┬──────┬──┘              └────────────────────┘
-                             * │      │ *
-                             1 │      │ 1
-                  ┌────────────┴─┐  ┌─┴────────────────┐
-                  │ Dim_Customer │  │ Dim_SalesChannel │
-                  └──────────────┘  └──────────────────┘
+![Model View of the AdventureWorks Sales semantic model](../assets/screenshots/enterprise-model.png)
 
-Disconnected: Param_AsOfDate · Param_ReportingPeriod · Param_CalendarType · Param_TrendType · Param_TrendContext · Param_MatrixKPI · Param_TrendKPI
-Calculation group: Calc_Comparison      Measures: *Measures
-Hidden metadata: Config_ReportingCutoff · Config_CoverageBoundary · Config_SourceDataEvent · Config_ComparisonRule · Config_MetricCatalog
-```
+| # | From (many) | Column | To (one) | Column | Meaning |
+|---:|---|---|---|---|---|
+| 1 | `Fact_Sales` | Order Date | `Dim_Date` | Date | Order date is the reporting date |
+| 2 | `Fact_Sales` | Product Key | `Dim_Product` | Product Key | Product version |
+| 3 | `Fact_Sales` | Customer Key | `Dim_Customer` | Customer Key | Consumer or reseller |
+| 4 | `Fact_Sales` | Sales Channel Key | `Dim_SalesChannel` | Sales Channel Key | Internet or Reseller |
+| 5 | `Fact_Sales` | Sales Territory Key | `Dim_SalesTerritory` | Sales Territory Key | Territory recorded on the line |
+| 6 | `Fact_Sales` | Order Key | `Dim_Order` | Order Key | Order sequence and type |
+| 7 | `Fact_Sales` | Employee Key | `Dim_Employee` | Employee Key | Credited representative |
+| 8 | `Fact_SalesQuota` | Employee Key | `Dim_Employee` | Employee Key | Quota holder |
+| 9 | `Fact_SalesQuota` | Quota Quarter Start | `Dim_Date` | Date | Quota quarter |
+| 10 | `Fact_CustomerSnapshot` | Customer Key | `Dim_Customer` | Customer Key | Consumer |
+| 11 | `Fact_CustomerSnapshot` | Sales Territory Key | `Dim_SalesTerritory` | Sales Territory Key | Territory carried forward |
+| 12 | `Fact_ResellerSnapshot` | Customer Key | `Dim_Customer` | Customer Key | Reseller |
+| 13 | `Fact_ResellerSnapshot` | Sales Territory Key | `Dim_SalesTerritory` | Sales Territory Key | Territory |
+| 14 | `Fact_ResellerSnapshot` | Observed Owner Employee Key | `Dim_Employee` | Employee Key | Inferred account owner |
 
-**Customer Analytics additions (Step 28.2, 2026-12-11):** `Dim_Order` → `Fact_Sales` (Order Key); `Dim_Customer` → `Fact_CustomerSnapshot` (Customer Key); `Dim_SalesTerritory` → `Fact_CustomerSnapshot` (Sales Territory Key). All single-direction, many-to-one and active, for 8 relationships in total. `Fact_CustomerSnapshot` is deliberately **not** related to `Dim_Date`: snapshot measures select one date, `[Customer Snapshot Date]`, explicitly (§5.5). Further disconnected tables: `Param_ProductTrendKPI`, `Param_ChannelTrendKPI`, `Param_CustomerLifecycleMetric` and `Param_CustomerValueMetric`. Further hidden metadata: `Config_ComparisonRuleMetric` and `Config_ComparisonRuleCondition`.
+**Design notes**
+- Every filter path runs from a dimension into a fact, so there is no ambiguous path and no fact filters another fact.
+- Neither snapshot fact is related to `Dim_Date`: snapshot measures select one snapshot date explicitly, such as `[Customer Snapshot Date]`, so values are never summed across months (§5.5, §5.6).
+- Quota-quarter eligibility is decided by the measures, not by the `Dim_Date` relationship alone. Measures: [metrics.md](metrics.md) §10.1.
+- `config.ResellerAccountThreshold` is not loaded: its bands are applied in SQL and reach the model as columns.
+- The relationships were added in three stages: five with the core model, three for Customer Analytics (Step 28.2) and six for Reseller & Sales Force (Step 29.3).
 
-**Reseller & Sales Force additions (Step 29.3, 2026-12-12):** six relationships, all single-direction, many-to-one and active, for 14 in total. `Dim_Employee` → `Fact_Sales` (credited representative), → `Fact_SalesQuota` (quota holder), → `Fact_ResellerSnapshot` (Observed Owner Employee Key: inferred owner); `Dim_Date` → `Fact_SalesQuota` (Quota Quarter Start); `Dim_Customer` and `Dim_SalesTerritory` → `Fact_ResellerSnapshot`. Every path runs from a dimension into a fact, so there is no ambiguous path and no fact filters another fact. `Fact_ResellerSnapshot` is not related to `Dim_Date` (snapshot date selected by measures). Quota-quarter eligibility is decided by the measures, not by the `Dim_Date` relationship. `config.ResellerAccountThreshold` is not loaded: its bands are applied in SQL and reach the model as columns. Disconnected: `Param_AccountBridge`. Measures: [metrics.md](metrics.md) §10.1.
+**Disconnected tables (21):** `*Measures`; the calculation group `Calc_Comparison`; the hidden metadata tables `Config_ReportingCutoff`, `Config_CoverageBoundary`, `Config_SourceDataEvent`, `Config_ComparisonRule`, `Config_ComparisonRuleMetric`, `Config_ComparisonRuleCondition` and `Config_MetricCatalog`; and the parameter tables `Param_AsOfDate`, `Param_ReportingPeriod`, `Param_CalendarType`, `Param_TrendType`, `Param_TrendContext`, `Param_AccountBridge`, `Param_MatrixKPI`, `Param_TrendKPI`, `Param_ProductTrendKPI`, `Param_ChannelTrendKPI`, `Param_CustomerLifecycleMetric` and `Param_CustomerValueMetric`.
 
 ### 7.3 Storage, refresh and performance
 
@@ -460,9 +467,9 @@ Derived in `vw_Dim_Date`, never from source `FiscalYear` (defective, discovery �
 | Requirement | Design |
 |---|---|
 | Central cutoff | One active row in `config.ReportingCutoff`; measures never contain the date |
-| Date profiles | `config.DateSelectionProfile`: Executive Overview = month-end only, earliest 2012-12-31. Reseller Sales = month-end only and Internet Sales = daily with partial months; their earliest dates are **[Deferred]** until those reports are designed |
+| Date profiles | `config.DateSelectionProfile`. Every current page uses the Executive Overview profile (month-end only, earliest 2012-12-31). The seeded Reseller Sales and Internet Sales profiles, both `Deferred`, were for standalone pages that were later eliminated (§12) and are not used |
 | Selectable list | `Param_AsOfDate` holds dates up to the active cutoff, with one flag per profile |
-| Report restriction | A locked, hidden report-level filter on the profile flag. **[Deferred]:** move it to page level when a page needs a different profile (Internet Sales, daily) |
+| Report restriction | A locked, hidden report-level filter on the profile flag. One profile is in use; a page that needed another would move the filter to page level (none is planned) |
 | Default | `Effective As Of Date` returns the selected date; with no selection, the active cutoff |
 | Override | Single selection of any earlier date the profile allows; the measure also caps at the cutoff. Several dates, or a date the profile excludes, return blank (implemented §7.5) |
 | Reset to default | A bookmark clears the As Of Date selection, which returns to the cutoff. The effective date is always displayed |
@@ -505,7 +512,7 @@ With one calculation group, precedence does not arise now; it must be set explic
 ### 9.3 Parameters and layouts
 
 - `Param_ReportingPeriod` (default YTD), `Param_CalendarType` (default Fiscal), `Param_TrendType` (default Monthly CY vs PY), `Param_MatrixKPI` and `Param_TrendKPI` (default Net Sales, set by the report slicer).
-- **Preferred executive matrix** (subject to wireframe approval): `Param_ReportingPeriod` on rows, `Calc_Comparison` CY, PY, Var, Var % on columns, KPI chosen with `Param_MatrixKPI`. Alternative orientations remain possible because periods are a column, comparisons are calculation items and KPIs are a field parameter.
+- **Preferred executive matrix** (as built on Executive Overview): `Param_ReportingPeriod` on rows, `Calc_Comparison` CY, PY, Var, Var % on columns, KPI chosen with `Param_MatrixKPI`. Alternative orientations remain possible because periods are a column, comparisons are calculation items and KPIs are a field parameter.
 - The matrix KPI and the trend KPI are **selected independently** (approved 2026-12-09; §7.7).
 - The Reporting Period slicer must not filter the performance matrix or trends; this is set through report interactions.
 
@@ -552,7 +559,7 @@ Business rules are in [metrics.md](metrics.md) §7–§8. **Policy: variance tra
 |---|---|
 | Display folders | Sales · Profitability · Volume · Customers · Customer Snapshot · Quota · Accounts · Account Snapshot · Account Bridge · Reporting Date · Display · Presentation · Internal. Business measures, including explicit `… CY` / `… PY` and `… Trend CY` variants, sit with their base measures; `Display`, `Presentation` and `Internal` hold hidden helpers only (since Step 32.3, §11.2) |
 | Visibility | Keys, raw numeric columns, sort and sequence columns, and `Config_` tables hidden. Since Step 32.3 (§11.2), report-specific field parameters and presentation helper measures (tooltip text, colours, titles, labels) are hidden too; reusable parameters, `Calc_Comparison` and business measures stay visible |
-| Sorting | Month and fiscal period by number; Reporting Period, Calendar Type, Trend Type, Sales Channel by Sales Channel Key, and category by sort columns |
+| Sorting | Month and fiscal period by number; Reporting Period, Calendar Type and Trend Type by sort columns; Sales Channel by Sales Channel Key. Product category and territory attributes sort alphabetically (§7.4) |
 | Descriptions | Every visible table, column and measure has a business description citing [metrics.md](metrics.md); profit measures state "standard-cost based"; monetary values carry no currency symbol or code |
 | Model metadata | Model name `AdventureWorks Sales`; auto date/time off; implicit measures discouraged |
 | Authoring | `powerbi-modeling-mcp`, serialized to TMDL; no hand-written TMDL |
@@ -567,53 +574,6 @@ powerbi/
 ```
 
 Thin-report compatibility (live connection, field parameters, calculation group, report-level filters, bookmarks) is validated in milestone 5 ([validation.md](validation.md)).
-
-### 11.3 Model View (Step 32.4, 2026-12-13)
-
-**One comprehensive layout.** The default **All tables** layout holds all 32 tables, arranged manually in Desktop and accepted by the user. No subject-area layouts are created. Placement follows the 14 relationships (all many-to-one, single direction, active, unchanged):
-- Fact_Sales' own dimensions (Date, Sales Channel, Product, Order) form the left column.
-- Fact_SalesQuota sits at the top between Dim_Date and Dim_Employee, with Fact_Sales below it.
-- The shared dimensions (Employee, Customer, Territory) form the next column, with Fact_CustomerSnapshot between Customer and Territory and Fact_ResellerSnapshot beyond them.
-- The 21 disconnected tables are grouped on the right: `*Measures`, `Calc_Comparison` and the `Config_` tables in one column, the `Param_` tables in the next.
-
-**`diagramLayout.json` is tracked in Git** (decision 2026-12-13). It holds only table names, lineage tags, positions, sizes, collapsed state and view options: no paths, user names, hosts or credentials. It preserves the layout for anyone who opens the PBIP in Desktop; GitHub viewers see only JSON, so the portfolio includes a Model View screenshot, `assets/screenshots/enterprise-model.png` (captured and accepted in Step 32.6, 2026-12-13). Limitations:
-- Microsoft does not support external editing of this file: it is changed only by Desktop.
-- Desktop regenerates a default layout if the file is missing.
-- Nodes are matched by table name and lineage tag, so renaming a table may lose its position.
-- Older Desktop builds may not read newer layout options.
-
-### 11.4 Report filter governance (Step 32.5, 2026-12-13)
-
-**Inventory.** The report has 75 filters, all authored: 1 report filter, 2 page filters, 70 visual filters on the analytical pages and 2 on tooltip pages. Every filter is hidden in reading view; only the report filter is also locked. Classification:
-
-| Class | Filters | Visibility |
-|---|---|---|
-| Technical implementation | Report: `Param_AsOfDate[Executive Overview Selectable]` = true (approved month-ends). 66 `Calc_Comparison[Comparison]` filters (61 cards and matrices, 3 trend lines, 2 tooltip pages) select the comparison columns or series. The Business Type slicer excludes "Not applicable" | Hidden |
-| Required business scope | Page: `Dim_SalesChannel[Sales Channel]` = Reseller (Reseller & Sales Force Analytics) and = Internet (Customer Analytics) | Hidden |
-| Visual analytical logic | Top 5 and Bottom 5 products (TopN by the ranking measures); `[Quota Quarter In Trailing Window]` = 1; Bridge Step excludes Unchanged; Trend Type fixed to Trailing 12 Months on two Customer Analytics charts | Hidden |
-| Consumer-controlled or redundant with slicers | None. Viewers control analysis only through slicers and the Reset Filters bookmarks | — |
-
-**Decision (approved 2026-12-13).** The Filters pane is hidden report-wide for consumers: `report.json` `objects.outspacePane` `visible = false`, with `expanded = false` retained. The pane offered viewers no visible filter, only the default filter cards for a selected visual's fields; ad-hoc filters there would combine with the hidden filters and would not be cleared by Reset Filters, which applies only to its target visuals. Filter conditions, visibility and locking, slicers, bookmarks and visual interactions are unchanged. Locking the hidden filters was not adopted: a hidden filter is already unavailable to viewers.
-
-The property is the report-level `outspacePane` object's `visible` boolean (Desktop 2.160.1233.0 defines `expanded` and `visible`); authors still see the pane in Desktop editing. The setting is report-wide and cannot vary by page. Reading-view confirmation in the Power BI Service is a Step 36 publication validation item.
-
-### 11.5 Report navigation and About page (Step 33, 2026-12-13)
-
-**Decision (approved 2026-12-13).** The About page ([specs/about.md](specs/about.md)) is a **hidden** informational page, not a sixth navigator tab. The native page navigators list only the five analytical pages. Each analytical page has a native information button at the far right of the header that navigates to About, and About keeps the navigator so viewers can return to any analytical page. Executive Overview remains the opening page.
-
-| Element | Setting |
-|---|---|
-| About page | `page.json` `visibility = HiddenInViewMode`; last in `pageOrder`; 46 native shapes, text boxes and header copies; no data, filters, bookmarks or interactions |
-| Page navigators (six) | 272, 8, 1264 × 32 (was 1304); padding 4; Segoe UI Semibold 10 pt; `pages.showHiddenPages = false` and `pages.showTooltipPages = false`, set explicitly |
-| Information buttons (five) | `actionButton` with the built-in `information` icon, 1544, 8, 32 × 32; action `PageNavigation` to the About page; tooltip "About" |
-
-**Why not six tabs.** With About as a sixth visible tab, the 1304 px navigator wrapped into two rows with a scrollbar on every page; padding 2 and a 9 pt font did not fix it.
-
-**Why explicit page visibility.** Hiding the About page alone did not remove it from the navigator: with the `pages` properties unset, Desktop still listed it. Setting both flags to `false` resolved it. Do not rely on navigator defaults. Details: [validation.md](validation.md) §9.39.
-
-**Authorship.** The page credits Anthony Riccio, Business Intelligence Developer, with designing and directing the project (business requirements, solution architecture, data modeling decisions, reporting standards and functional acceptance testing). It states that ChatGPT and Claude Code supported solution planning, technical implementation, documentation and quality assurance within a human-directed workflow.
-
-No semantic model, SQL, DAX, filter or bookmark changed.
 
 ### 11.1 Model audit and retention decisions (Step 32.1, 2026-12-13)
 
@@ -690,7 +650,56 @@ No semantic model, SQL, DAX, filter or bookmark changed.
 
 Display folders affect the field list only; report bindings reference table and measure names.
 
-## 12. Implementation roadmap
+### 11.3 Model View (Step 32.4, 2026-12-13)
+
+**One comprehensive layout.** The default **All tables** layout holds all 32 tables, arranged manually in Desktop and accepted by the user. No subject-area layouts are created. Placement follows the 14 relationships (all many-to-one, single direction, active, unchanged):
+- Fact_Sales' own dimensions (Date, Sales Channel, Product, Order) form the left column.
+- Fact_SalesQuota sits at the top between Dim_Date and Dim_Employee, with Fact_Sales below it.
+- The shared dimensions (Employee, Customer, Territory) form the next column, with Fact_CustomerSnapshot between Customer and Territory and Fact_ResellerSnapshot beyond them.
+- The 21 disconnected tables are grouped on the right: `*Measures`, `Calc_Comparison` and the `Config_` tables in one column, the `Param_` tables in the next.
+
+**`diagramLayout.json` is tracked in Git** (decision 2026-12-13). It holds only table names, lineage tags, positions, sizes, collapsed state and view options: no paths, user names, hosts or credentials. It preserves the layout for anyone who opens the PBIP in Desktop; GitHub viewers see only JSON, so the portfolio includes a Model View screenshot, `assets/screenshots/enterprise-model.png` (captured and accepted in Step 32.6, 2026-12-13). Limitations:
+- Microsoft does not support external editing of this file: it is changed only by Desktop.
+- Desktop regenerates a default layout if the file is missing.
+- Nodes are matched by table name and lineage tag, so renaming a table may lose its position.
+- Older Desktop builds may not read newer layout options.
+
+### 11.4 Report filter governance (Step 32.5, 2026-12-13)
+
+**Inventory.** The report has 75 filters, all authored: 1 report filter, 2 page filters, 70 visual filters on the analytical pages and 2 on tooltip pages. Every filter is hidden in reading view; only the report filter is also locked. Classification:
+
+| Class | Filters | Visibility |
+|---|---|---|
+| Technical implementation | Report: `Param_AsOfDate[Executive Overview Selectable]` = true (approved month-ends). 66 `Calc_Comparison[Comparison]` filters (61 cards and matrices, 3 trend lines, 2 tooltip pages) select the comparison columns or series. The Business Type slicer excludes "Not applicable" | Hidden |
+| Required business scope | Page: `Dim_SalesChannel[Sales Channel]` = Reseller (Reseller & Sales Force Analytics) and = Internet (Customer Analytics) | Hidden |
+| Visual analytical logic | Top 5 and Bottom 5 products (TopN by the ranking measures); `[Quota Quarter In Trailing Window]` = 1; Bridge Step excludes Unchanged; Trend Type fixed to Trailing 12 Months on two Customer Analytics charts | Hidden |
+| Consumer-controlled or redundant with slicers | None. Viewers control analysis only through slicers and the Reset Filters bookmarks | — |
+
+**Decision (approved 2026-12-13).** The Filters pane is hidden report-wide for consumers: `report.json` `objects.outspacePane` `visible = false`, with `expanded = false` retained. The pane offered viewers no visible filter, only the default filter cards for a selected visual's fields; ad-hoc filters there would combine with the hidden filters and would not be cleared by Reset Filters, which applies only to its target visuals. Filter conditions, visibility and locking, slicers, bookmarks and visual interactions are unchanged. Locking the hidden filters was not adopted: a hidden filter is already unavailable to viewers.
+
+The property is the report-level `outspacePane` object's `visible` boolean (Desktop 2.160.1233.0 defines `expanded` and `visible`); authors still see the pane in Desktop editing. The setting is report-wide and cannot vary by page. Reading-view confirmation in the Power BI Service is a Step 36 publication validation item.
+
+### 11.5 Report navigation and About page (Step 33, 2026-12-13)
+
+**Decision (approved 2026-12-13).** The About page ([specs/about.md](specs/about.md)) is a **hidden** informational page, not a sixth navigator tab. The native page navigators list only the five analytical pages. Each analytical page has a native information button at the far right of the header that navigates to About, and About keeps the navigator so viewers can return to any analytical page. Executive Overview remains the opening page.
+
+| Element | Setting |
+|---|---|
+| About page | `page.json` `visibility = HiddenInViewMode`; last in `pageOrder`; 46 native shapes, text boxes and header copies; no data, filters, bookmarks or interactions |
+| Page navigators (six) | 272, 8, 1264 × 32 (was 1304); padding 4; Segoe UI Semibold 10 pt; `pages.showHiddenPages = false` and `pages.showTooltipPages = false`, set explicitly |
+| Information buttons (five) | `actionButton` with the built-in `information` icon, 1544, 8, 32 × 32; action `PageNavigation` to the About page; tooltip "About" |
+
+**Why not six tabs.** With About as a sixth visible tab, the 1304 px navigator wrapped into two rows with a scrollbar on every page; padding 2 and a 9 pt font did not fix it.
+
+**Why explicit page visibility.** Hiding the About page alone did not remove it from the navigator: with the `pages` properties unset, Desktop still listed it. Setting both flags to `false` resolved it. Do not rely on navigator defaults. Details: [validation.md](validation.md) §9.39.
+
+**Authorship.** The page credits Anthony Riccio, Business Intelligence Developer, with designing and directing the project (business requirements, solution architecture, data modeling decisions, reporting standards and functional acceptance testing). It states that ChatGPT and Claude Code supported solution planning, technical implementation, documentation and quality assurance within a human-directed workflow.
+
+No semantic model, SQL, DAX, filter or bookmark changed.
+
+## 12. Implementation history and roadmap
+
+The record of how the solution was built (milestones 1–15) and what remains planned (16–18). Counts and status notes within it describe the state at that milestone.
 
 Milestones 1–6 delivered Executive Overview; milestone 7 onward adds pages to the same report. Each milestone needs its gate to pass before the next starts, and each commit needs approval.
 
@@ -705,18 +714,18 @@ Milestones 1–6 delivered Executive Overview; milestone 7 onward adds pages to 
 
 | 7 | **Product Performance page**, page navigation, two per-unit metrics | 6 | Proposal approval | New functionality only ([validation.md](validation.md) §9.12) |
 | 8 | **Channel & Territory Performance page**, Average Order Value | 7 | Design approval (2026-12-11) | New functionality only ([validation.md](validation.md) §9.16) |
-| 9 | **Customer Analytics page** (Internet consumers, B2C). **Complete (2026-12-12):** 28.1 SQL foundation; 28.2 model, measures, field parameters and warnings; 28.3 page; 28.4a–g refinements; 28.5 final validation | 8 | Design approval (2026-12-11); separate SQL deployment authorization (given for 28.1 and 28.2) | 28.1: [validation.md](validation.md) §9.20; 28.2: §9.21; 28.3–28.4: §9.17–§9.24 (Customer Analytics block); 28.5: §9.25 |
+| 9 | **Customer Analytics page** (Internet consumers, B2C). **Complete (2026-12-12):** 28.1 SQL foundation; 28.2 model, measures, field parameters and warnings; 28.3 page; 28.4a–g refinements; 28.5 final validation | 8 | Design approval (2026-12-11); separate SQL deployment authorization (given for 28.1 and 28.2) | 28.1: [validation.md](validation.md) §9.20; 28.2: §9.21; 28.3–28.4: §9.21a–§9.24; 28.5: §9.25 |
 | 10 | **Reseller & Sales Force Analytics page** (B2B reseller accounts, sales force). **Complete (2026-12-13)** | 9 | Design approval (2026-12-12) | [validation.md](validation.md) §9.26–§9.30 |
 | 11 | **Order & Fulfillment Analytics page**. **[Deferred] (2026-12-13):** feasibility review found no meaningful operational variation (discovery §14) | 10 | Feasibility review (Step 30.1); deferral approved (Step 30.2) | Profiling: [data-discovery.md](data-discovery.md) §14 |
 | 12 | **Corporate Branding & Visual Consistency** across the five pages (Step 31): corporate identity and header (31.2), report-wide visual consistency and tooltip alignment (31.3), final visual validation and portfolio screenshots (31.4). **Complete (2026-12-13)** | 10 | Scope approval per step | [validation.md](validation.md) §9.31–§9.33; final visual validation 10 of 10 |
 | 13 | **Semantic Model Organization & Governance** (Step 32; renamed 2026-12-13 from Semantic Model Cleanup & Organization). **Complete (2026-12-13).** 32.1 Measure Killer audit and dependency review: **complete (2026-12-13)**, §11.1. 32.2 unused column and measure cleanup: **skipped (2026-12-13)**; the potential saving of about 420 kB does not justify the implementation risk, and every model object is retained (§11.1). 32.3 model object visibility and measure display folders: **complete (2026-12-13)**, §11.2; Desktop functional validation passed 35 of 35. 32.4 Model View layout and organization: **complete (2026-12-13)**, §11.3; one comprehensive layout, `diagramLayout.json` tracked. 32.5 report filter visibility and governance: **implemented and offline validated (2026-12-13)**, §11.4; Filters pane hidden for consumers, all 75 filters unchanged. 32.6 regression validation and Git checkpoint: **complete (2026-12-13)**; manual Desktop validation passed 7 of 7 checks, final integrity checks passed, and the Model View screenshot was captured (`assets/screenshots/enterprise-model.png`). Scope: preserve the validated report; no object removals or renames and no DAX, Power Query, relationship or calculation group changes; best-practice findings are not remediated only to improve tool ratings ([validation.md](validation.md) §10); optional technical improvements are deferred to Step 37. Confirming the hidden Filters pane in Service reading view moves to Step 36. Precedes the About page | 12 | Scope approval per sub-step | [validation.md](validation.md) §9.34–§9.38 |
 | 14 | **About Page & Portfolio Authorship** (Step 33). **Complete (2026-12-13):** hidden About page, information buttons on the five analytical pages, navigator 1264 px with hidden and tooltip pages explicitly excluded (§11.5); manual acceptance passed | 13 | Design approval (2026-12-13); revised navigation approved (2026-12-13) | [validation.md](validation.md) §9.39 |
-| 15 | **Final Portfolio Documentation** (Step 34). **Next.** Includes replacing the five analytical page screenshots, which predate the Step 33 header change | 14 | Scope approval | [Pending] |
-| 16 | **Public GitHub Repository Preparation** (Step 35). Includes adding the verified GitHub and LinkedIn links to the About page | 15 | Explicit approval before any public release | [Pending] |
+| 15 | **Final Portfolio Documentation** (Step 34). **Complete (2026-12-14):** README and technical documentation refined; six report screenshots replaced | 14 | Scope approval | [validation.md](validation.md) §9.40 |
+| 16 | **Public GitHub Repository Preparation** (Step 35). **Next.** Includes adding the verified GitHub and LinkedIn links to the About page | 15 | Explicit approval before any public release | [Pending] |
 | 17 | **Power BI Service Publication** (Step 36) | 16 | Explicit approval before publishing | [Pending]. Includes confirming in Service reading view that the Filters pane is hidden for consumers (§11.4), and that the information buttons open the hidden About page (§11.5) |
 | 18 | **Performance Optimization & Technical Debt** (Step 37). Includes the optional observations deferred from Step 32.1 (§11.1); none is approved for implementation | 17 | Scope approval | [Pending] |
 
-**Approved report roadmap (2026-12-11, revised 2026-12-13):** 1 Executive Overview (complete), 2 Product Performance (complete), 3 Channel & Territory Performance (complete), 4 Customer Analytics (complete 2026-12-12), 5 Reseller & Sales Force Analytics (complete 2026-12-13). Order & Fulfillment Analytics is **deferred** (2026-12-13, discovery §14). Corporate Branding & Visual Consistency is **complete** (2026-12-13); Step 32, Semantic Model Organization & Governance, is **complete** (2026-12-13; 32.2 skipped); Step 33, About Page & Portfolio Authorship, is **complete** (2026-12-13); then Steps 34–37 (milestones 15–18 above). Phase 2 Manufacturing & Production Analytics remains a deferred candidate (§2). The standalone Internet Sales Performance and Reseller Sales Performance pages are **eliminated** because they overlap the existing pages; their deferred decisions (§13) move to the pages that now need them.
+**Approved report roadmap (2026-12-11, revised 2026-12-13):** 1 Executive Overview (complete), 2 Product Performance (complete), 3 Channel & Territory Performance (complete), 4 Customer Analytics (complete 2026-12-12), 5 Reseller & Sales Force Analytics (complete 2026-12-13). Order & Fulfillment Analytics is **deferred** (2026-12-13, discovery §14). Corporate Branding & Visual Consistency is **complete** (2026-12-13); Step 32, Semantic Model Organization & Governance, is **complete** (2026-12-13; 32.2 skipped); Step 33, About Page & Portfolio Authorship, is **complete** (2026-12-13); Step 34, Final Portfolio Documentation, is **complete** (2026-12-14); **Step 35 is next**, followed by Steps 36–37 (milestones 16–18 above). Phase 2 Manufacturing & Production Analytics remains a deferred candidate (§2). The standalone Internet Sales Performance and Reseller Sales Performance pages are **eliminated** because they overlap the existing pages; their deferred decisions (§13) move to the pages that now need them.
 
 Milestone 9 final state (validated 2026-12-12): **28 tables, 133 measures, 8 relationships.** Customer flow measures (Active, New, Returning, shares and per-customer ratios) run on `Fact_Sales` through `Dim_Order` and use `Calc_Comparison`; trend measures (`… Trend CY`) feed the monthly charts. Point-in-time measures read `Fact_CustomerSnapshot`, which relates only to `Dim_Customer` and `Dim_SalesTerritory`. The snapshot is therefore isolated from `Dim_Date`, Reporting Period, Calendar Type and the calculation items, and evaluates one snapshot date, the effective As Of Date. Presentation measures added for the page: KPI variance colours and tooltip notes, `Customer Value Group Notes`, `Lifecycle Cell Notes`, `Lifecycle Heatmap Color` (with hidden `Lifecycle Selected Value`), `Customer Mix Share %` / `Customer Mix Month Total`, and `Lifecycle Net Sales` / `Lifecycle Gross Profit`. The last two equal the Observed measures and carry dynamic K/M format strings for the matrix. Field parameters: `Param_CustomerLifecycleMetric`, `Param_CustomerValueMetric`. Development lessons from this page: [report-design-standards.md](report-design-standards.md) §14.
 
@@ -724,21 +733,34 @@ Milestone 7 added: `config.MetricCatalog` rows for Average Selling Price and Gro
 
 Milestone 6 added display-only objects: presentation measures (`Presentation` folder: variance colors, tooltip text, Net Sales comparison values) and the calculation items `Variance`, `Variance %`, `Current Year` and `Prior Year`. No metric definition changed.
 
-## 13. Open technical decisions and pending validation
+## 13. Open and resolved technical decisions
+
+### Open or deferred
+
+| Item | Status |
+|---|---|
+| Provisional metric configuration | `config.MetricCatalog`: Standard Product Cost favorable direction = Neutral; `IsCompositionSensitive` NULL (undetermined) for Active Consumers, Active Resellers and the metrics outside the approved list, so they receive no composition warning. `config.ReportingCutoff`: approved date 2026-12-08 (the date the policy was committed). `FormatString` values are no longer provisional (approved with G5C, §7.8) |
+| Partial-month R12M boundaries | **[Deferred]**: no current page allows partial months |
+| Active Consumers composition warning eligibility | **[Deferred]** to Step 37: the flag is undetermined, so no composition warning applies |
+| Three stale DAX self-check expectations | **[Deferred]** to Step 37 ([validation.md](validation.md) §9.25) |
+| *Net Sales by Region* scrolls (Channel & Territory Performance) | **[Deferred]** to Step 37: two of ten regions are hidden until scrolled, although the page specification expects all ten to fit |
+| *Top Product Sales Gains and Declines* scrolls (Product Performance) | **[Deferred]** to Step 37: one bar is hidden until scrolled |
+
+Configuration in force: the `PARTIAL_MONTH_RESELLER` rule is inactive. All active rules warn and none suppresses (§10).
+
+### Resolved
 
 | Item | Status | Resolved by |
 |---|---|---|
-| Order Key encoding | **Resolved:** parity encoding approved; source-side checks passed. View-level KEY-02 pending deployment | G1 |
-| Customer Key parity encoding | **Resolved:** identity and collision checks passed. View-level KEY-03 pending deployment | G1 |
-| `NA` territory member treatment | **Resolved:** excluded; KEY-04c re-verifies after deployment | G1 |
-| **Provisional configuration (approved 2026-12-09, review during DAX development, milestones 3–5)** | `config.MetricCatalog`: Standard Product Cost favorable direction = Neutral; `IsCompositionSensitive` NULL (undetermined) for Active Consumers, Active Resellers and the metrics outside the approved list; `config.ReportingCutoff`: approved date 2026-12-08 (date the policy was committed). Inactive: `PARTIAL_MONTH_RESELLER` rule (not applicable to the planned reports). All active rules warn and none suppresses: the §10 coverage and displaced-posting rules, `RESELLER_DAILY_WTD`, `INTERNET_COMPOSITION`, `RESELLER_POSTING_CONCENTRATION` (warns only when Reseller is in the effective channel selection). `FormatString` values are no longer provisional (approved with G5C, §7.8) | Milestones 3–5 |
+| Order Key encoding | **Resolved:** parity encoding approved; source-side checks passed. View-level KEY-02 passed at G1 | G1 |
+| Customer Key parity encoding | **Resolved:** identity and collision checks passed. View-level KEY-03 passed at G1 | G1 |
+| `NA` territory member treatment | **Resolved:** excluded; KEY-04c re-verified the exclusion at G1 | G1 |
 | Accepted coverage boundaries per channel | **Resolved (2026-12-09):** approved and configured ([metrics.md](metrics.md) §8) | Done |
 | Metrics affected by displaced postings | **Resolved (2026-12-09):** criterion is any genuine change; flags validated and configured ([validation.md](validation.md) §9.4) | Done |
 | DAX user-defined functions | **Resolved (2026-12-09):** not adopted; requires compatibility level 1702+, model stays at 1606; hidden helper measures used (§7.5) | G3 |
 | `*Measures` table name | **Resolved (2026-12-09):** accepted by the modeling tools, DAX (`'*Measures'`), TMDL export (file `%2AMeasures.tmdl`), PBIP reload and Desktop | G2 |
 | Matrix KPI and trend metric: shared or independent selection | **Resolved (2026-12-09):** independent, two field parameters (§7.7) | G5B |
-| Earliest selectable dates for Reseller and Internet Sales | **Superseded (2026-12-11):** both pages were eliminated. Customer Analytics uses the Executive Overview month-end profile; Reseller & Sales Force decides its own | Reseller & Sales Force design |
-| Partial-month R12M boundaries | **[Deferred]**, no planned page allows partial months (Internet Sales Performance was eliminated) | A future daily-selection page, if any |
+| Date selection for Customer Analytics and Reseller & Sales Force | **Resolved:** both use the Executive Overview month-end profile. The standalone Reseller and Internet Sales pages were eliminated (2026-12-11) | Page design |
 
 ## 14. Limitations to carry into implementation
 

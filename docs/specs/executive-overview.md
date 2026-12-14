@@ -52,7 +52,7 @@ A hybrid executive layout on one 1600 x 940 page (900 before the page navigator 
 
 - Shows all six periods at once; the Reporting Period slicer does not restrict it.
 - Provides CY, PY, absolute variance and, where applicable, relative variance, with metric-specific formatting.
-- **Preferred layout:** the six reporting periods on rows; CY, PY, Var and Var % on columns; one selectable KPI (default Net Sales). The final layout is subject to wireframe approval; the model also supports other orientations.
+- **Preferred layout:** the six reporting periods on rows; CY, PY, Var and Var % on columns; one selectable KPI (default Net Sales). The model also supports other orientations.
 
 The matrix KPI and the trend metric are **selected independently** (approved 2026-12-09). Neither selection changes the six KPI cards.
 
