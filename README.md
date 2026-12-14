@@ -4,7 +4,7 @@
 
 An AI-assisted enterprise business intelligence portfolio built on Microsoft's public AdventureWorks sample data. It is designed to demonstrate senior-level BI development across SQL, semantic modeling, data validation, report design, and source control.
 
-> **Status:** Five analytical report pages are complete and validated: **Executive Overview**, **Product Performance**, **Channel & Territory Performance**, **Customer Analytics** and **Reseller & Sales Force Analytics** (2026-12-13), on a validated SQL reporting layer and semantic model. **Corporate Branding & Visual Consistency is complete** (2026-12-13): all five pages share the AdventureWorks corporate header and navigation. Order & Fulfillment Analytics was deferred after a feasibility review. Next: **Semantic Model Cleanup & Organization** (Step 32). Nothing has been published to the Power BI Service.
+> **Status:** Five analytical report pages are complete and validated: **Executive Overview**, **Product Performance**, **Channel & Territory Performance**, **Customer Analytics** and **Reseller & Sales Force Analytics** (2026-12-13), on a validated SQL reporting layer and semantic model. **Corporate Branding & Visual Consistency is complete** (2026-12-13): all five pages share the AdventureWorks corporate header and navigation. Order & Fulfillment Analytics was deferred after a feasibility review. **Semantic Model Organization & Governance is complete** (Step 32, 2026-12-13). Next: **About Page & Portfolio Authorship** (Step 33). Nothing has been published to the Power BI Service.
 
 ### Report pages
 
@@ -30,6 +30,10 @@ Default view of each page: Month Ending *Latest* (As Of Date 2013-11-30), Fiscal
 
 ![Reseller & Sales Force Analytics page: reseller KPI cards, sales representative scorecard, quarterly sales versus quota, Net Sales growth bridge, account status by observed owner and account value tiers](assets/screenshots/reseller-sales-force-analytics.png)
 
+**Semantic model:** one shared star-schema model `AdventureWorks Sales`, with four fact tables at different grains (sales transactions, quarterly quota, and customer and reseller month-end snapshots), shared dimensions, and disconnected calculation group, configuration and parameter tables. Technical fields are hidden.
+
+![Model View of the AdventureWorks Sales semantic model: Fact_Sales, Fact_SalesQuota, Fact_CustomerSnapshot and Fact_ResellerSnapshot related to the shared date, channel, product, order, employee, customer and sales territory dimensions, with the measures, calculation group, configuration and parameter tables grouped on the right](assets/screenshots/enterprise-model.png)
+
 ## Business Objectives
 
 - Deliver an **Executive Overview** as the first report, answering: *"Where is the business at today?"*
@@ -43,7 +47,7 @@ Report roadmap (pages of one multi-page report, approved 2026-12-11, revised 202
 4. Customer Analytics: complete (2026-12-12)
 5. Reseller & Sales Force Analytics: complete (2026-12-13)
 
-Order & Fulfillment Analytics was **deferred** (2026-12-13): profiling showed that due and ship dates are fixed offsets of the order date and freight is a fixed 2.5% of sales, so lead time, on-time shipment, freight economics and backlog would carry no operational information ([data-discovery.md](docs/data-discovery.md) §14). Corporate Branding & Visual Consistency is complete (2026-12-13). Next: Semantic Model Cleanup & Organization.
+Order & Fulfillment Analytics was **deferred** (2026-12-13): profiling showed that due and ship dates are fixed offsets of the order date and freight is a fixed 2.5% of sales, so lead time, on-time shipment, freight economics and backlog would carry no operational information ([data-discovery.md](docs/data-discovery.md) §14). Corporate Branding & Visual Consistency and Semantic Model Organization & Governance are complete (2026-12-13). Next: About Page & Portfolio Authorship.
 
 Standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the pages above.
 
@@ -63,7 +67,7 @@ Because AdventureWorks contains historical sample data, "today" is defined by a 
 
 | Phase | Scope | Source | Status |
 |---|---|---|---|
-| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory, Customer Analytics, Reseller & Sales Force complete; Order & Fulfillment deferred; Corporate Branding & Visual Consistency complete; Semantic Model Cleanup & Organization next |
+| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory, Customer Analytics, Reseller & Sales Force complete; Order & Fulfillment deferred; Corporate Branding & Visual Consistency and Semantic Model Organization & Governance complete; About Page & Portfolio Authorship next |
 | 2 | Analytics engineering and ETL | `AdventureWorks2025` | Planned. Potential candidate: Manufacturing & Production Analytics (work orders), subject to independent source discovery |
 | 3 | Azure or Microsoft Fabric integration | To be determined | Under consideration |
 
@@ -71,8 +75,8 @@ Phase 1 steps after Corporate Branding & Visual Consistency (Step 31):
 
 | Step | Milestone | Status |
 |---|---|---|
-| 32 | Semantic Model Cleanup & Organization | Next, not started |
-| 33 | About Page & Portfolio Authorship | Planned |
+| 32 | Semantic Model Organization & Governance | Complete (2026-12-13) |
+| 33 | About Page & Portfolio Authorship | Next, not started |
 | 34 | Final Portfolio Documentation | Planned |
 | 35 | Public GitHub Repository Preparation | Planned |
 | 36 | Power BI Service Publication | Planned |
@@ -121,14 +125,22 @@ Folders will appear in the repository as content is added.
 - [Reseller & Sales Force Analytics](docs/specs/reseller-sales-force.md) page for reseller accounts and the sales force: quota attainment by credited representative, account growth bridge, observed-owner account status and value tiers; SQL foundation, model measures reconciled to the original warehouse, and manual validation (Steps 29.1–29.5; [validation.md](docs/validation.md) §9.26–§9.30)
 - [Order & Fulfillment feasibility review](docs/data-discovery.md) (§14): source profiling, metric suitability assessment and an evidence-based decision to defer the page (Steps 30.1–30.2)
 - Corporate Branding & Visual Consistency (Step 31): AdventureWorks logo, corporate header and native page navigation on all five pages; smoothed trends, conditional colours on totals and aligned tooltips; final visual validation 10 of 10 checks passed; five portfolio screenshots ([report-design-standards.md](docs/report-design-standards.md), [validation.md](docs/validation.md) §9.31–§9.33)
+- Semantic Model Organization & Governance (Step 32):
+  - a Measure Killer audit and dependency review, after which every model object was kept;
+  - technical tables and measures hidden, and visible measures organized in business display folders;
+  - one Model View layout, kept under version control;
+  - the Filters pane hidden from report viewers, with all 75 authored filters unchanged;
+  - final manual validation passed 7 of 7 checks.
+
+  See [architecture.md](docs/architecture.md) §11 and [validation.md](docs/validation.md) §9.34–§9.38.
 
 **Next**
 
-- Step 32, Semantic Model Cleanup & Organization: Measure Killer audit and dependency review; unused column and measure cleanup; model object visibility and metadata standards; Model View layout; report filter visibility and governance; regression validation and Git checkpoint ([architecture.md](docs/architecture.md) §12). It precedes the About page
+- Step 33, About Page & Portfolio Authorship ([architecture.md](docs/architecture.md) §12)
 
 **Deferred**
 
-- Publishing, and live-service connection testing, until deployment
+- Publishing, and live-service connection testing, until deployment. Publication validation (Step 36) includes confirming in Service reading view that the Filters pane is hidden for consumers
 - Quota measure performance review: the Quota Attainment % comparison strip measured 11.3 s ([validation.md](docs/validation.md) §9.28); accepted, optimization deferred
 - Order & Fulfillment Analytics: due and ship dates are fixed offsets of the order date, freight is a fixed share of sales, and no order status, shipped quantity or delivery date exists ([data-discovery.md](docs/data-discovery.md) §14)
 - Phase 2 candidate: Manufacturing & Production Analytics on `AdventureWorks2025` work orders. Its dates (2022–2025) differ from the warehouse (2010–2014), and independent source discovery is required first. Not started

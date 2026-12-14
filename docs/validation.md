@@ -674,6 +674,53 @@ Bookmarks (including Reset Filters), `report.json`, every `page.json` (visual in
 
 **Step 32.4 complete.** The Model View screenshot is deferred to the next controlled Desktop viewing session.
 
+### 9.37 Report filter governance (Step 32.5, 2026-12-13, offline)
+
+**Audit (read-only).** The 75 filters were inventoried and classified ([architecture.md](architecture.md) §11.4). All are hidden in reading view, and none duplicates a slicer. The five Reset Filters bookmarks capture the report filter and the visual filters on their target visuals, but not the hidden or locked flags or the pane state.
+
+**Change (approved).** In `report.json`, `objects.outspacePane[0].properties.visible = false` was added and `expanded = false` was kept. The property was confirmed in the installed Desktop build 2.160.1233.0, whose report-level `outspacePane` object defines `expanded` and `visible` booleans; the CLI validator does not check this object. Desktop stayed closed, with no refresh and no model change.
+
+| Check | Result |
+|---|---|
+| Tracked changes against `ea888c4` | `report.json` only (+7 lines, CRLF line endings kept); the semantic diff is one property: `outspacePane[0].properties.visible = false` |
+| Filters | 75 before and after: 74 page and visual filters identical (field, condition, hidden, locked), and the report filter is still hidden and locked |
+| Slicers, bookmarks, interactions, pages | Unchanged: no other report file differs from `ea888c4` |
+| Restored defaults (§9.36) | Intact: the restored files are unchanged, and the opening page is still Executive Overview |
+| Semantic model and `diagramLayout.json` | Unchanged (41 tracked model files) |
+| PBIR validation (`powerbi-report-author validate`) | 0 errors; 3 warnings (online schemas unreachable) |
+| `check_model_metadata.ps1` | **PASS:** 193 columns, 97 MDX disabled, 91 dependencies |
+| Report references | 184 unique, 0 unresolved |
+
+**Pending.**
+- **Manual Desktop check (32.6):** the report opens, the Filters pane is hidden in reading view, analytical behavior is unchanged, and the Model View screenshot is captured. Do not save Desktop.
+- **Step 36:** confirm in Service reading view that the pane is hidden.
+
+**Step 32.5 implemented and offline validated.**
+
+### 9.38 Step 32 regression validation and completion (Step 32.6, 2026-12-13)
+
+**Manual Desktop validation (user, 7 of 7 passed).** The checks covered three things: that the report opens, that the Filters pane is hidden in reading view, and that analytical behavior is unchanged. The Model View screenshot `assets/screenshots/enterprise-model.png` (2031 × 1165) was captured and accepted. Desktop was closed without saving.
+
+**Final integrity checks (offline, against `ea888c4`).**
+
+| Check | Result |
+|---|---|
+| Report definitions | Only `report.json` differs, by one property: the approved `outspacePane` `visible = false` |
+| Semantic model and `diagramLayout.json` | Unchanged |
+| Inventory | 32 tables (18 visible, 14 hidden); 181 measures (85 visible, 96 hidden); 193 columns; 14 relationships; 5 hierarchies; 23 calculation items |
+| Filters | 75 kept: 74 page and visual filters identical to the 32.5 baseline, and the report filter still hidden and locked |
+| Report references | 184 unique, 0 unresolved |
+| `check_model_metadata.ps1` | **PASS:** 193 columns, 97 MDX disabled, 91 dependencies |
+| PBIR validation | 0 errors; 3 warnings (online schemas unreachable) |
+
+Historical reconciliation suites were not repeated, because no measure, DAX, relationship or data changed in Step 32.
+
+**Carried forward.**
+- **Step 36 publication validation:** confirm in Service reading view that the Filters pane is hidden for consumers.
+- **Step 37:** the optional observations deferred from Step 32.1 (§9.34, §10).
+
+**Step 32 complete.**
+
 ## 10. Approved exceptions
 
 **Best-practice findings accepted by design (Step 32.1, user decision 2026-12-13).** These are not defects and are not remediated to improve Measure Killer or best-practice ratings. Evidence: §9.34.
