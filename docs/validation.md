@@ -27,10 +27,12 @@ The framework has five gates (§2). Report pages were then accepted page by page
 | Portfolio screenshots and final documentation | Screenshots accepted; integrity verified | §9.40 |
 | Publication readiness audit, repository cleanup and licensing | Audit complete; remediation verified | §9.41–§9.42 |
 | Professional identity and portfolio links | Manual validation 16 of 16; About screenshot recaptured | §9.43 |
-| Final publication readiness check | No publication blocker; repository private, public release not yet approved | §9.44 |
+| Final publication readiness check | No publication blocker | §9.44 |
+| Public GitHub release | Released; Gitleaks 0 findings; GitHub full history scan still in progress | §9.45 |
 
 **Not covered or still open:**
-- Nothing is published: live or Service connection behavior is untested (§9.11, §9.39).
+- **Security follow-up:** GitHub's full history secret scan was still in progress at the public release; confirm that it completed and review any alerts (§9.45).
+- Nothing is published to the Power BI Service: live or Service connection behavior is untested (§9.11, §9.39).
 - Performance optimization is deferred, including the 11.3 s quota attainment query (§9.28).
 - Three stale expectations in older DAX self-check files are deferred; they do not involve the Customer Analytics measures (§9.25).
 - Two report visuals scroll in their default state, and Active Consumers has no composition warning eligibility flag; all deferred to Step 37 ([architecture.md](architecture.md) §13).
@@ -1610,7 +1612,7 @@ Historical reconciliation suites were not rerun: no measure, DAX, relationship o
 |---|---|
 | Security and privacy | Pattern scan of every object in Git history (1,199 file versions, 48 commits): no credential, token, key or secret pattern found. No data cache, database backup or secret-like filename was ever committed. Commit identities are GitHub no-reply addresses. Current files hold none of the redacted identifiers |
 | Accepted exposure | The redacted username and machine name remain in historical file versions (§9.42) |
-| Scanner limitation | No dedicated secret scanner was installed; the scan used custom patterns and cannot replace one |
+| Scanner | This step used custom patterns only. A dedicated scanner, Gitleaks, was run afterwards, before the release (§9.45) |
 | Remote | Only `main`: no other branch, tag or pull request reference, and no Wiki content. Signed-out requests return 404, consistent with a private repository |
 | Clean clone | A fresh clone with long-path support disabled matched the tracked file list (622 files) with no cache, local settings or archive file. 293 relative links resolve case-sensitively; PBIP, report and model references, the deployment script includes and the runbook paths resolve; JSON files parse |
 | Rendering | Static checks only: tables and Mermaid source read. Two rows of the validation-runner table in §4 omit the last cell, which renders blank. Rendering on github.com is a manual check |
@@ -1632,6 +1634,37 @@ The base theme point is judged a residual risk, not a publication blocker. The f
 **Integrity.** All tracked files under `powerbi/` are byte-for-byte unchanged (SHA-256 before and after). Relative documentation links resolve. Historical reconciliation suites were not rerun.
 
 **Step 35.4 complete. Public release (Step 35.5) requires explicit approval.** The technical debt in §9.40 and [architecture.md](architecture.md) §13 is unchanged.
+
+### 9.45 Public GitHub release (Step 35.5, 2026-12-14)
+
+**Scope.** The report owner changed the repository to public. Documentation is the only project change; no report, semantic model, SQL or DAX file changed, Power BI Desktop stayed closed and nothing was published to the Power BI Service.
+
+**Dedicated secret scan (before release, at commit `abebbdc`).** Gitleaks 8.30.1, a portable copy from the [official release](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) with a verified SHA-256, run locally with default rules and full redaction. A planted fake token was detected first, confirming that the scanner reports findings.
+
+| Target | Coverage | Findings |
+|---|---|---|
+| Git history | All 49 commits on all references | 0 |
+| Tracked files | Exported copy of all 622 files; 10 image files skipped by the default allowlist | 0 |
+| Commit messages and author fields | All commits | 0 |
+| SVG files (skipped by default) | Both distinct versions in history, scanned as text | 0 |
+
+**Scan limitations.** Detection relies on known patterns and entropy, so an unusual or plain-word password could be missed. PNG images cannot be scanned as text. GitHub-side content (issues, Actions logs) and local objects not reachable from a branch or tag were not covered. The scan read only local files, but network access was not blocked at the operating system level. Privacy identifiers are outside its rules (§9.42). Later commits, including this documentation update, were not scanned with Gitleaks.
+
+**Release checks.**
+
+| Check | Result | Source |
+|---|---|---|
+| Pre-publication manual GitHub checks | 15 of 15 passed | Report owner |
+| Signed-out public access checks | 8 of 8 passed | Report owner |
+| Secret Protection and push protection | Enabled | Report owner |
+| Secret scanning alerts | Zero so far; **full history scan still in progress** | Report owner |
+| Visibility, license detection, website and topics | Public, MIT, LinkedIn address, 12 topics | Signed-out GitHub API |
+
+**Outstanding security follow-up.** GitHub's full history secret scan had not finished, so it is not a completed check. Confirm that it finishes and review any alerts.
+
+**Accepted residual risks (report owner).** Redacted identifiers remain in historical commits (§9.42); no license grant was found that names the Power BI base theme file, and the AdventureWorks release page states no license (§9.44); deployment has not been reproduced on a clean machine.
+
+**Step 35.5 complete, with the follow-up above. Next milestone: Step 36, Power BI Service Publication**, which requires explicit approval. The technical debt in §9.40 and [architecture.md](architecture.md) §13 is unchanged.
 
 ## 10. Approved exceptions
 

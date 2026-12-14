@@ -22,7 +22,7 @@ A sales, profitability, customer and sales-force analytics solution built end to
 | Scope | Five analytical report pages on one shared semantic model |
 | Stack | SQL Server 2025, T-SQL, Power BI (PBIP, TMDL, PBIR), DAX, Power Query, Git |
 | Reporting date | November 30, 2013, a documented historical cutoff |
-| Status | Report complete and validated locally; **not published** to the Power BI Service. Publication readiness review complete; the GitHub repository remains private until public release is explicitly approved |
+| Status | Report complete and validated locally; **not published** to the Power BI Service. Source code and documentation publicly released on GitHub (December 14, 2026). Power BI Service publication is the next milestone |
 
 This applies enterprise-style BI architecture to sample data. It is a portfolio project, not a production deployment.
 
