@@ -57,7 +57,12 @@ foreach ($file in Get-ChildItem (Join-Path $ModelFolder 'tables') -Filter *.tmdl
 }
 
 $fail = 0
-Write-Log ("Model folder: {0}" -f $ModelFolder)
+# Log the model folder without exposing local paths: repository-relative, or the folder name only if outside.
+$modelPath = (Resolve-Path -LiteralPath $ModelFolder).ProviderPath.TrimEnd('\')
+$repoPrefix = (Resolve-Path -LiteralPath $repo).ProviderPath.TrimEnd('\') + '\'
+$shownFolder = if ($modelPath.StartsWith($repoPrefix, [StringComparison]::OrdinalIgnoreCase)) { $modelPath.Substring($repoPrefix.Length) }
+               else { '<outside repository>\' + (Split-Path -Leaf $modelPath) }
+Write-Log ("Model folder: {0}" -f $shownFolder)
 Write-Log ("Columns: {0}; MDX disabled: {1}; dependencies checked: {2}" -f $columns.Count, @($columns.Values | Where-Object { -not $_.Mdx }).Count, $deps.Count)
 foreach ($d in $deps | Sort-Object Rule, Table, Column -Unique) {
     $key = "$($d.Table)|$($d.Column)"

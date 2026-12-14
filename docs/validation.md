@@ -25,6 +25,7 @@ The framework has five gates (§2). Report pages were then accepted page by page
 | Model organization and governance | Manual validation 7 of 7 | §9.38 |
 | About page and navigation | Manual acceptance passed | §9.39 |
 | Portfolio screenshots and final documentation | Screenshots accepted; integrity verified | §9.40 |
+| Publication readiness audit, repository cleanup and licensing | Audit complete; remediation verified; portfolio links and final release check pending | §9.41–§9.42 |
 
 **Not covered or still open:**
 - Nothing is published: live or Service connection behavior is untested (§9.11, §9.39).
@@ -1547,6 +1548,41 @@ No recovery was necessary.
 Historical reconciliation suites were not rerun: no measure, DAX, relationship or data changed.
 
 **Step 34 complete.**
+
+### 9.41 Publication readiness and security audit (Step 35.1, 2026-12-14, read-only)
+
+**Scope.** Tracked files and Git history (all file versions and commit messages), screenshots, Power BI project artifacts, documentation and licensing. No file, Git reference or repository setting was changed.
+
+**Results.**
+- No credentials, keys, tokens or other secrets were found. The check was pattern and entropy based, without a dedicated secret scanner, so it is not exhaustive.
+- A Windows username in one validation output and a local machine name in three were identified as unnecessary personal or environment information.
+- Open before release: no license, the README overstated deployment safety, and the About page and README had no portfolio links.
+- Commit identities use a GitHub no-reply address. No sample database, backup or data file is in the repository.
+- Recommendation accepted: publish the existing Git history without rewriting it.
+
+### 9.42 Repository cleanup and licensing (Step 35.2, 2026-12-14)
+
+**Scope (no report, semantic model, SQL or DAX change).**
+
+| Item | Change |
+|---|---|
+| Privacy redaction | The absolute model path in `28_2_model_metadata_check_2026-12-11.txt` is now repository-relative. The machine name in the three `71_refusal_test*_2026-12-09.txt` files is now `<server>` |
+| Metadata check script | `check_model_metadata.ps1` logs the model folder relative to the repository (folder name only if outside). Check logic unchanged |
+| License | Root `LICENSE` (MIT) for original project work; README states the third-party exclusions |
+| Documentation | README deployment statement corrected; `CLAUDE.md` wording updated and linked from the README |
+| Hygiene | `powerbi/Archive/` added to `.gitignore`; local contents kept |
+
+**The four redacted files are privacy-only redactions, not regenerated validation results.** Only the identifier text on one line of each file was changed; recorded results, dates and messages are otherwise unchanged, and no test was rerun.
+
+**Verification.**
+- All tracked files under `powerbi/` are byte-for-byte unchanged (SHA-256 before and after).
+- The metadata check returns the same counts and PASS result as before the change.
+- A targeted rescan of tracked files found no local username, machine name, user-profile path or secret pattern. Relative documentation links resolve.
+
+**Residual risks and open items.**
+- **History:** the redacted identifiers remain accessible in historical commits. History is preserved by decision; no commit was rewritten.
+- **Step 35.4:** the redistribution terms of the Microsoft-provided Power BI base theme (`Fluent2-CY26SU10.json`) are unverified. The theme is unchanged.
+- **Step 35.4:** Microsoft's sample repository states that its samples and templates are MIT-licensed but does not name the sample databases in that statement.
 
 ## 10. Approved exceptions
 

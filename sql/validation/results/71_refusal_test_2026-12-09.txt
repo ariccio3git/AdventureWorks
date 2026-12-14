@@ -27,7 +27,7 @@ Changed database context to 'tempdb'.
 
 (1 rows affected)
 Changed database context to 'tempdb'.
-Msg 50002, Level 16, State 1, Server Yoga, Line 36
+Msg 50002, Level 16, State 1, Server <server>, Line 36
 CONFLICT: DISPLACED_POSTING or OUTSIDE_COVERAGE is missing or in an unexpected state. Nothing was changed.
  
 -

@@ -22,7 +22,7 @@ A sales, profitability, customer and sales-force analytics solution built end to
 | Scope | Five analytical report pages on one shared semantic model |
 | Stack | SQL Server 2025, T-SQL, Power BI (PBIP, TMDL, PBIR), DAX, Power Query, Git |
 | Reporting date | November 30, 2013, a documented historical cutoff |
-| Status | Report complete and validated locally; **not published** to the Power BI Service |
+| Status | Report complete and validated locally; **not published** to the Power BI Service. Public GitHub release in preparation |
 
 This applies enterprise-style BI architecture to sample data. It is a portfolio project, not a production deployment.
 
@@ -127,7 +127,7 @@ Metric definitions: [metrics.md](docs/metrics.md)
 
 ## Engineering Highlights
 
-- **Repeatable SQL deployment.** Scripts create objects only if absent, verify the target database, never drop or delete, and report conflicting configuration instead of overwriting it. A repeat deployment added no configuration rows. ([runbook](sql/deployment/README.md), [evidence](docs/validation.md))
+- **Repeatable SQL deployment.** Scripts verify the target database and contain no `DROP`, `TRUNCATE`, `DELETE` or `MERGE`. The database, schemas and tables are created only if absent, and the seed script stops on conflicting configuration instead of overwriting it. Deployment does change existing objects: views are deployed with `CREATE OR ALTER`, which replaces their definitions, and migration scripts `UPDATE` configuration rows (one also adds a column). Run the preflight inventory first. A repeat deployment added no configuration rows. ([runbook](sql/deployment/README.md), [evidence](docs/validation.md))
 - **Keys that fail loudly.** Type-qualified customer and order keys are computed deterministically in SQL. A malformed order number raises a conversion error rather than becoming a silent `NULL` or a wrong key. ([identifier strategy](docs/architecture.md))
 - **One reporting date.** A single approved cutoff, stored in configuration, drives the default date for every measure. No `TODAY()` or `GETDATE()`, and changing the cutoff needs a data refresh, not a measure edit. ([reporting date](docs/metrics.md))
 - **Catalog-driven comparisons.** The calculation group transforms only measures registered in a metric catalog (matched with `SELECTEDMEASURENAME()`), so helper and text measures pass through unchanged and ordinary metrics do not need their own prior-year copy. ([DAX architecture](docs/architecture.md))
@@ -154,6 +154,7 @@ These results cover the stated scopes only. Scripts are in [sql/validation/](sql
 - **Source controlled.** SQL, DAX tests, model definitions (TMDL) and report definitions (PBIR) are text files in Git, so changes can be reviewed line by line.
 - **Incremental checkpoints.** Work moved through defined scopes, each approved before implementation and validated before acceptance.
 - **Controlled change.** Source databases are read-only, database changes are explicit scripts, and report saves are checked for unintended changes.
+- **Documented AI governance.** [CLAUDE.md](CLAUDE.md) holds the project instructions given to Claude Code: approval gates, source database safety, Git discipline and validation requirements for AI-assisted work.
 
 **Authorship.** Anthony Riccio designed and directed the project, including business requirements, solution architecture, data modeling decisions, reporting standards and functional acceptance testing.
 
@@ -204,7 +205,7 @@ sql/        deployment/, reporting/ (views), config/, validation/, discovery/
 
 Read the [runbook](sql/deployment/README.md) before deploying. The deployment was run and validated on the author's local instance; the steps above have **not** been independently tested on a clean machine.
 
-## Limitations, Roadmap & Attribution
+## Limitations & Roadmap
 
 **Limitations**
 
@@ -221,4 +222,14 @@ Read the [runbook](sql/deployment/README.md) before deploying. The deployment wa
 
 **Possible future work** (not built): analytics engineering and ETL on the transactional `AdventureWorks2025` database, exploration of Azure or Microsoft Fabric integration, and performance optimization.
 
-**Attribution.** Built on Microsoft's AdventureWorks sample databases. AdventureWorks is a fictional company, and the project logo was created for this portfolio. This is an independent project, not affiliated with, sponsored by or endorsed by Microsoft.
+## License & Attribution
+
+Built on Microsoft's AdventureWorks sample databases. AdventureWorks is a fictional company, and the project logo was created for this portfolio. This is an independent project, not affiliated with, sponsored by or endorsed by Microsoft.
+
+**Original project work** (SQL, DAX tests, model and report definitions, scripts, documentation, custom theme, logo and screenshots) is released under the [MIT License](LICENSE), Copyright (c) 2026 Anthony Riccio.
+
+**Third-party material keeps its own terms.** The license above grants no rights to it:
+
+- **AdventureWorks sample databases (Microsoft).** Not included in this repository; obtain them through Microsoft's [installation guide](https://learn.microsoft.com/en-us/sql/samples/adventureworks-install-configure). Microsoft states that its [SQL Server samples](https://learn.microsoft.com/en-us/sql/samples/sql-samples-where-are/) and templates are licensed under the MIT License; see the [sample repository](https://github.com/microsoft/sql-server-samples) and its [license notice](https://github.com/microsoft/sql-server-samples/blob/master/license.txt), Copyright (c) Microsoft Corporation. Names and values from the sample data appear in screenshots and validation outputs.
+- **Power BI base theme (Microsoft).** `Fluent2-CY26SU10.json`, under the report's `StaticResources/SharedResources/BaseThemes/`, is added by Power BI Desktop. Its redistribution terms have not been verified.
+- **Trademarks.** Microsoft, Power BI, SQL Server and other product names belong to their respective owners. No trademark rights are granted.

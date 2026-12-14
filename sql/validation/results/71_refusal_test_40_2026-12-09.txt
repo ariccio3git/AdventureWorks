@@ -27,7 +27,7 @@ Changed database context to 'tempdb'.
 Changed database context to 'tempdb'.
 30_migrate_comparability_config: coverage rows added 2, rules updated 2, rules added 1, metric flags set 9
 Changed database context to 'tempdb'.
-Msg 50011, Level 16, State 1, Server Yoga, Line 25
+Msg 50011, Level 16, State 1, Server <server>, Line 25
 CONFLICT: a rule to be changed is missing or in an unexpected state. Nothing was changed.
  
 -

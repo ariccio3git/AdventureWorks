@@ -27,7 +27,7 @@ Changed database context to 'tempdb'.
 Changed database context to 'tempdb'.
 50_add_metric_channel_scope: column added 1, metrics scoped 2
 Changed database context to 'tempdb'.
-Msg 50022, Level 16, State 1, Server Yoga, Line 6
+Msg 50022, Level 16, State 1, Server <server>, Line 6
 CONFLICT: a metric has an unexpected channel scope. Nothing was changed.
  
 -

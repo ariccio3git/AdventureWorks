@@ -6,6 +6,9 @@
 *.pbix
 *.pbit
 
+# Local working copies of Power BI project files
+powerbi/Archive/
+
 # SQL Server database and backup files
 *.bak
 *.mdf

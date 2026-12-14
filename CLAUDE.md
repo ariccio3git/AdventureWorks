@@ -1,6 +1,6 @@
 # AdventureWorks Power BI Portfolio
 
-AI-assisted, enterprise-quality Power BI portfolio demonstrating senior BI development, SQL, semantic modeling, data validation, and source control. First report: **Executive Overview** ("Where is the business at today?").
+AI-assisted, enterprise-quality Power BI portfolio demonstrating BI development, SQL, semantic modeling, data validation, and source control. The report opens on **Executive Overview** ("Where is the business at today?"), followed by further analytical pages.
 
 These project constraints take precedence over conflicting optional workflows in installed authoring skills.
 
