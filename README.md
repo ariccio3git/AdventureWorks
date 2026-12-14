@@ -4,7 +4,7 @@
 
 An AI-assisted enterprise business intelligence portfolio built on Microsoft's public AdventureWorks sample data. It is designed to demonstrate senior-level BI development across SQL, semantic modeling, data validation, report design, and source control.
 
-> **Status:** Five analytical report pages are complete and validated: **Executive Overview**, **Product Performance**, **Channel & Territory Performance**, **Customer Analytics** and **Reseller & Sales Force Analytics** (2026-12-13), on a validated SQL reporting layer and semantic model. **Corporate Branding & Visual Consistency is complete** (2026-12-13): all five pages share the AdventureWorks corporate header and navigation. Order & Fulfillment Analytics was deferred after a feasibility review. **Semantic Model Organization & Governance is complete** (Step 32, 2026-12-13). Next: **About Page & Portfolio Authorship** (Step 33). Nothing has been published to the Power BI Service.
+> **Status:** Five analytical report pages are complete and validated: **Executive Overview**, **Product Performance**, **Channel & Territory Performance**, **Customer Analytics** and **Reseller & Sales Force Analytics** (2026-12-13), on a validated SQL reporting layer and semantic model. **Corporate Branding & Visual Consistency is complete** (2026-12-13): all five pages share the AdventureWorks corporate header and navigation. Order & Fulfillment Analytics was deferred after a feasibility review. **Semantic Model Organization & Governance is complete** (Step 32, 2026-12-13). **About Page & Portfolio Authorship is complete** (Step 33, 2026-12-13): a hidden About page, opened from an information button in each page header, presents the project, its architecture and its authorship. Next: **Final Portfolio Documentation** (Step 34). Nothing has been published to the Power BI Service.
 
 ### Report pages
 
@@ -29,6 +29,10 @@ Default view of each page: Month Ending *Latest* (As Of Date 2013-11-30), Fiscal
 **Reseller & Sales Force Analytics:** sales representative scorecard against quota, quarterly sales versus quota, account growth bridge, account status and account value tiers.
 
 ![Reseller & Sales Force Analytics page: reseller KPI cards, sales representative scorecard, quarterly sales versus quota, Net Sales growth bridge, account status by observed owner and account value tiers](assets/screenshots/reseller-sales-force-analytics.png)
+
+**About:** project overview, solution architecture diagram, report guide, technical capabilities, validation approach, authorship and AI-assisted development, and data attribution. A hidden informational page, opened from the information button at the far right of each analytical page's header.
+
+![About page: project overview, a four-stage solution architecture diagram from AdventureWorksDW2025 to the Power BI report, report guide, technical capabilities, data quality and validation, authorship and AI-assisted development, and data source attribution](assets/screenshots/about.png)
 
 **Semantic model:** one shared star-schema model `AdventureWorks Sales`, with four fact tables at different grains (sales transactions, quarterly quota, and customer and reseller month-end snapshots), shared dimensions, and disconnected calculation group, configuration and parameter tables. Technical fields are hidden.
 
@@ -67,7 +71,7 @@ Because AdventureWorks contains historical sample data, "today" is defined by a 
 
 | Phase | Scope | Source | Status |
 |---|---|---|---|
-| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory, Customer Analytics, Reseller & Sales Force complete; Order & Fulfillment deferred; Corporate Branding & Visual Consistency and Semantic Model Organization & Governance complete; About Page & Portfolio Authorship next |
+| 1 | Enterprise Power BI reporting | `AdventureWorksDW2025` | Executive Overview, Product Performance, Channel & Territory, Customer Analytics, Reseller & Sales Force complete; Order & Fulfillment deferred; Corporate Branding & Visual Consistency and Semantic Model Organization & Governance and About Page & Portfolio Authorship complete; Final Portfolio Documentation next |
 | 2 | Analytics engineering and ETL | `AdventureWorks2025` | Planned. Potential candidate: Manufacturing & Production Analytics (work orders), subject to independent source discovery |
 | 3 | Azure or Microsoft Fabric integration | To be determined | Under consideration |
 
@@ -76,8 +80,8 @@ Phase 1 steps after Corporate Branding & Visual Consistency (Step 31):
 | Step | Milestone | Status |
 |---|---|---|
 | 32 | Semantic Model Organization & Governance | Complete (2026-12-13) |
-| 33 | About Page & Portfolio Authorship | Next, not started |
-| 34 | Final Portfolio Documentation | Planned |
+| 33 | About Page & Portfolio Authorship | Complete (2026-12-13) |
+| 34 | Final Portfolio Documentation | Next, not started |
 | 35 | Public GitHub Repository Preparation | Planned |
 | 36 | Power BI Service Publication | Planned |
 | 37 | Performance Optimization & Technical Debt | Planned |
@@ -98,7 +102,7 @@ Folders will appear in the repository as content is added.
 
 ## Development Approach
 
-- **AI-assisted, human-directed:** AI tools support development; scope and changes are subject to human review and approval.
+- **AI-assisted, human-directed:** Anthony Riccio designed and directed the project, including business requirements, solution architecture, data modeling decisions, reporting standards and functional acceptance testing. ChatGPT and Claude Code supported solution planning, technical implementation, documentation and quality assurance; scope and changes are subject to human review and approval ([About page](docs/specs/about.md)).
 - **Requirements-driven:** Business questions shape the architecture and report design.
 - **Source controlled:** Text-based Power BI formats make model and report changes reviewable.
 - **Independently validated:** Source data quality is checked, and key measures are reconciled to separate SQL results.
@@ -133,14 +137,22 @@ Folders will appear in the repository as content is added.
   - final manual validation passed 7 of 7 checks.
 
   See [architecture.md](docs/architecture.md) §11 and [validation.md](docs/validation.md) §9.34–§9.38.
+- [About Page & Portfolio Authorship](docs/specs/about.md) (Step 33): a hidden About page with the project overview, an editable architecture diagram, report guide, technical capabilities, validation approach, authorship, AI-assisted development and data attribution. The page navigators list the five analytical pages, with hidden and tooltip pages explicitly excluded, and each analytical page has an information button to About. Manual acceptance passed; no semantic model, SQL or analytical visual changed ([architecture.md](docs/architecture.md) §11.5, [validation.md](docs/validation.md) §9.39)
 
 **Next**
 
-- Step 33, About Page & Portfolio Authorship ([architecture.md](docs/architecture.md) §12)
+- Step 34, Final Portfolio Documentation ([architecture.md](docs/architecture.md) §12)
+
+**Release follow-up**
+
+- Add verified GitHub and LinkedIn links to the About page's reserved area before public release (Step 35)
+- Replace the five analytical page screenshots, which predate the Step 33 header change (Step 34)
+- Verify in the Power BI Service that the information buttons open the hidden About page (Step 36)
+- Verify in Service reading view that the Filters pane is hidden (Step 36)
 
 **Deferred**
 
-- Publishing, and live-service connection testing, until deployment. Publication validation (Step 36) includes confirming in Service reading view that the Filters pane is hidden for consumers
+- Publishing, and live-service connection testing, until deployment (Step 36; see Release follow-up)
 - Quota measure performance review: the Quota Attainment % comparison strip measured 11.3 s ([validation.md](docs/validation.md) §9.28); accepted, optimization deferred
 - Order & Fulfillment Analytics: due and ship dates are fixed offsets of the order date, freight is a fixed share of sales, and no order status, shipped quantity or delivery date exists ([data-discovery.md](docs/data-discovery.md) §14)
 - Phase 2 candidate: Manufacturing & Production Analytics on `AdventureWorks2025` work orders. Its dates (2022–2025) differ from the warehouse (2010–2014), and independent source discovery is required first. Not started

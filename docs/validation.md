@@ -721,6 +721,60 @@ Historical reconciliation suites were not repeated, because no measure, DAX, rel
 
 **Step 32 complete.**
 
+### 9.39 About page and portfolio authorship (Step 33, 2026-12-13)
+
+**Scope (PBIR and documentation only; no SQL, DAX, TMDL, `diagramLayout.json`, theme, filter or bookmark change).** New hidden About page (`ab0f7e2c4d6a8b1c3e5f`: page settings and 46 native shapes, text boxes and header copies); one information button on each analytical page; navigator width and page-visibility settings on all six navigators. Design and content: [specs/about.md](specs/about.md); decision: [architecture.md](architecture.md) §11.5.
+
+**Navigation troubleshooting.** Each Desktop check was closed without saving.
+
+| Attempt | Change | Desktop result |
+|---|---|---|
+| 1 | About as a sixth visible page; navigator unchanged (1304 px, padding 4, 10 pt) | All other About checks passed. Navigators wrapped into a second row with a vertical scrollbar on all six pages |
+| 2 | Pre-approved fallback: padding 2, font 9 pt | Scrollbar persisted. Reverted |
+| 3 | Revised design: About hidden (`HiddenInViewMode`), information buttons on the five analytical pages, navigator 1264 px, padding 4, 10 pt | Buttons correct. About still listed in the navigator; scrollbar remained |
+| 4 | `pages.showHiddenPages = false` and `pages.showTooltipPages = false` on all six navigators | **Passed:** five tabs in one row, no scrollbar or truncation |
+
+**Root cause of attempt 3.** Page visibility and navigator inclusion are separate settings. With the navigator's `pages` properties unset, Desktop listed the hidden page. The property names were verified in the visual capability schema bundled with the authoring CLI (`pageNavigator` object `pages`: `showHiddenPages`, `showTooltipPages`, `showByDefault`, `showPage`). `showByDefault` and the per-page `showPage` were not needed and are not set.
+
+**Offline checks.** `powerbi-report-author validate` after every batch: 0 errors, 3 warnings (online schemas unreachable). Before each edit, a hash baseline confirmed that the preceding Desktop session had written nothing.
+
+**Manual acceptance (report owner, 2026-12-13): passed.**
+- About page: layout, text fits without scrolling, architecture diagram, typography and branding; reserved link area empty.
+- Navigation on all six pages: five tabs in one row with full labels and no scrollbar.
+- Information buttons open About; About's navigator returns to each analytical page.
+- Executive Overview opens first.
+
+**Final integrity checks (against `7610477`).**
+
+| Check | Result |
+|---|---|
+| Changed tracked files | `pages.json` (+1 line: About after Reseller & Sales Force) and the five analytical navigators (width 1304 → 1264; `pages` object added) |
+| New files | About page (`page.json` and 46 visuals), five information buttons, `docs/specs/about.md`, `assets/screenshots/about.png` |
+| Semantic model, `diagramLayout.json`, SQL, DAX | Unchanged |
+| `report.json` (Filters pane hidden), bookmarks, theme, registered resources | Unchanged |
+| Existing analytical visuals | Unchanged apart from the navigators |
+| Opening page | Executive Overview (`activePageName` unchanged) |
+
+Historical reconciliation suites were not rerun: no measure, DAX, relationship or data changed. The best-practice scan (§10) was not rerun; the About page adds only object types already covered by the accepted report exceptions.
+
+**About screenshot (`assets/screenshots/about.png`).** Captured manually from the Desktop canvas by the report owner, following the §9.33 process. It reflects the final design: five tabs with none selected, no information button, nothing selected, and no tooltips or scrollbars; all text is readable.
+
+**Approved exception (2026-12-13):** the image is **2156 × 1267** (8-bit RGB), not 2328 × 1368 like the analytical set. Its aspect ratio (1.7017) matches the canvas (1.7021). It was not resized or recaptured. Step 34 sets consistent dimensions across all six screenshots, without upscaling.
+
+**Accidental Desktop save during capture (2026-12-13).** Desktop was saved by mistake during the screenshot session. Investigation against the hash baseline taken before Desktop was opened:
+- All **424 of 424** report and model files matched exactly; none was added or deleted.
+- The tracked `.pbi/editorSettings.json` showed no difference from `HEAD`.
+- The save changed only file timestamps and Desktop's git-ignored local settings. The data cache was not refreshed.
+
+No recovery was necessary.
+
+**Carried forward.**
+- Step 34: replace the five analytical screenshots, which predate the Step 33 header change, and establish consistent dimensions for all six screenshots, without upscaling.
+- Step 35: add the verified GitHub and LinkedIn links to the About page's reserved area before public release.
+- Step 36: in the Power BI Service, verify that the information buttons open the hidden About page and that the Filters pane is hidden in reading view.
+
+**Step 33 complete.**
+
 ## 10. Approved exceptions
 
 **Best-practice findings accepted by design (Step 32.1, user decision 2026-12-13).** These are not defects and are not remediated to improve Measure Killer or best-practice ratings. Evidence: §9.34.

@@ -15,20 +15,23 @@ One multi-page report on the shared `AdventureWorks Sales` semantic model (appro
 | 3 | Channel & Territory Performance | Complete |
 | 4 | Customer Analytics | Complete (2026-12-12) |
 | 5 | Reseller & Sales Force Analytics | Complete (2026-12-13) |
+| Hidden | About | Complete (2026-12-13, Step 33). Informational page, last in page order, not in the navigator; opened from the header information button (§4) |
 
-Approved roadmap 2026-12-11, revised 2026-12-13. **Order & Fulfillment Analytics is deferred** and has no page: due and ship dates are fixed offsets of the order date and freight is a fixed share of sales, so the source lacks meaningful operational variation ([data-discovery.md](data-discovery.md) §14). **Corporate Branding & Visual Consistency is complete** (Step 31, 2026-12-13) across the five pages: corporate identity and header (Step 31.2, [validation.md](validation.md) §9.31); report-wide visual consistency (Step 31.3: smoothed trends, colors on totals, tooltip alignment, §9.32); final visual validation, 10 of 10 checks passed, and portfolio screenshots (Step 31.4, §9.33). The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages.
+Approved roadmap 2026-12-11, revised 2026-12-13. **Order & Fulfillment Analytics is deferred** and has no page: due and ship dates are fixed offsets of the order date and freight is a fixed share of sales, so the source lacks meaningful operational variation ([data-discovery.md](data-discovery.md) §14). **Corporate Branding & Visual Consistency is complete** (Step 31, 2026-12-13) across the five pages: corporate identity and header (Step 31.2, [validation.md](validation.md) §9.31); report-wide visual consistency (Step 31.3: smoothed trends, colors on totals, tooltip alignment, §9.32); final visual validation, 10 of 10 checks passed, and portfolio screenshots (Step 31.4, §9.33). The standalone Internet Sales Performance and Reseller Sales Performance pages were eliminated because they overlapped the existing pages. **About Page & Portfolio Authorship is complete** (Step 33, 2026-12-13; [specs/about.md](specs/about.md), [validation.md](validation.md) §9.39).
 
 ### Portfolio screenshots
 
-One PNG per visible page in `assets/screenshots/` (`executive-overview`, `product-performance`, `channel-territory-performance`, `customer-analytics`, `reseller-sales-force-analytics`), used by the README. Hidden tooltip pages are not captured.
+One PNG per visible page in `assets/screenshots/` (`executive-overview`, `product-performance`, `channel-territory-performance`, `customer-analytics`, `reseller-sales-force-analytics`), plus `about` for the hidden About page, used by the README. Hidden tooltip pages are not captured.
 
-- **State:** default view after Reset Filters: Month Ending *Latest*, YTD, Fiscal, approved default slicers; the page's own tab selected in the navigator; no visual selected, no hover icons or tooltips.
+- **Pending (Step 34):** the five analytical screenshots predate Step 33 (navigator 1304 px, no information button) and are replaced in Step 34.
+
+- **State:** default view after Reset Filters: Month Ending *Latest*, YTD, Fiscal, approved default slicers; the page's own tab selected in the navigator (About: no tab selected); no visual selected, no hover icons or tooltips.
 - **Content:** canvas only: no Desktop chrome, gray margins or Filters pane; the complete header and every visual visible.
-- **Size:** the 1600 × 940 aspect ratio (80:47) at 1600 × 940 or a higher native resolution, the same for all five pages; lossless PNG; never upscaled, resized or retouched. The 2026-12-13 set is 2328 × 1368.
+- **Size:** the 1600 × 940 aspect ratio (80:47) at 1600 × 940 or a higher native resolution, the same for every captured page; lossless PNG; never upscaled, resized or retouched. The 2026-12-13 set is 2328 × 1368.
 - **Method:** manual capture of the Desktop canvas (Snipping Tool) after closing and reopening Desktop without saving. Automated capture (`powerbi-report-author preview --screenshot`) renders genuinely at higher scale but records the whole window, including margins, the Filters strip and the current interaction state, and its page size follows the window; it was not used for the final set ([validation.md](validation.md) §9.33).
 - Do not save Desktop after a capture session; verify the definitions against a pre-capture hash baseline.
 
-Tooltip pages are hidden. Every visible page has the corporate header (§4): the AdventureWorks logo and wordmark on the left and a native **page navigator** to their right (272, 8, 1304 × 32; current page filled primary), which lists new pages automatically.
+Tooltip pages and the About page are hidden. Every analytical page, and About, has the corporate header (§4): the AdventureWorks logo and wordmark on the left and a native **page navigator** to their right (272, 8, 1264 × 32; current page filled primary). The navigator lists visible pages automatically and explicitly excludes hidden and tooltip pages. The five analytical pages also have an **About** information button at the far right of the header.
 
 ## 2. Theme
 
@@ -103,7 +106,8 @@ Canvas 1600 × 940, Fit to Page, 24 px side margins. Positions are x, y, width, 
 | Header band | 0, 0, 1600 × 48 (z 500) | White rectangle shape (see Header below) |
 | Logo mark | 24, 8, 54 × 32 (z 600) | Image visual, registered logo SVG |
 | Wordmark | 86, 8, 172 × 32 (z 700) | Text box "AdventureWorks" |
-| Navigator | 272, 8, 1304 × 32 (z 100000) | Page navigator |
+| Navigator | 272, 8, 1264 × 32 (z 100000) | Page navigator (five analytical pages) |
+| About button | 1544, 8, 32 × 32 (z 100100) | Information button to the About page; analytical pages only |
 | Title | 24, 58, 480 × 40 | Page title (20 pt). 480 px shows the longest title, "Channel & Territory Performance", without scrolling or wrapping |
 | Context | 516, 62, 920 × 32 | `Reporting Context Title`, right-aligned; ends at x 1436, 12 px before Reset. The longest text it can show ("As of September 30, 2013 \| Calendar year", or the "Select one As Of Date and one calendar type" message) needs under 500 px |
 | Reset | 1448, 60, 128 × 36 | Reset Filters button |
@@ -117,14 +121,15 @@ The header geometry (title, context, Reset) is identical on every visible page; 
 
 ### Header
 
-The corporate header (band, logo, wordmark, navigator) is identical on every visible page and sits above the page title; it moved no analytical visual. **Status: complete (Step 31.2, validated 2026-12-13).** The branding (5/5) and navigation (5/5) manual checks passed at the approved geometry.
+The corporate header (band, logo, wordmark, navigator) is identical on every analytical page and on About, and sits above the page title; it moved no analytical visual. The analytical pages add the About button (Step 33). **Status: complete (Step 31.2, validated 2026-12-13).** The branding (5/5) and navigation (5/5) manual checks passed at the approved geometry.
 
 | Element | Settings |
 |---|---|
 | Header band | `shape` rectangle, fill `#FFFFFF` (transparency 0), outline off; container background, border and padding off |
 | Logo mark | `image` visual from the registered SVG (`general.imageUrl` → `ResourcePackageItem`), scaling `Fit`; container background, border and padding off; alt text "AdventureWorks logo" |
 | Wordmark | `textbox`, "AdventureWorks", Segoe UI Semibold 16 pt, `#0B2E59`, left-aligned; container background, border and padding off. Text boxes have no vertical-alignment setting, so it is centred by geometry (32 px box, 8 px from the band's top and bottom) |
-| Page navigator | Horizontal, cell padding 4, Segoe UI Semibold 10 pt; z 100000 on every page |
+| Page navigator | Horizontal, 1264 px wide, cell padding 4, Segoe UI Semibold 10 pt; `pages.showHiddenPages` and `pages.showTooltipPages` explicitly `false`; z 100000 on every page |
+| About button | `actionButton`, built-in `information` icon (navy `#0B2E59`, 18 pt, line weight 2, centred; accent `#1F6FD1` on hover and press); fill white, `#F4F6F9` on hover, `#E1E5EB` on press; no text or outline; action `PageNavigation` to About; tooltip "About"; alt text "About this report"; z 100100, tab order 110. Not on the About page |
 
 Navigator states:
 
@@ -134,7 +139,13 @@ Navigator states:
 | Hover | `#E1E5EB` | `#0B2E59` | as default |
 | Selected (current page) | `#0B2E59` | `#FFFFFF` | as default |
 
-Five tabs share 1304 px (about 260 px each); the longest label, "Reseller & Sales Force Analytics", is estimated at about 215 px; the manual checks passed at this geometry. If a longer label or wordmark is ever needed, the textbox can grow to 184 px (to x 270) without touching the navigator.
+Five tabs share 1264 px (about 253 px each); the longest label, "Reseller & Sales Force Analytics", fits on one row at 10 pt (manual check, Step 33). If a longer label or wordmark is ever needed, the textbox can grow to 184 px (to x 270) without touching the navigator.
+
+### Navigator page visibility (Step 33)
+
+- Hiding a page (`visibility = HiddenInViewMode`) does not by itself remove it from the navigator. Set the navigator's `pages.showHiddenPages = false` and `pages.showTooltipPages = false` explicitly on every navigator; do not rely on defaults ([validation.md](validation.md) §9.39).
+- `pages.showByDefault` and the per-page `pages.showPage` are not used.
+- The navigator has room for five tabs. A sixth visible tab wrapped into two rows with a scrollbar, even at padding 2 and 9 pt. Reach additional informational pages through header buttons instead.
 
 ## 5. Slicers
 
@@ -270,6 +281,7 @@ Visuals that evaluate comparison windows must not be sliced by `Dim_Date` attrib
 5. Warning indicator and tooltips for every metric shown with a variance.
 6. Profit labels and formats per §8.
 7. Page spec in `docs/specs/`.
+8. Header copied with the About button for an analytical page; a hidden page is confirmed absent from the navigator (§4, Navigator page visibility).
 
 ## Visual titles and subtitles
 

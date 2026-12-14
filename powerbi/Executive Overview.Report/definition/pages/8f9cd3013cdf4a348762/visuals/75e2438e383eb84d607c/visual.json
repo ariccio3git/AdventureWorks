@@ -6,7 +6,7 @@
     "y": 8,
     "z": 100000,
     "height": 32,
-    "width": 1304,
+    "width": 1264,
     "tabOrder": 1000
   },
   "visual": {
@@ -26,6 +26,26 @@
               "expr": {
                 "Literal": {
                   "Value": "4L"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "pages": [
+        {
+          "properties": {
+            "showHiddenPages": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "showTooltipPages": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
                 }
               }
             }
