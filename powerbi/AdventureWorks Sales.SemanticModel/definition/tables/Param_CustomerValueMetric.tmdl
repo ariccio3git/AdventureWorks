@@ -1,5 +1,6 @@
 /// Native field parameter: metric selector for the Customer Analytics value concentration visual (by Net Sales Value Decile at the Month Ending date). Disconnected; filters nothing. Both options are shares by the Net Sales decile; Gross Profit has no decile of its own. The report slicer must be single-select with the Net Sales share saved as the default.
 table Param_CustomerValueMetric
+	isHidden
 	lineageTag: 9baf5d45-3962-417e-9753-3d0db09613f9
 
 	/// Sort order of the value metric options.

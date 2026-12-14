@@ -549,8 +549,8 @@ Business rules are in [metrics.md](metrics.md) §7–§8. **Policy: variance tra
 
 | Area | Standard |
 |---|---|
-| Display folders | Sales · Profitability · Volume · Customers · Customer Snapshot · Reporting Date · Comparability · Display · Presentation · Internal (hidden helpers) |
-| Visibility | Keys, raw numeric columns, sort and sequence columns, and `Config_` tables hidden |
+| Display folders | Sales · Profitability · Volume · Customers · Customer Snapshot · Quota · Accounts · Account Snapshot · Account Bridge · Reporting Date · Display · Presentation · Internal. Business measures, including explicit `… CY` / `… PY` and `… Trend CY` variants, sit with their base measures; `Display`, `Presentation` and `Internal` hold hidden helpers only (since Step 32.3, §11.2) |
+| Visibility | Keys, raw numeric columns, sort and sequence columns, and `Config_` tables hidden. Since Step 32.3 (§11.2), report-specific field parameters and presentation helper measures (tooltip text, colours, titles, labels) are hidden too; reusable parameters, `Calc_Comparison` and business measures stay visible |
 | Sorting | Month and fiscal period by number; Reporting Period, Calendar Type, Trend Type, Sales Channel by Sales Channel Key, and category by sort columns |
 | Descriptions | Every visible table, column and measure has a business description citing [metrics.md](metrics.md); profit measures state "standard-cost based"; monetary values carry no currency symbol or code |
 | Model metadata | Model name `AdventureWorks Sales`; auto date/time off; implicit measures discouraged |
@@ -566,6 +566,81 @@ powerbi/
 ```
 
 Thin-report compatibility (live connection, field parameters, calculation group, report-level filters, bookmarks) is validated in milestone 5 ([validation.md](validation.md)).
+
+### 11.1 Model audit and retention decisions (Step 32.1, 2026-12-13)
+
+**Overriding principle:** preserve the validated, fully functioning report. Organization and governance work may change visibility and documentation; it does not remove, rename or rewrite model objects. Evidence: [validation.md](validation.md) §9.34. Accepted best-practice exceptions: [validation.md](validation.md) §10.
+
+**Audit.** Measure Killer 3.0.2 scanned the live Desktop model (2026-12-13). Its inventory matches the committed TMDL exactly: 32 tables (7 `Config_`, 7 `Dim_`, 4 `Fact_`, 12 `Param_` of which 6 are field parameters, 5 calculated tables and 1 Power Query table, the `Calc_Comparison` calculation group and `*Measures`), 181 measures, 193 columns, 5 hierarchies, 14 relationships, 0 calculated columns. Measure Killer classified 45 objects as unused (5 measures, 35 columns, 5 hierarchies) and 18 as used only by unused objects; together about 1.7 MB of the 7.6 MB model.
+
+**Decision (user, 2026-12-13): every model object is retained.** All 32 tables, 181 measures, 193 columns, 5 hierarchies and 14 relationships, all DAX and Power Query logic, and the current `Calc_Comparison` implementation stay unchanged. Step 32.2 (cleanup) is skipped: the largest verified saving, about 420 kB (5.5%), does not justify the implementation risk.
+
+**Dependencies that static usage tools do not see.** Measure Killer reports usage from DAX and report bindings only. The review found these additional dependencies, which make a "used/unused" label insufficient on its own:
+
+| Dependency | Objects | Consequence if removed |
+|---|---|---|
+| Measure names stored as data in `config.MetricCatalog` and matched through `SELECTEDMEASURENAME()` | Returning Accounts, Reactivated Accounts (`sql/config/84_add_reseller_metrics.sql`) | Orphaned catalog rows; the measures lose their `Calc_Comparison` eligibility |
+| Power Query step | `Param_AsOfDate[Is Reporting Cutoff]` builds `As Of Label` ("Latest") | Refresh error or a wrong slicer label |
+| Explicit column lists in every M partition (`Table.SelectColumns`, `Table.TransformColumnTypes`) | Every source-backed column | A column removal also needs an M edit |
+| Approved design decisions | Five hierarchies (§7.4), `Dim_Date[Week End Date]` (future weekly reporting), `Dim_Date[Date Key]` (retained hidden), `*Measures[Placeholder]` (tooling-imposed) | Contradicts an approved decision |
+| Documentation and validation | Net Sales per Account, Inactive Customers, Inactive Customer Share %, Days Since Last Order ([metrics.md](metrics.md)) | Documented, validated metrics disappear |
+
+**Retained objects with no current report or DAX use.**
+
+| Category | Objects | Reason |
+|---|---|---|
+| Business measures | Returning Accounts, Reactivated Accounts, Net Sales per Account, Net Sales per Account PY, Inactive Customer Share % (and Inactive Customers) | Registered or documented metrics; self-service and future use |
+| Self-service attributes (visible) | Dim_Customer: Customer Name; Dim_Product: Class, Color, Model, Product Code, Product Line, Size, Style; Dim_Employee: Employee Role, Job Title, Manager Name; Dim_Order: Order Type; Dim_Date: Day of Month, Weekday, Is Month End, Week End Date; Fact_ResellerSnapshot: Last Order Date, Months Since Last Order | Meaningful descriptive attributes; absence from current visuals does not make them unnecessary |
+| Hierarchies | Calendar, Fiscal, Product, Customer Geography, Sales Territory (and their level and sort columns) | Approved self-service drill paths |
+| Governance metadata (hidden) | Config_MetricCatalog: Metric Role, Sort Order; Config_ReportingCutoff: Approved Date; Config_SourceDataEvent: Event Code; Fact_SalesQuota: Source Quota Date | Audit trail and configuration context; negligible size |
+| Technical (hidden) | `*Measures[Placeholder]`, Dim_Date: Date Key, `Param_AsOfDate[Is Reporting Cutoff]` | Tooling, approved design, Power Query dependency |
+| Verified removal candidates, retained by decision (hidden) | Fact_CustomerSnapshot: Days Since Last Order (316.5 kB), Orders To Date; Fact_ResellerSnapshot: Net Sales Prior T12M (96.2 kB); Fact_SalesQuota: Date Offset Days; Dim_Order: Is First Observed Order, Months Since Prior Order; Dim_Employee: Manager Employee Key; Param_AsOfDate: Is Month End | No DAX, sort, hierarchy, relationship or report dependency, about 420 kB in total. Kept because the saving does not justify the risk. Step 37 may reconsider them only with separate approval |
+
+**Calc_Comparison "circular reference": not a defect.** Measure Killer labels the calculation group "Circular reference". The items call one another through `CALCULATE(…, 'Calc_Comparison'[Comparison] = "…")`, and that call graph is acyclic: CY and PY are the base items; Var, Var %, the Display, Direction and Status items, and the trend and legend items build on them. The only self-references are in the `formatStringDefinition` of `Var` and `Trend Var`, which evaluate their own item's value to build the percentage-point label. Evaluating a value never evaluates the format string, so no recursion occurs. The helper measures the items reference (window boundaries, trend points, selected-parameter measures) do not reference `Calc_Comparison`.
+
+**Observations recorded, not acted on (candidates for Step 37, each needing separate approval):**
+- `'*Measures'[Channel Trend Title]` contains an unused DAX variable (reported by Measure Killer). Not fixed by decision.
+- `Fact_SalesQuota[Quota Quarter End]` is described as defining quarter completeness, but the quota measures derive completeness from `Quota Quarter Start`. The column and its description are unchanged.
+- `Calc_Comparison[Comparison]` has no `sourceColumn` in TMDL (Measure Killer: "data columns must have a source column"). The model opens, refreshes and validates in Desktop, so this is a metadata-conformance question, not a functional defect.
+- Report visuals use hard-coded brand hex colours (all from [report-design-standards.md](report-design-standards.md) §2) rather than theme colour references.
+- `Param_AsOfDate[As Of Label]` is computed in Power Query; it could move to the SQL view.
+- `Dim_Customer[Customer Name]` is the largest retained column (768 kB) and is a self-service attribute; revisit only if model size becomes a constraint.
+
+### 11.2 Model object visibility (Step 32.3, 2026-12-13)
+
+**Rule.** A field stays visible when a self-service author can use it meaningfully on its own; it is hidden when it exists only to serve a specific visual (selector for one visual, tooltip text, conditional-formatting colour, title, label). Hiding changes the field list only: existing visuals, slicers, filters, bookmarks, tooltips, conditional formatting and DAX keep working (this report already binds hidden fields, for example the locked report filter on `Param_AsOfDate[Executive Overview Selectable]`). Only `isHidden` changes; `isAvailableInMdx` is never changed for visibility. Evidence: [validation.md](validation.md) §9.35.
+
+| Parameter table | Classification | Visibility |
+|---|---|---|
+| `Param_AsOfDate`, `Param_ReportingPeriod`, `Param_CalendarType`, `Param_TrendType` | Reusable business-facing parameters: they steer every time-windowed and trend measure | Visible |
+| `Param_AccountBridge` | Business classification axis, used with the visible Account Bridge measures | Visible |
+| `Calc_Comparison` | Core self-service comparison mechanism (CY, PY, variance, trends) | Visible |
+| `Param_MatrixKPI`, `Param_TrendKPI`, `Param_ProductTrendKPI`, `Param_ChannelTrendKPI`, `Param_CustomerLifecycleMetric`, `Param_CustomerValueMetric` | Report-specific field parameters, each tied to one visual's design | **Hidden (Step 32.3)** |
+| `Param_TrendContext` | Internal switch | Hidden (unchanged) |
+
+**Measures hidden in Step 32.3 (69), all in `*Measures`; display folders unchanged:**
+- Tooltip notes and comparability text (32): Net Sales, Gross Profit, Gross Margin %, Orders, Units Sold, Active Customers, Average Selling Price, Gross Profit per Unit, Average Order Value, Active Consumers, New Customers, Returning Customers, Returning Customer Share %, Orders per Active Customer, Net Sales per Active Customer Tooltip Notes; Matrix Tooltip Notes; Trend Tooltip Basis; Comparability, Product, Channel, Customer and Reseller Comparability Notes and Indicator (10); Quota Notes; Quota Quarter Notes; Account Bridge Notes; Customer Value Group Notes; Lifecycle Cell Notes.
+- Conditional-formatting colours (23): the Variance Color measures for Net Sales, Gross Profit, Gross Margin %, Orders, Units Sold, Active Customers, Average Selling Price, Gross Profit per Unit, Average Order Value, Active Consumers, New Customers, Returning Customers, Returning Customer Share %, Orders per Active Customer, Net Sales per Active Customer, Active Resellers, New Accounts and Quota Attainment %; Net Sales Change Color; Profit Value Color; At-Risk Accounts Change Color; Quota Attainment CY Color; Lifecycle Heatmap Color.
+- Visual titles (6): Matrix, Trend, Reporting Context, Period Comparison, Product Trend and Channel Trend Title.
+- Context and labels (3): Customer Snapshot Context, Reseller Snapshot Context, Quota Coverage Label.
+- Text variance displays (3): Net Sales Variance, Net Sales Variance %, Gross Margin % Change.
+- Matrix-only duplicates (2): Lifecycle Net Sales, Lifecycle Gross Profit (equal to the Observed measures; dynamic K/M formats).
+
+**Kept visible by decision:** Selected Reporting Period, Selected Calendar Type and Selected Trend Type (useful in self-service titles); Product Status and Quota Quarter Status (business labels); every numeric business measure, including the explicit `… CY` / `… PY` and `… Trend CY` measures. Columns: no change; no surrogate key, sort helper or field-parameter Fields column is visible, and the visible fact columns are business attributes.
+
+**Result:** 18 visible and 14 hidden tables; 85 visible and 96 hidden measures.
+
+**Display folders (Step 32.3, approved 2026-12-13).** The 26 measures still visible in `Presentation` moved next to their base measures, using existing folders only. `Presentation` now holds hidden presentation helpers only (57 measures, 0 visible). No other measure's folder changed.
+
+| Folder | Measures moved from `Presentation` |
+|---|---|
+| Sales (4) | Net Sales CY, Net Sales PY, Average Order Value CY, Product Status |
+| Profitability (2) | Gross Profit CY, Gross Margin % CY |
+| Volume (1) | Orders CY |
+| Customers (14) | Active Consumers CY / PY, New Customers CY / PY, Returning Customer Share % CY / PY, Net Sales per Active Customer CY / PY, Active Consumers Trend CY, New Customers Trend CY, Returning Customers Trend CY, Customer Mix Share %, Customer Mix Month Total, Active Resellers CY (kept with its base measure, not in Accounts) |
+| Quota (5) | Sales Quota CY, Quota-Eligible Sales CY, Quota Attainment % CY, Quota Variance CY, Quota Quarter Status |
+
+Display folders affect the field list only; report bindings reference table and measure names.
 
 ## 12. Implementation roadmap
 
@@ -586,14 +661,14 @@ Milestones 1–6 delivered Executive Overview; milestone 7 onward adds pages to 
 | 10 | **Reseller & Sales Force Analytics page** (B2B reseller accounts, sales force). **Complete (2026-12-13)** | 9 | Design approval (2026-12-12) | [validation.md](validation.md) §9.26–§9.30 |
 | 11 | **Order & Fulfillment Analytics page**. **[Deferred] (2026-12-13):** feasibility review found no meaningful operational variation (discovery §14) | 10 | Feasibility review (Step 30.1); deferral approved (Step 30.2) | Profiling: [data-discovery.md](data-discovery.md) §14 |
 | 12 | **Corporate Branding & Visual Consistency** across the five pages (Step 31): corporate identity and header (31.2), report-wide visual consistency and tooltip alignment (31.3), final visual validation and portfolio screenshots (31.4). **Complete (2026-12-13)** | 10 | Scope approval per step | [validation.md](validation.md) §9.31–§9.33; final visual validation 10 of 10 |
-| 13 | **Semantic Model Cleanup & Organization** (Step 32). **Next, not started.** 32.1 Measure Killer audit and dependency review; 32.2 unused column and measure cleanup; 32.3 model object visibility and metadata standards; 32.4 Model View layout and organization; 32.5 report filter visibility and governance; 32.6 regression validation and Git checkpoint. Scope: review Measure Killer findings supplied by the user; remove only genuinely unused measures and columns; hide required technical objects and parameters; preserve relationships, dependencies and functionality; review display folders and descriptions; organize Model View; evaluate tracking `diagramLayout.json` in Git; review visual, page and report filter visibility; evaluate hiding the Filters pane for consumers. Precedes the About page | 12 | Scope approval | Regression validation (32.6) |
+| 13 | **Semantic Model Organization & Governance** (Step 32; renamed 2026-12-13 from Semantic Model Cleanup & Organization). **In progress.** 32.1 Measure Killer audit and dependency review: **complete (2026-12-13)**, §11.1. 32.2 unused column and measure cleanup: **skipped (2026-12-13)**; the potential saving of about 420 kB does not justify the implementation risk, and every model object is retained (§11.1). 32.3 model object visibility and measure display folders: **implemented and offline validated (2026-12-13)**, §11.2; Desktop validation pending (32.6). 32.4 Model View layout and organization. 32.5 report filter visibility and governance. 32.6 regression validation and Git checkpoint. Scope: preserve the validated report; no object removals or renames and no DAX, Power Query, relationship or calculation group changes; best-practice findings are not remediated only to improve tool ratings ([validation.md](validation.md) §10); optional technical improvements are deferred to Step 37. Remaining work: object visibility, Model View, evaluating `diagramLayout.json` tracking in Git, visual, page and report filter visibility, and evaluating hiding the Filters pane for consumers. Precedes the About page | 12 | Scope approval per sub-step | Regression validation (32.6) |
 | 14 | **About Page & Portfolio Authorship** (Step 33) | 13 | Scope approval | [Pending] |
 | 15 | **Final Portfolio Documentation** (Step 34) | 14 | Scope approval | [Pending] |
 | 16 | **Public GitHub Repository Preparation** (Step 35) | 15 | Explicit approval before any public release | [Pending] |
 | 17 | **Power BI Service Publication** (Step 36) | 16 | Explicit approval before publishing | [Pending] |
-| 18 | **Performance Optimization & Technical Debt** (Step 37) | 17 | Scope approval | [Pending] |
+| 18 | **Performance Optimization & Technical Debt** (Step 37). Includes the optional observations deferred from Step 32.1 (§11.1); none is approved for implementation | 17 | Scope approval | [Pending] |
 
-**Approved report roadmap (2026-12-11, revised 2026-12-13):** 1 Executive Overview (complete), 2 Product Performance (complete), 3 Channel & Territory Performance (complete), 4 Customer Analytics (complete 2026-12-12), 5 Reseller & Sales Force Analytics (complete 2026-12-13). Order & Fulfillment Analytics is **deferred** (2026-12-13, discovery §14). Corporate Branding & Visual Consistency is **complete** (2026-12-13); next is Step 32, Semantic Model Cleanup & Organization, then Steps 33–37 (milestones 13–18 above). Phase 2 Manufacturing & Production Analytics remains a deferred candidate (§2). The standalone Internet Sales Performance and Reseller Sales Performance pages are **eliminated** because they overlap the existing pages; their deferred decisions (§13) move to the pages that now need them.
+**Approved report roadmap (2026-12-11, revised 2026-12-13):** 1 Executive Overview (complete), 2 Product Performance (complete), 3 Channel & Territory Performance (complete), 4 Customer Analytics (complete 2026-12-12), 5 Reseller & Sales Force Analytics (complete 2026-12-13). Order & Fulfillment Analytics is **deferred** (2026-12-13, discovery §14). Corporate Branding & Visual Consistency is **complete** (2026-12-13); Step 32, Semantic Model Organization & Governance, is in progress (32.1 complete, 32.2 skipped, 2026-12-13), then Steps 33–37 (milestones 13–18 above). Phase 2 Manufacturing & Production Analytics remains a deferred candidate (§2). The standalone Internet Sales Performance and Reseller Sales Performance pages are **eliminated** because they overlap the existing pages; their deferred decisions (§13) move to the pages that now need them.
 
 Milestone 9 final state (validated 2026-12-12): **28 tables, 133 measures, 8 relationships.** Customer flow measures (Active, New, Returning, shares and per-customer ratios) run on `Fact_Sales` through `Dim_Order` and use `Calc_Comparison`; trend measures (`… Trend CY`) feed the monthly charts. Point-in-time measures read `Fact_CustomerSnapshot`, which relates only to `Dim_Customer` and `Dim_SalesTerritory`. The snapshot is therefore isolated from `Dim_Date`, Reporting Period, Calendar Type and the calculation items, and evaluates one snapshot date, the effective As Of Date. Presentation measures added for the page: KPI variance colours and tooltip notes, `Customer Value Group Notes`, `Lifecycle Cell Notes`, `Lifecycle Heatmap Color` (with hidden `Lifecycle Selected Value`), `Customer Mix Share %` / `Customer Mix Month Total`, and `Lifecycle Net Sales` / `Lifecycle Gross Profit`. The last two equal the Observed measures and carry dynamic K/M format strings for the matrix. Field parameters: `Param_CustomerLifecycleMetric`, `Param_CustomerValueMetric`. Development lessons from this page: [report-design-standards.md](report-design-standards.md) §14.
 

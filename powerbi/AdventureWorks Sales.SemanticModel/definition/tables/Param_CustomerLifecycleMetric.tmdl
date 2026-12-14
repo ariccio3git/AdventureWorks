@@ -1,5 +1,6 @@
 /// Native field parameter: metric selector for the Customer Analytics lifecycle matrix (Recency Band x Frequency Band at the Month Ending date). Disconnected; filters nothing. The report slicer must be single-select with Customers saved as the default.
 table Param_CustomerLifecycleMetric
+	isHidden
 	lineageTag: 3844d89b-72fa-45f5-8533-e3f5f1605cf7
 
 	/// Sort order of the lifecycle metric options.

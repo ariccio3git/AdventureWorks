@@ -1,5 +1,6 @@
 /// Native field parameter: KPI selector for the historical trend visual, over the six primary KPI measures. Disconnected; filters nothing. The report slicer must be single-select with Net Sales saved as the default.
 table Param_TrendKPI
+	isHidden
 	lineageTag: 8b5ec5b1-1d6b-4900-b924-8bfd7c036d30
 
 	/// Sort order of the Trend KPI options.

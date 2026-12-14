@@ -581,9 +581,83 @@ All five are valid 8-bit RGBA PNGs (lossless) with identical dimensions. They ar
 
 **Step 31.4 complete; Step 31 (Corporate Branding & Visual Consistency) complete.**
 
+### 9.34 Measure Killer audit and dependency review (Step 32.1, 2026-12-13, read-only)
+
+**Method.** Measure Killer 3.0.2 scanned the live Desktop model (`localhost`, 2026-12-13). Its five exports (object-level, unused columns, table-level, model and report best practices) were compared with the committed TMDL and PBIR at `bc1f198` by static inspection. No file was modified, Desktop was not opened, and no reconciliation suite was repeated.
+
+| Check | Result |
+|---|---|
+| Inventory: Measure Killer against TMDL | **Match:** 32 tables, 181 measures, 193 columns (including 18 field parameter columns), 5 hierarchies, 14 relationships, 0 calculated columns. Measure Killer's per-table column counts include hierarchies |
+| Metadata coverage | Every table, column and measure has a description (the 5 hierarchies have none); all 181 measures have a display folder; 98 have a static format string, 2 a dynamic one, and 81 return text or Boolean values |
+| Unused and used-by-unused objects (63) | Each was checked against DAX (measures, calculation items, format-string expressions, calculated tables), sort-by columns, hierarchy levels, field-parameter group-by columns, relationships, M partitions, every PBIR file (visuals, filters, bookmarks, tooltips, conditional formatting), SQL config scripts and the documentation. The PBIR search was first confirmed on known-used fields. All 18 used-by-unused objects are explained by hierarchy levels, sort helpers of retained attributes, and `Is Inactive` feeding `Inactive Customers` |
+| Dependencies Measure Killer cannot see | Returning and Reactivated Accounts are registered in `config.MetricCatalog` and matched by name; `Param_AsOfDate[Is Reporting Cutoff]` is used by the Power Query `As Of Label` step |
+| `Calc_Comparison` "circular reference" | **Not a defect.** The item-to-item call graph is acyclic; the only self-references are in the `formatStringDefinition` of `Var` and `Trend Var`, which evaluate the item's value, not its format ([architecture.md](architecture.md) §11.1) |
+| Format strings on 72 measures | **False positive:** all 72 return text (44 concatenated or `FORMAT` text, 23 hex colours, 3 `SELECTEDVALUE` labels, 2 literal text) |
+| `DIVIDE` on 4 measures | **False positive:** each divides by a constant (`/ 3` for quarters, `/ 16` for hex digits) |
+
+**Decision (user, 2026-12-13):** every model object is retained; Step 32.2 is skipped; best-practice findings are not remediated only to improve tool ratings; optional improvements are deferred to Step 37. Retention record: [architecture.md](architecture.md) §11.1. Accepted exceptions: §10.
+
+**Limitations.** Static inspection cannot see name-based references held in data, external consumers (other thin reports, Analyze in Excel, the Service after publication) or actual self-service use. Storage figures are Measure Killer's per-column estimates, not measured savings.
+
+**Step 32.1 complete; Step 32.2 skipped.**
+
+### 9.35 Model object visibility (Step 32.3, 2026-12-13, offline)
+
+**Change.** `isHidden` set on 6 field-parameter tables and 69 measures, exactly as approved ([architecture.md](architecture.md) §11.2). Power BI Desktop was closed throughout (no `PBIDesktop` process), and was not opened, refreshed or saved.
+
+**Method.**
+1. A SHA-256 baseline of every model and report file (371 files) was captured.
+2. `powerbi-modeling-mcp` loaded a scratch copy of the TMDL folder. Before any change, an unmodified export was **byte-identical** to the project (37 files, line endings included), so the serializer adds no differences of its own.
+3. The 75 `isHidden` updates were applied in MCP on the scratch copy and exported. The diff against the project contained only 75 added `isHidden` lines (6 at table level, 69 at measure level), no removed line and no other change, in 7 files.
+4. Those 7 MCP-serialized files were copied into the project.
+
+| Check | Result |
+|---|---|
+| Changed files (hash comparison with the baseline) | **7 of 371:** `%2AMeasures.tmdl` (+69 lines) and the six field-parameter table files (+1 line each). 0 deletions. **0 PBIR files changed**; `diagramLayout.json` untouched |
+| Inventory (before → after) | Tables 32 → 32 (visible 24 → **18**, hidden 8 → **14**); measures 181 → 181 (visible 154 → **85**, hidden 27 → **96**); columns 193 (127 hidden, unchanged); hierarchies 5; relationships 14; calculation items 23 (file unchanged) |
+| `isAvailableInMdx: false` | 97 at `HEAD`, 97 after: unchanged |
+| `dax/validation/check_model_metadata.ps1` | **PASS:** 193 columns, 97 MDX disabled, 91 dependencies checked, no violations |
+| Offline parse of the project folder (MCP `ConnectFolder`) | Loads: 32 tables, 181 measures, 14 relationships |
+| PBIR references | All 184 unique field references (627 in total) resolve to existing model objects; 0 unresolved. 89 reference hidden objects, 67 of them hidden in this step; existing bindings to hidden fields already worked before |
+
+**Display folders (same day, same method).** `displayFolder` changed on the 26 approved measures, all from `Presentation` ([architecture.md](architecture.md) §11.2). A new scratch copy round-tripped byte-identically before the change. The MCP export then differed from the project in `%2AMeasures.tmdl` only: 26 `displayFolder: Presentation` lines replaced (Customers 14, Quota 5, Sales 4, Profitability 2, Volume 1).
+
+| Check | Result |
+|---|---|
+| Changed files in this pass (hash comparison) | 1 of 371 (`%2AMeasures.tmdl`); 0 PBIR |
+| Measure comparison, before → after (181 matched by name) | 26 folder changes, every one to its approved folder; 0 visibility changes; 0 format-string changes; no other measure's folder changed |
+| Folder inventory, total (visible) | Sales 6 (6) → 10 (10); Profitability 4 (4) → 6 (6); Volume 2 (2) → 3 (3); Customers 8 (8) → 22 (22); Quota 8 (8) → 13 (13); **Presentation 83 (26) → 57 (0)**; Accounts 6 (6), Account Snapshot 11 (10), Account Bridge 3 (2), Customer Snapshot 13 (8), Reporting Date 5 (5), Display 6 (0), Internal 26 (0) unchanged |
+| **Cumulative model diff against `HEAD`** | Only 75 added `isHidden` lines (6 table, 69 measure) and 26 `displayFolder` changes, in 7 TMDL files. No other model or report file differs |
+| `check_model_metadata.ps1` | **PASS:** 193 columns, 97 MDX disabled, 91 dependencies, no violations; `isAvailableInMdx: false` 97 at `HEAD` and 97 now |
+| Inventory | 32 tables (18 visible, 14 hidden); 181 measures (85 visible, 96 hidden); 193 columns; 5 hierarchies; 14 relationships; 23 calculation items (corrected baseline; the earlier "26" was a counting error) |
+| PBIR references | 184 unique, 0 unresolved |
+| Offline parse (MCP `ConnectFolder`) | Loads: 32 tables, 181 measures, 14 relationships |
+
+**Desktop validation pending:** the engine has not loaded these changes. Per CLAUDE.md, a model change is engine-validated only after Desktop opens the project and a refresh succeeds; that check and the page, slicer, bookmark and tooltip regression belong to Step 32.6.
+
+**Step 32.3 implemented and offline validated (visibility and display folders); Desktop validation pending.**
+
 ## 10. Approved exceptions
 
-None.
+**Best-practice findings accepted by design (Step 32.1, user decision 2026-12-13).** These are not defects and are not remediated to improve Measure Killer or best-practice ratings. Evidence: §9.34.
+
+| Rule (tool) | Count | Why it is accepted |
+|---|---|---|
+| Provide format string for measures (model) | 72 | Every flagged measure returns text (labels, notes, hex colours); a numeric format string does not apply |
+| Date columns formatted `dd-MM-yyyy` (model) | 22 | The project standard is ISO `yyyy-mm-dd` |
+| Percentages with explicit negative format sections (model) | 16 | `#,0.0%` already formats negatives correctly |
+| Mark primary keys (model) | 6 | Little practical benefit in Import mode; relationships are validated (G2) |
+| Set `IsAvailableInMdx` to false (model) | 6 | **Must not be applied:** the flagged columns are field-parameter group-by columns, which the engine needs (§8 BPA-02, CLAUDE.md) |
+| Tables without relationships; calculated tables (model) | 5; 5 | Disconnected parameter tables by design; each is small and static |
+| Use `DIVIDE` (model) | 4 | Each divides by a non-zero constant |
+| Relationship columns should be integers (model) | 2 | Date-typed relationships to the marked date table by design |
+| Star schema; minimize Power Query transformations (model) | 1; 1 | Generic finding; `Param_AsOfDate` adds one label step to a small table |
+| Remove unused DAX variables (model) | 1 | `Channel Trend Title`; retained unchanged by decision |
+| Data columns must have a source column (model) | 1 | `Calc_Comparison[Comparison]`; the calculation group is retained unchanged and works in Desktop |
+| Charts use theme colours (report) | 191 | Brand colours are applied per visual as specified in [report-design-standards.md](report-design-standards.md) §2; theme migration is a Step 37 candidate |
+| More than 20 visuals per page (report) | 5 | Counts include header shapes, logo, buttons and the page navigator (39–49 objects per page) |
+| More than 6 objects per visual (report) | 6 | Scorecard matrices and scatter charts need their fields |
+| Page height above 720 px (report) | 5 | Pages use the approved 1600 × 940 canvas and do not scroll |
 
 ### 9.2 G2 execution: core model (2026-12-09, Power BI Desktop 2.160.1233.0, local engine, compatibility level 1606, model `AdventureWorks Sales`, source `AdventureWorks_Reporting` on localhost)
 

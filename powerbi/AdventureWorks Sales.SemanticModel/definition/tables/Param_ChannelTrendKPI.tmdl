@@ -1,5 +1,6 @@
 /// Native field parameter: KPI selector for the Channel & Territory Performance historical trend. Disconnected; filters nothing. The report slicer must be single-select with Net Sales saved as the default.
 table Param_ChannelTrendKPI
+	isHidden
 	lineageTag: 0d2194f5-a35d-4dde-a5c4-aa925de59bd6
 
 	/// Sort order of the Channel Trend KPI options.

@@ -297,6 +297,7 @@ table *Measures
 			    IF ( COUNTROWS ( _options ) = 1, MAXX ( _options, 'Param_MatrixKPI'[Matrix KPI] ), "Selected KPIs" )
 			RETURN
 			    _kpi & " by Reporting Period vs Prior Year"
+		isHidden
 		displayFolder: Display
 		lineageTag: 22aa1db2-14a2-4038-9740-560a4002721b
 
@@ -331,6 +332,7 @@ table *Measures
 			    )
 			RETURN
 			    _kpi & IF ( NOT ISBLANK ( _detail ), ": " & _detail )
+		isHidden
 		displayFolder: Display
 		lineageTag: e23660cf-3dec-439f-9628-efd23971da2f
 
@@ -344,6 +346,7 @@ table *Measures
 			        "As of " & FORMAT ( _asOf, "MMMM d, yyyy" ) & " | " & IF ( _calendar = "Calendar", "Calendar year", _calendar & " calendar" ),
 			        "Select one As Of Date and one calendar type"
 			    )
+		isHidden
 		displayFolder: Display
 		lineageTag: 38b75320-0687-4cdc-8910-77bc8c74814f
 
@@ -375,6 +378,7 @@ table *Measures
 			        _name & ": " & _current & " vs " & _prior,
 			        "Comparison period not available"
 			    )
+		isHidden
 		displayFolder: Display
 		lineageTag: af92bffb-1d31-4139-a2fc-48574271ee8e
 
@@ -387,6 +391,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 69243b35-1f2f-4828-86b0-79bddb60c96d
 
@@ -398,6 +403,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: d775507b-c081-49f4-9c08-b10336d02331
 
@@ -409,6 +415,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: be0c00a0-1785-4aa6-b5eb-7642db986467
 
@@ -420,6 +427,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 30196cf7-754b-4625-ae01-2b3a48345298
 
@@ -431,6 +439,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: d275c363-1161-4684-a71c-17283f40c287
 
@@ -442,6 +451,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 9cae13cf-6cf8-4c1b-b734-f02396ff6fff
 
@@ -480,24 +490,26 @@ table *Measures
 			        UNICHAR ( 10 ),
 			        [@Order], ASC
 			    )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 908098c0-9b02-431e-8501-fa3af53aebd4
 
 	/// One consolidated warning indicator for the six primary KPIs; blank when no warning applies.
 	measure 'Comparability Indicator' = IF ( NOT ISBLANK ( [Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: fe94dec7-592c-4198-9e35-2480e1a775af
 
 	/// Net Sales for the current-year window (CY calculation item), for visuals that cannot use calculation group columns: driver charts and the territory table.
 	measure 'Net Sales CY' = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Sales
 		lineageTag: 6645e15b-1b19-4512-9c2b-831a21fa230f
 
 	/// Net Sales for the aligned prior-year window (PY calculation item), for the driver charts and the territory table.
 	measure 'Net Sales PY' = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "PY" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Sales
 		lineageTag: 1a6d55e3-a12a-4307-b7b2-ae0e8b0a0b81
 
 	/// Net Sales variance as display text (Var Display calculation item), including N/A. Blank when both CY and PY are blank, so rows without activity are hidden.
@@ -506,6 +518,7 @@ table *Measures
 			    NOT ISBLANK ( [Net Sales CY] ) || NOT ISBLANK ( [Net Sales PY] ),
 			    CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Var Display" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 3d7773de-cab1-4615-91d4-0d40ecf279ea
 
@@ -515,6 +528,7 @@ table *Measures
 			    NOT ISBLANK ( [Net Sales CY] ) || NOT ISBLANK ( [Net Sales PY] ),
 			    CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Var % Display" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 33c3c985-4525-40ef-9774-d56599735706
 
@@ -528,6 +542,7 @@ table *Measures
 			        "Comparable period (variance basis)"
 			    )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: df4e33ed-9519-4cd6-a239-39064fe264f4
 
@@ -536,6 +551,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Net Sales" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 22c8444e-7da0-47b0-b9bb-300dfab20f6b
 
@@ -544,6 +560,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Gross Profit (std. cost)" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 0785b61e-5692-4bcb-b47b-546c12ca2842
 
@@ -552,6 +569,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Gross Margin % (std. cost)" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 4eb7d5af-d58d-44dc-bde8-2420b5c68b13
 
@@ -560,6 +578,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Orders" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 3aec676c-0351-414e-8754-f85e72544b25
 
@@ -568,6 +587,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Units Sold], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Units Sold" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 2443cffe-1f7d-4d7b-9251-2b759aa10609
 
@@ -576,6 +596,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Active Customers" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 1b939b8d-f66b-4337-bec2-9265a7324780
 
@@ -596,6 +617,7 @@ table *Measures
 			        "Active Customers", [Active Customers Tooltip Notes],
 			        [Comparability Notes]
 			    )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: e0eb2d45-1ab1-4e97-8199-7d79c4930ec4
 
@@ -705,19 +727,19 @@ table *Measures
 			            )
 			        )
 			)
-		displayFolder: Presentation
+		displayFolder: Sales
 		lineageTag: 07df5f80-90c1-4f97-ba6f-0f1d705c6f47
 
 	/// Standard-cost based Gross Profit for the current-year window, for product tables.
 	measure 'Gross Profit CY' = CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Profitability
 		lineageTag: 6f2d3ae9-4ba7-42c9-b6c4-94019f067c39
 
 	/// Standard-cost based Gross Margin % for the current-year window, for product tables.
 	measure 'Gross Margin % CY' = CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: 0.0%
-		displayFolder: Presentation
+		displayFolder: Profitability
 		lineageTag: c53d7188-f0d1-4dff-a2e7-c2b0d29e6850
 
 	/// Gross Margin % variance in percentage points as display text, including N/A. Blank when both periods have no sales.
@@ -726,6 +748,7 @@ table *Measures
 			    NOT ISBLANK ( [Net Sales CY] ) || NOT ISBLANK ( [Net Sales PY] ),
 			    CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "Var Display" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 5ce0af56-9daf-43b2-b3c0-962e0e694228
 
@@ -734,6 +757,7 @@ table *Measures
 			VAR _change = [Net Sales Change]
 			RETURN
 			    SWITCH ( TRUE (), ISBLANK ( _change ), BLANK (), _change > 0, "#1E7B45", _change < 0, "#C0392B", "#5B6573" )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: c0a13081-254c-4462-8912-b09f08ecbca9
 
@@ -746,6 +770,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 80aa1726-1b0b-4ec3-98ee-fc0867cb5bd1
 
@@ -758,6 +783,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: bdc64683-8837-46f4-b6a6-7473ca0b71de
 
@@ -766,6 +792,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Average Selling Price], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Average Selling Price" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 14a4b0be-1089-4fa2-8cb9-f38a75ee2291
 
@@ -774,6 +801,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Gross Profit per Unit], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Gross Profit per Unit (std. cost)" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 9f1ca24d-6258-472b-9f1c-ae9e9568b921
 
@@ -812,11 +840,13 @@ table *Measures
 			        UNICHAR ( 10 ),
 			        [@Order], ASC
 			    )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: c9869b25-ef55-4838-a878-dc3ef0d0e515
 
 	/// One consolidated warning indicator for the Product Performance KPIs; blank when no warning applies.
 	measure 'Product Comparability Indicator' = IF ( NOT ISBLANK ( [Product Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: d64add99-5aee-404f-a6af-f3fc374cafc8
 
@@ -864,6 +894,7 @@ table *Measures
 			    )
 			RETURN
 			    _kpi & IF ( NOT ISBLANK ( _detail ), ": " & _detail )
+		isHidden
 		displayFolder: Display
 		lineageTag: c82bcd83-e006-4621-9e38-4b32b0a76088
 
@@ -952,6 +983,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: f57711e9-bd06-4199-af7e-3ec3bd42b3f6
 
@@ -960,6 +992,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Average Order Value], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Average Order Value" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 997da084-2074-4b4c-91b2-ff99eefda0c5
 
@@ -998,11 +1031,13 @@ table *Measures
 			        UNICHAR ( 10 ),
 			        [@Order], ASC
 			    )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 6bcefa20-bc0b-43c6-ad81-bc3c30a980fe
 
 	/// One consolidated warning indicator for the Channel & Territory Performance KPIs; blank when no warning applies.
 	measure 'Channel Comparability Indicator' = IF ( NOT ISBLANK ( [Channel Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 7c0a6c19-b39f-4023-b2e5-6419ab9671dc
 
@@ -1023,6 +1058,7 @@ table *Measures
 			VAR _gp = [Gross Profit CY]
 			RETURN
 			    IF ( NOT ISBLANK ( _gp ) && _gp < 0, "#C0392B" )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 948d0d9c-baff-48e0-89f7-c54aa0a2461f
 
@@ -1113,19 +1149,20 @@ table *Measures
 			    )
 			RETURN
 			    IF ( NOT ISBLANK ( _detail ), _detail, _kpi )
+		isHidden
 		displayFolder: Display
 		lineageTag: 6b0d176b-0963-4c0c-8fed-2e245128edab
 
 	/// Orders for the current-year window (CY calculation item), for cross-filtering visuals that cannot use a Calc_Comparison filter: the Channel Economics table.
 	measure 'Orders CY' = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Volume
 		lineageTag: a92ac8d6-52bf-4793-8b0a-fb33210bb0d5
 
 	/// Average Order Value for the current-year window (CY calculation item), for visuals that cannot use a Calc_Comparison filter: the Channel Economics table.
 	measure 'Average Order Value CY' = CALCULATE ( [Average Order Value], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: #,0.00
-		displayFolder: Presentation
+		displayFolder: Sales
 		lineageTag: 68b93cee-c642-42b4-9eb6-ca42dcf353bd
 
 	/// Net Sales for the current-year window, for the data labels of the channel and region bars only. The value (and so the bar length) is Net Sales CY; its dynamic format string displays the Net Sales Variance % text instead of the amount, so the label shows the signed variance (N/A or N/M where the standard rules say so). Do not use for any other purpose: every formatted display of this measure shows the variance text.
@@ -1197,49 +1234,49 @@ table *Measures
 	/// Active Consumers for the current-year window (CY calculation item), for cross-filtering visuals that cannot use a Calc_Comparison filter: the Customer Analytics territory table.
 	measure 'Active Consumers CY' = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: 096f8e37-e22f-45d1-84d2-0e71525a7bf8
 
 	/// Active Consumers for the prior-year window (PY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
 	measure 'Active Consumers PY' = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "PY" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: 7c85a895-f089-4e30-912d-ed7f7d82eef8
 
 	/// New Customers for the current-year window (CY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
 	measure 'New Customers CY' = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: 065fc592-ceca-4e65-a260-9072bb404291
 
 	/// New Customers for the prior-year window (PY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
 	measure 'New Customers PY' = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "PY" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: 6f06739d-4c52-4283-9eef-318fdb1171e3
 
 	/// Returning Customer Share % for the current-year window (CY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
 	measure 'Returning Customer Share % CY' = CALCULATE ( [Returning Customer Share %], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: #,0.0%
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: 68297105-9fd2-4fe1-953c-c3f2e26ab834
 
 	/// Returning Customer Share % for the prior-year window (PY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
 	measure 'Returning Customer Share % PY' = CALCULATE ( [Returning Customer Share %], 'Calc_Comparison'[Comparison] = "PY" )
 		formatString: #,0.0%
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: e0ecfaed-d78f-4468-aedd-9f07cd184485
 
 	/// Net Sales per Active Customer for the current-year window (CY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
 	measure 'Net Sales per Active Customer CY' = CALCULATE ( [Net Sales per Active Customer], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: #,0.00
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: a12e4eed-30ce-4097-920a-47b1b04b8e1a
 
 	/// Net Sales per Active Customer for the prior-year window (PY calculation item), for cross-filtering visuals: the Customer Analytics territory table.
 	measure 'Net Sales per Active Customer PY' = CALCULATE ( [Net Sales per Active Customer], 'Calc_Comparison'[Comparison] = "PY" )
 		formatString: #,0.00
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: 51847c6f-06cc-4037-9f94-f9716ce4afd9
 
 	/// Snapshot date in effect: the Effective As Of Date when a customer snapshot exists for it (calendar month-ends from 2011-01-31 to the cutoff); blank otherwise, which blanks every Customer Snapshot measure. Independent of Reporting Period, Calendar and Dim_Date filters.
@@ -1372,6 +1409,7 @@ table *Measures
 			                & FORMAT ( _first, "yyyy-mm-dd" ) & " to " & FORMAT ( _last, "yyyy-mm-dd" ),
 			        "As of " & FORMAT ( _snapshot, "mmm d, yyyy" )
 			    )
+		isHidden
 		displayFolder: Customer Snapshot
 		lineageTag: 6d76beb5-b24e-4246-9eae-541d594af0e3
 
@@ -1410,30 +1448,32 @@ table *Measures
 			        UNICHAR ( 10 ),
 			        [@Order], ASC
 			    )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 865f81dc-1a32-4452-9c13-4e68ed9b3795
 
 	/// One consolidated warning indicator for the Customer Analytics KPIs; blank when no warning applies.
 	measure 'Customer Comparability Indicator' = IF ( NOT ISBLANK ( [Customer Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 6b66cf83-9ab5-4ea0-8ce1-bd1153277dbc
 
 	/// Active Consumers for the monthly Current Year trend (Current Year calculation item: keeps the month on the axis, trend range by Trend Type), for Customer Analytics visuals that can be selected and must not carry a Calc_Comparison filter.
 	measure 'Active Consumers Trend CY' = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Current Year" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: 39b7a5f1-7fab-4730-871b-0f8576ae627f
 
 	/// New Customers for the monthly Current Year trend (Current Year calculation item: keeps the month on the axis, trend range by Trend Type), for Customer Analytics visuals that can be selected and must not carry a Calc_Comparison filter.
 	measure 'New Customers Trend CY' = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "Current Year" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: 7c7a71a7-9053-49fb-9a4f-80ae75674d86
 
 	/// Returning Customers for the monthly Current Year trend (Current Year calculation item: keeps the month on the axis, trend range by Trend Type), for Customer Analytics visuals that can be selected and must not carry a Calc_Comparison filter.
 	measure 'Returning Customers Trend CY' = CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "Current Year" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: a6bef4bb-56b5-4dc1-a088-56f2cc1584d2
 
 	/// Tooltip text for the value concentration chart: explains the hovered customer group (Net Sales decile) in plain language. Groups are fixed by Net Sales to date, also when the chart shows Gross Profit. Blank unless exactly one group is in context.
@@ -1456,6 +1496,7 @@ table *Measures
 			            & "Average Net Sales per customer: " & FORMAT ( DIVIDE ( [Observed Net Sales to Date], _customers ), "#,0" ) & UNICHAR ( 10 )
 			            & "Groups are fixed by Net Sales, also when Gross Profit is shown. A territory selection shows that territory's customers in each group."
 			    )
+		isHidden
 		displayFolder: Customer Snapshot
 		lineageTag: 5d9f55b7-4e63-4766-832d-b24f2763bb33
 
@@ -1496,6 +1537,7 @@ table *Measures
 			        RETURN
 			            "#" & MID ( "0123456789ABCDEF", INT ( _r / 16 ) + 1, 1 ) & MID ( "0123456789ABCDEF", MOD ( _r, 16 ) + 1, 1 ) & MID ( "0123456789ABCDEF", INT ( _g / 16 ) + 1, 1 ) & MID ( "0123456789ABCDEF", MOD ( _g, 16 ) + 1, 1 ) & MID ( "0123456789ABCDEF", INT ( _b / 16 ) + 1, 1 ) & MID ( "0123456789ABCDEF", MOD ( _b, 16 ) + 1, 1 )
 			    )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: d058a3c9-10ed-4c92-bf6c-a7e4dab30350
 
@@ -1506,13 +1548,13 @@ table *Measures
 			    CALCULATE ( [Active Consumers Trend CY], REMOVEFILTERS ( 'Dim_Order'[First Observed Year] ) )
 			)
 		formatString: 0.0%
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: 2b00dde8-01c5-45ed-a947-b753848a39e8
 
 	/// All active consumers in the month across first observed purchase years (Current Year trend). Tooltip for the Customer Mix chart.
 	measure 'Customer Mix Month Total' = CALCULATE ( [Active Consumers Trend CY], REMOVEFILTERS ( 'Dim_Order'[First Observed Year] ) )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: 47865467-472b-4330-96fb-49c8d9f53fd9
 
 	/// Tooltip text for the Recency by Frequency matrix: the exact (uncompacted) Customers, Net Sales and Gross Profit to date of the hovered cell, row or total, at the Month Ending snapshot. Blank when there is no snapshot.
@@ -1527,11 +1569,13 @@ table *Measures
 			            & "Net Sales to date: " & FORMAT ( [Observed Net Sales to Date], "#,0" ) & UNICHAR ( 10 )
 			            & "Gross Profit to date: " & FORMAT ( [Observed Gross Profit to Date], "#,0" )
 			    )
+		isHidden
 		displayFolder: Customer Snapshot
 		lineageTag: e44a7fae-cc91-452e-8d22-f5bf126fd70b
 
 	/// Matrix display of Net Sales to date. Same value as [Observed Net Sales to Date] (numeric, so totals, sorting and the heatmap are unchanged); only the display format differs: whole numbers below 1,000, K for thousands, M with two decimals from 999,500 (so 999,600 shows 1.00M, not 1,000K); scaling commas sit left of the decimal point (.NET-style custom format). Used by the Customer Analytics lifecycle matrix only; the shared measure keeps its own format.
 	measure 'Lifecycle Net Sales' = [Observed Net Sales to Date]
+		isHidden
 		displayFolder: Customer Snapshot
 		lineageTag: 89ed5ea8-0939-42d4-96fa-482b728b7a03
 
@@ -1548,6 +1592,7 @@ table *Measures
 
 	/// Matrix display of Gross Profit to date. Same value as [Observed Gross Profit to Date] (numeric, so totals, sorting and the heatmap are unchanged); only the display format differs: whole numbers below 1,000, K for thousands, M with two decimals from 999,500 (so 999,600 shows 1.00M, not 1,000K); scaling commas sit left of the decimal point (.NET-style custom format). Used by the Customer Analytics lifecycle matrix only; the shared measure keeps its own format.
 	measure 'Lifecycle Gross Profit' = [Observed Gross Profit to Date]
+		isHidden
 		displayFolder: Customer Snapshot
 		lineageTag: d778acc5-01e0-4dc1-b484-74bffd73f18f
 
@@ -1570,6 +1615,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 02f71fd7-85dc-4351-a350-1f0cd73f30b8
 
@@ -1578,6 +1624,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Active Consumers" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 26817470-72c2-4dc3-a096-2f8a0ab51726
 
@@ -1589,6 +1636,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 87dd4ae8-1965-4878-ac4f-6aec3ac4c05e
 
@@ -1597,6 +1645,7 @@ table *Measures
 			VAR _message = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "New Customers" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 3e857e43-8103-4ac4-b111-a834da3ed864
 
@@ -1608,6 +1657,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 70de4a2d-9372-4e54-a007-341a538df7c9
 
@@ -1616,6 +1666,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Returning Customers" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 512e3253-ad55-4533-90fe-e18672544764
 
@@ -1627,6 +1678,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 47208d1f-ee00-4c60-8874-0be732f54186
 
@@ -1635,6 +1687,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Returning Customer Share %], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Returning Customer Share %" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: fa8f0ffd-0ab8-456e-9c9f-ef02cf1319e9
 
@@ -1646,6 +1699,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 632cf680-5127-4f6e-9e50-785063c404f5
 
@@ -1654,6 +1708,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Orders per Active Customer], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Orders per Active Customer" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 6efde50e-b922-443b-b34e-79d62229dc2c
 
@@ -1665,6 +1720,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 6ae22cef-0c88-404b-b4c9-51e60dbbc55e
 
@@ -1673,6 +1729,7 @@ table *Measures
 			VAR _message = CALCULATE ( [Net Sales per Active Customer], 'Calc_Comparison'[Comparison] = "Comparison Message" )
 			RETURN
 			    "Net Sales per Active Customer" & UNICHAR ( 10 ) & IF ( ISBLANK ( _message ), "No comparability warnings.", UNICHAR ( 8226 ) & " " & SUBSTITUTE ( _message, UNICHAR ( 10 ), UNICHAR ( 10 ) & UNICHAR ( 8226 ) & " " ) )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 7dd82e7e-e84d-403f-9f18-3adb4a77ff06
 
@@ -1947,7 +2004,7 @@ table *Measures
 			        NOT ISBLANK ( _asOf ) && MAX ( 'Dim_Date'[Date] ) <= _qe && NOT ISBLANK ( [Quarterly Quota] ),
 			        IF ( _qe <= _asOf, "Complete", "In progress: " & _months & " of 3 months" )
 			    )
-		displayFolder: Presentation
+		displayFolder: Quota
 		lineageTag: 5fa200cc-06e3-4af9-9ce0-2df57597425c
 
 	/// Tooltip text for one quarter on a quarter axis: completion status, the displaced reseller posting note when a displaced posting (Config_SourceDataEvent) moves sales across this quarter's boundary (2011-Q2 and 2011-Q3), and the unconfirmed quota basis.
@@ -1981,6 +2038,7 @@ table *Measures
 			            & IF ( _displaced && NOT ISBLANK ( _displacedMessage ), _bullet & _displacedMessage )
 			            & IF ( NOT ISBLANK ( _basisMessage ), _bullet & _basisMessage )
 			    )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 741f8be7-296b-4647-8c86-3432ba357caa
 
@@ -2025,6 +2083,7 @@ table *Measures
 			        NOT ISBLANK ( _cyStart ),
 			        _main & _coverage & IF ( NOT ISBLANK ( _message ), UNICHAR ( 10 ) & _message )
 			    )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 5e3856a2-1039-4dc7-bdb5-158c89d88c1e
 
@@ -2260,6 +2319,7 @@ table *Measures
 			                & FORMAT ( _first, "yyyy-mm-dd" ) & " to " & FORMAT ( _last, "yyyy-mm-dd" ),
 			        "As of " & FORMAT ( _snapshot, "mmm d, yyyy" ) & "; owner = representative on the latest order (inferred)"
 			    )
+		isHidden
 		displayFolder: Account Snapshot
 		lineageTag: ecceee60-dbe6-4068-a37e-2d581410ba9a
 
@@ -2269,6 +2329,7 @@ table *Measures
 			VAR _prior = [At-Risk Accounts Year Earlier]
 			RETURN
 			    SWITCH ( TRUE (), ISBLANK ( _current ) || ISBLANK ( _prior ), BLANK (), _current > _prior, "#C0392B", _current < _prior, "#1E7B45", "#5B6573" )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 74d90abf-0725-40ba-ad9d-afb5de1c0c86
 
@@ -2428,6 +2489,7 @@ table *Measures
 			    }
 			RETURN
 			    CONCATENATEX ( FILTER ( _lines, NOT ISBLANK ( [Value2] ) ), [Value2], UNICHAR ( 10 ), [Value1], ASC )
+		isHidden
 		displayFolder: Account Bridge
 		lineageTag: 1018822b-f90e-440f-9aa7-4bbee4e9fbcf
 
@@ -2465,11 +2527,13 @@ table *Measures
 			        UNICHAR ( 10 ),
 			        [@Order], ASC
 			    )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 4a03e1ef-1341-4b15-8d50-d8d4d895d5ce
 
 	/// One consolidated warning indicator for the reseller KPIs; blank when no warning applies.
 	measure 'Reseller Comparability Indicator' = IF ( NOT ISBLANK ( [Reseller Comparability Notes] ), UNICHAR ( 9888 ) & " Comparability notes apply (hover for details)" )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 63b84cd8-dc6d-4386-a49a-1b21b7f7bc46
 
@@ -2481,6 +2545,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 64b0d6de-95a9-40a7-b455-d69cfd0f7749
 
@@ -2492,6 +2557,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: e66b0724-93ce-4934-bc54-b2dc991634fa
 
@@ -2503,6 +2569,7 @@ table *Measures
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
 			)
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 7151e17f-fdb9-4326-a032-28b56a715e51
 
@@ -2537,31 +2604,31 @@ table *Measures
 	/// Sales Quota for the current-year reporting window, for visuals that cross-filter (no Calc_Comparison field or filter in the visual). Quota filter guards apply unchanged.
 	measure 'Sales Quota CY' = CALCULATE ( [Sales Quota], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Quota
 		lineageTag: 73ae1cf2-2815-46e3-8d03-cf9ec1aa15b6
 
 	/// Quota-Eligible Sales for the current-year reporting window, for visuals that cross-filter. Quota filter guards apply unchanged.
 	measure 'Quota-Eligible Sales CY' = CALCULATE ( [Quota-Eligible Sales], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Quota
 		lineageTag: 0d8a6cf3-514d-4e0f-8b60-f336c0ee14b8
 
 	/// Quota Attainment % for the current-year reporting window, for visuals that cross-filter. Quota filter guards apply unchanged.
 	measure 'Quota Attainment % CY' = CALCULATE ( [Quota Attainment %], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: 0.0%
-		displayFolder: Presentation
+		displayFolder: Quota
 		lineageTag: 06cfaaf2-2cee-41f1-bd5d-6eeba5c2c8fd
 
 	/// Quota Variance (Quota-Eligible Sales minus Sales Quota) for the current-year reporting window, signed, for visuals that cross-filter. Quota filter guards apply unchanged.
 	measure 'Quota Variance CY' = CALCULATE ( [Quota Variance], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: +#,0;-#,0;0
-		displayFolder: Presentation
+		displayFolder: Quota
 		lineageTag: 91e40e92-ca94-4846-b6e6-c1f838b24b27
 
 	/// Active Resellers (Accounts Served under a credited representative) for the current-year reporting window, for visuals that cross-filter. Distinct count: totals are recalculated, never summed.
 	measure 'Active Resellers CY' = CALCULATE ( [Active Resellers], 'Calc_Comparison'[Comparison] = "CY" )
 		formatString: #,0
-		displayFolder: Presentation
+		displayFolder: Customers
 		lineageTag: 6d93aa5e-c220-4039-aa74-154969526878
 
 	/// One-line coverage text for the Quota Attainment KPI: the complete quota quarters in the current-year window (same quarters as Quota Notes), or why quota results are blank. Full explanation: Quota Notes.
@@ -2593,6 +2660,7 @@ table *Measures
 			            "Complete quarters: " & _firstLabel & " to " & _lastLabel & " (" & _count & ")"
 			        )
 			    )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: 473ba98a-cea8-405d-8fc5-3daebfd07186
 
@@ -2601,6 +2669,7 @@ table *Measures
 			VAR _attainment = [Quota Attainment % CY]
 			RETURN
 			    SWITCH ( TRUE (), ISBLANK ( _attainment ), BLANK (), _attainment >= 1, "#1E7B45", "#C0392B" )
+		isHidden
 		displayFolder: Presentation
 		lineageTag: ff75036f-988c-45e5-ad16-0759e116689f
 

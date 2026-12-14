@@ -1,5 +1,6 @@
 /// Native field parameter: KPI selector for the Product Performance historical trend. Disconnected; filters nothing. The report slicer must be single-select with Net Sales saved as the default.
 table Param_ProductTrendKPI
+	isHidden
 	lineageTag: 0cd41b47-0c86-4ce0-95bc-fcfed4215757
 
 	/// Sort order of the Product Trend KPI options.
