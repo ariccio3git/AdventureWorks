@@ -637,6 +637,43 @@ All five are valid 8-bit RGBA PNGs (lossless) with identical dimensions. They ar
 
 **Step 32.3 implemented and offline validated (visibility and display folders); Desktop validation pending.**
 
+**Desktop functional validation (user, 2026-12-13): 35 of 35 manual checks passed.** The blank relative variance (Var %) for Gross Margin % in the Executive Overview matrix is intentional: Gross Margin % has no relative variance by design ([metrics.md](metrics.md) §7; `Supports Relative Variance` = False). **Step 32.3 complete.**
+
+### 9.36 Model View organization and Desktop save restoration (Step 32.4, 2026-12-13)
+
+**Layout.** The user arranged all 32 tables in the default **All tables** layout in Desktop from a blueprint, saved, closed Desktop and accepted the layout ([architecture.md](architecture.md) §11.3). The saved `diagramLayout.json` holds 1 layout (selected and default: All tables) with 32 table nodes: none missing, none duplicated, every lineage tag matching the TMDL. Collapsed state persists (each node stores its expanded height). No paths, user names, hosts or credentials.
+
+**Desktop save side effects.** No pre-save snapshot was captured, so the save was compared with the committed `6c93d73` (equivalent: the working tree was clean when Desktop opened). TMDL: **0 files changed.** PBIR: 9 files changed. Each was compared as parsed JSON with sorted keys:
+
+| Visual (page) | Change made by the save | Classification |
+|---|---|---|
+| Sales Representative Scorecard (Reseller) | Saved expansion state removed; Representative level set inactive | Unintended |
+| Account Value Tiers (Reseller) | Column-header `autoSizeColumnWidth` false → true (overrides fixed widths) | Unintended |
+| Channel Trend KPI slicer and trend (Channel) | Saved selection Net Sales → Gross Margin % (left from testing) | Unintended |
+| Customer Concentration (Customer) | Axis label "Share of observed value" → "Net Sales %"; sort by Net Sales Value Decile ascending → share measure descending | Unintended |
+| Monthly Active Consumers; Customer Mix (Customer) | Month Year ascending sort removed | Unintended |
+| Recency by Frequency (Customer) | Field-parameter `nativeQueryRef` only; displayed label unchanged | Harmless |
+| `pages.json` | Opening page Executive Overview → Reseller & Sales Force Analytics | Unintended |
+| Four Customer Analytics visuals | Schema 2.9.0 → 2.15.0 and JSON key order | Serialization |
+
+Bookmarks (including Reset Filters), `report.json`, every `page.json` (visual interactions), the theme and the tooltip pages were unchanged. Desktop also rewrote the logo SVG with identical content.
+
+**Restoration (approved).** The 9 PBIR files were restored to `6c93d73` with `git restore` on their explicit paths. `diagramLayout.json`, the untracked Archive file and the local caches were preserved (hashes unchanged).
+
+| Check | Result |
+|---|---|
+| Report and model definitions against `6c93d73` | All 372 tracked `powerbi/` files match on Git's normalized hash; 371 are byte-identical to a fresh checkout. The logo SVG matches the committed blob byte for byte but has LF line endings, where a Windows checkout writes CRLF |
+| Restored defaults | Executive Overview opening page; Scorecard expansion state; Account Value Tiers fixed widths; Channel Trend KPI default Net Sales; Customer Concentration decile sort; Month Year sort on Monthly Active Consumers and Customer Mix: all present |
+| `check_model_metadata.ps1` | **PASS:** 193 columns, 97 MDX disabled, 91 dependencies |
+| Inventory | 32 tables (18 visible, 14 hidden); 181 measures (85 visible, 96 hidden); 193 columns; 14 relationships; 5 hierarchies; 23 calculation items |
+| Report references | 184 unique, 0 unresolved |
+| PBIR validation (`powerbi-report-author validate`) | 0 errors; 3 warnings (online schemas unreachable) |
+| Model View | 1 layout, 32 of 32 nodes retained |
+
+**Lesson, now a CLAUDE.md rule:** never save Desktop during viewing, validation, slicer testing or screenshot capture; take a pre-save baseline before an intentional save, compare afterwards, and restore unintended changes by explicit path before committing.
+
+**Step 32.4 complete.** The Model View screenshot is deferred to the next controlled Desktop viewing session.
+
 ## 10. Approved exceptions
 
 **Best-practice findings accepted by design (Step 32.1, user decision 2026-12-13).** These are not defects and are not remediated to improve Measure Killer or best-practice ratings. Evidence: §9.34.

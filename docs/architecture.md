@@ -560,12 +560,26 @@ Business rules are in [metrics.md](metrics.md) §7–§8. **Policy: variance tra
 
 ```
 powerbi/
-  AdventureWorks Sales.SemanticModel/   definition/ (TMDL), definition.pbism
+  AdventureWorks Sales.SemanticModel/   definition/ (TMDL), definition.pbism, diagramLayout.json (Model View, tracked since Step 32.4)
   Executive Overview.Report/            the multi-page report (original project name kept), byPath to ../AdventureWorks Sales.SemanticModel
   Executive Overview.pbip
 ```
 
 Thin-report compatibility (live connection, field parameters, calculation group, report-level filters, bookmarks) is validated in milestone 5 ([validation.md](validation.md)).
+
+### 11.3 Model View (Step 32.4, 2026-12-13)
+
+**One comprehensive layout.** The default **All tables** layout holds all 32 tables, arranged manually in Desktop and accepted by the user. No subject-area layouts are created. Placement follows the 14 relationships (all many-to-one, single direction, active, unchanged):
+- Fact_Sales' own dimensions (Date, Sales Channel, Product, Order) form the left column.
+- Fact_SalesQuota sits at the top between Dim_Date and Dim_Employee, with Fact_Sales below it.
+- The shared dimensions (Employee, Customer, Territory) form the next column, with Fact_CustomerSnapshot between Customer and Territory and Fact_ResellerSnapshot beyond them.
+- The 21 disconnected tables are grouped on the right: `*Measures`, `Calc_Comparison` and the `Config_` tables in one column, the `Param_` tables in the next.
+
+**`diagramLayout.json` is tracked in Git** (decision 2026-12-13). It holds only table names, lineage tags, positions, sizes, collapsed state and view options: no paths, user names, hosts or credentials. It preserves the layout for anyone who opens the PBIP in Desktop; GitHub viewers see only JSON, so the portfolio needs a Model View screenshot (deferred to the next controlled Desktop viewing session). Limitations:
+- Microsoft does not support external editing of this file: it is changed only by Desktop.
+- Desktop regenerates a default layout if the file is missing.
+- Nodes are matched by table name and lineage tag, so renaming a table may lose its position.
+- Older Desktop builds may not read newer layout options.
 
 ### 11.1 Model audit and retention decisions (Step 32.1, 2026-12-13)
 
@@ -661,7 +675,7 @@ Milestones 1–6 delivered Executive Overview; milestone 7 onward adds pages to 
 | 10 | **Reseller & Sales Force Analytics page** (B2B reseller accounts, sales force). **Complete (2026-12-13)** | 9 | Design approval (2026-12-12) | [validation.md](validation.md) §9.26–§9.30 |
 | 11 | **Order & Fulfillment Analytics page**. **[Deferred] (2026-12-13):** feasibility review found no meaningful operational variation (discovery §14) | 10 | Feasibility review (Step 30.1); deferral approved (Step 30.2) | Profiling: [data-discovery.md](data-discovery.md) §14 |
 | 12 | **Corporate Branding & Visual Consistency** across the five pages (Step 31): corporate identity and header (31.2), report-wide visual consistency and tooltip alignment (31.3), final visual validation and portfolio screenshots (31.4). **Complete (2026-12-13)** | 10 | Scope approval per step | [validation.md](validation.md) §9.31–§9.33; final visual validation 10 of 10 |
-| 13 | **Semantic Model Organization & Governance** (Step 32; renamed 2026-12-13 from Semantic Model Cleanup & Organization). **In progress.** 32.1 Measure Killer audit and dependency review: **complete (2026-12-13)**, §11.1. 32.2 unused column and measure cleanup: **skipped (2026-12-13)**; the potential saving of about 420 kB does not justify the implementation risk, and every model object is retained (§11.1). 32.3 model object visibility and measure display folders: **implemented and offline validated (2026-12-13)**, §11.2; Desktop validation pending (32.6). 32.4 Model View layout and organization. 32.5 report filter visibility and governance. 32.6 regression validation and Git checkpoint. Scope: preserve the validated report; no object removals or renames and no DAX, Power Query, relationship or calculation group changes; best-practice findings are not remediated only to improve tool ratings ([validation.md](validation.md) §10); optional technical improvements are deferred to Step 37. Remaining work: object visibility, Model View, evaluating `diagramLayout.json` tracking in Git, visual, page and report filter visibility, and evaluating hiding the Filters pane for consumers. Precedes the About page | 12 | Scope approval per sub-step | Regression validation (32.6) |
+| 13 | **Semantic Model Organization & Governance** (Step 32; renamed 2026-12-13 from Semantic Model Cleanup & Organization). **In progress.** 32.1 Measure Killer audit and dependency review: **complete (2026-12-13)**, §11.1. 32.2 unused column and measure cleanup: **skipped (2026-12-13)**; the potential saving of about 420 kB does not justify the implementation risk, and every model object is retained (§11.1). 32.3 model object visibility and measure display folders: **complete (2026-12-13)**, §11.2; Desktop functional validation passed 35 of 35. 32.4 Model View layout and organization: **complete (2026-12-13)**, §11.3; one comprehensive layout, `diagramLayout.json` tracked. 32.5 report filter visibility and governance. 32.6 regression validation and Git checkpoint. Scope: preserve the validated report; no object removals or renames and no DAX, Power Query, relationship or calculation group changes; best-practice findings are not remediated only to improve tool ratings ([validation.md](validation.md) §10); optional technical improvements are deferred to Step 37. Remaining work: visual, page and report filter visibility, evaluating hiding the Filters pane for consumers, the deferred Model View screenshot, and regression validation. Precedes the About page | 12 | Scope approval per sub-step | Regression validation (32.6) |
 | 14 | **About Page & Portfolio Authorship** (Step 33) | 13 | Scope approval | [Pending] |
 | 15 | **Final Portfolio Documentation** (Step 34) | 14 | Scope approval | [Pending] |
 | 16 | **Public GitHub Repository Preparation** (Step 35) | 15 | Explicit approval before any public release | [Pending] |
