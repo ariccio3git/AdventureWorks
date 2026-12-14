@@ -25,8 +25,9 @@ The framework has five gates (§2). Report pages were then accepted page by page
 | Model organization and governance | Manual validation 7 of 7 | §9.38 |
 | About page and navigation | Manual acceptance passed | §9.39 |
 | Portfolio screenshots and final documentation | Screenshots accepted; integrity verified | §9.40 |
-| Publication readiness audit, repository cleanup and licensing | Audit complete; remediation verified; final release check pending | §9.41–§9.42 |
+| Publication readiness audit, repository cleanup and licensing | Audit complete; remediation verified | §9.41–§9.42 |
 | Professional identity and portfolio links | Manual validation 16 of 16; About screenshot recaptured | §9.43 |
+| Final publication readiness check | No publication blocker; repository private, public release not yet approved | §9.44 |
 
 **Not covered or still open:**
 - Nothing is published: live or Service connection behavior is untested (§9.11, §9.39).
@@ -1600,6 +1601,37 @@ Historical reconciliation suites were not rerun: no measure, DAX, relationship o
 **Integrity.** 626 files were hashed before Desktop opened. After Desktop closed without saving (no unsaved changes, no save prompt), only `about.png` differed, including both button definitions and the git-ignored local files. Historical reconciliation suites were not rerun.
 
 **Step 35.3 complete. Step 35.4 is next.** The open items in §9.42 and the technical debt in §9.40 and [architecture.md](architecture.md) §13 are unchanged.
+
+### 9.44 Final publication readiness check (Step 35.4, 2026-12-14)
+
+**Scope.** Read-only checks of the repository, its history and a fresh clone at commit `e92416b`, then documentation updates only. Power BI Desktop stayed closed. No database, refresh or reconciliation suite was run.
+
+| Area | Result |
+|---|---|
+| Security and privacy | Pattern scan of every object in Git history (1,199 file versions, 48 commits): no credential, token, key or secret pattern found. No data cache, database backup or secret-like filename was ever committed. Commit identities are GitHub no-reply addresses. Current files hold none of the redacted identifiers |
+| Accepted exposure | The redacted username and machine name remain in historical file versions (§9.42) |
+| Scanner limitation | No dedicated secret scanner was installed; the scan used custom patterns and cannot replace one |
+| Remote | Only `main`: no other branch, tag or pull request reference, and no Wiki content. Signed-out requests return 404, consistent with a private repository |
+| Clean clone | A fresh clone with long-path support disabled matched the tracked file list (622 files) with no cache, local settings or archive file. 293 relative links resolve case-sensitively; PBIP, report and model references, the deployment script includes and the runbook paths resolve; JSON files parse |
+| Rendering | Static checks only: tables and Mermaid source read. Two rows of the validation-runner table in §4 omit the last cell, which renders blank. Rendering on github.com is a manual check |
+
+**Licensing.**
+
+| Item | Verified | Not verified |
+|---|---|---|
+| Original work | Root `LICENSE` (MIT); README states exclusions, AI-assisted development and Microsoft non-affiliation | |
+| AdventureWorks sample data | [sql-server-samples license](https://github.com/microsoft/sql-server-samples/blob/master/license.txt) is MIT, Copyright (c) Microsoft Corporation; [Microsoft Learn](https://learn.microsoft.com/en-us/sql/samples/sql-samples-where-are/) says the samples are MIT-licensed. No database file is committed | The [release page](https://github.com/microsoft/sql-server-samples/releases/tag/adventureworks) for the backup files states no license |
+| Power BI base theme | Microsoft commits base theme files of this kind in its own MIT-licensed public repositories, for example [fabric-cicd](https://github.com/microsoft/fabric-cicd) (`CY24SU10.json`) and [fabric-samples](https://github.com/microsoft/fabric-samples) (`CY25SU12.json`) | No license grant was found that names `Fluent2-CY26SU10.json`, and no Desktop license clause on redistributing it was located |
+
+The base theme point is judged a residual risk, not a publication blocker. The file is unchanged.
+
+**GitHub settings.** Issues, Projects, Actions logs, secret scanning, push protection, description and topics could not be inspected from this environment and are manual checks before release. No workflow file exists in any commit. No setting or visibility was changed.
+
+**Reproduction.** The clone check covers portability of the files only. The deployment and refresh have not been reproduced on a clean machine (accepted limitation).
+
+**Integrity.** All tracked files under `powerbi/` are byte-for-byte unchanged (SHA-256 before and after). Relative documentation links resolve. Historical reconciliation suites were not rerun.
+
+**Step 35.4 complete. Public release (Step 35.5) requires explicit approval.** The technical debt in §9.40 and [architecture.md](architecture.md) §13 is unchanged.
 
 ## 10. Approved exceptions
 
