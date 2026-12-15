@@ -1,5 +1,14 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "7955d85e9735281c1882",
+  "position": {
+    "x": 416,
+    "y": 654,
+    "z": 90000,
+    "height": 278,
+    "width": 380,
+    "tabOrder": 90000
+  },
   "visual": {
     "visualType": "clusteredColumnChart",
     "query": {
@@ -38,8 +47,8 @@
                 }
               },
               "queryRef": "*Measures.Observed Net Sales Share %",
-              "nativeQueryRef": "Observed Net Sales Share %",
-              "displayName": "Share of observed value"
+              "nativeQueryRef": "Net Sales %",
+              "displayName": "Net Sales %"
             }
           ],
           "fieldParameters": [
@@ -295,7 +304,7 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Customer Snapshot Context"
+                  "Property": "Customer Concentration Subtitle"
                 }
               }
             },
@@ -380,17 +389,21 @@
             }
           }
         }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Customer snapshot as of the Month Ending date; value deciles are fixed per snapshot over the whole Internet population.'"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "name": "7955d85e9735281c1882",
-  "position": {
-    "x": 416,
-    "y": 654,
-    "height": 278,
-    "width": 380,
-    "z": 90000,
-    "tabOrder": 90000
   }
 }

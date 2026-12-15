@@ -2,7 +2,7 @@
 
 How the Phase 1 solution is validated, layer by layer, and where results are recorded. Architecture is in [architecture.md](architecture.md); business rules in [metrics.md](metrics.md); source evidence in [data-discovery.md](data-discovery.md).
 
-## Current status (2026-12-14)
+## Current status (2026-12-15)
 
 The framework has five gates (§2). Report pages were then accepted page by page. "Passed" means the tests recorded for that stage passed on that date and environment; it does not mean every possible case was tested, and earlier suites were not rerun after every later change.
 
@@ -28,11 +28,14 @@ The framework has five gates (§2). Report pages were then accepted page by page
 | Publication readiness audit, repository cleanup and licensing | Audit complete; remediation verified | §9.41–§9.42 |
 | Professional identity and portfolio links | Manual validation 16 of 16; About screenshot recaptured | §9.43 |
 | Final publication readiness check | No publication blocker | §9.44 |
-| Public GitHub release | Released; Gitleaks 0 findings; GitHub full history scan still in progress | §9.45 |
+| Public GitHub release | Released (2026-12-14); Gitleaks 0 findings at that commit | §9.45 |
+| Native cards, Service remediation and final refinements | Implemented in Steps 36.3.3–36.3.9; Service acceptance reported by the report owner | §9.46–§9.53 |
+| Power BI Service publication and Publish to web | Complete 2026-12-15; anonymous public validation 16 of 16 and final heatmap Service validation 7 of 7 (user-reported) | §9.53 |
+| Final screenshots, documentation and GitHub synchronization (Step 36.6.1) | Screenshots recaptured; Gitleaks 0 findings over full history and the working tree; release checks recorded | §9.54 |
 
 **Not covered or still open:**
-- **Security follow-up:** GitHub's full history secret scan was still in progress at the public release; confirm that it completed and review any alerts (§9.45).
-- Nothing is published to the Power BI Service: live or Service connection behavior is untested (§9.11, §9.39).
+- **Security follow-up:** GitHub's secret-scanning alert status and the completion of its full history scan **could not be verified** from this environment (§9.54). The report owner should confirm them in the repository's Security tab.
+- Service and public-web behavior is covered by the report owner's manual results (§9.53), which were not re-executed or independently reproduced. The published report is a static snapshot with no scheduled refresh.
 - Performance optimization is deferred, including the 11.3 s quota attainment query (§9.28).
 - Three stale expectations in older DAX self-check files are deferred; they do not involve the Customer Analytics measures (§9.25).
 - Two report visuals scroll in their default state, and Active Consumers has no composition warning eligibility flag; all deferred to Step 37 ([architecture.md](architecture.md) §13).
@@ -1665,6 +1668,338 @@ The base theme point is judged a residual risk, not a publication blocker. The f
 **Accepted residual risks (report owner).** Redacted identifiers remain in historical commits (§9.42); no license grant was found that names the Power BI base theme file, and the AdventureWorks release page states no license (§9.44); deployment has not been reproduced on a clean machine.
 
 **Step 35.5 complete, with the follow-up above. Next milestone: Step 36, Power BI Service Publication**, which requires explicit approval. The technical debt in §9.40 and [architecture.md](architecture.md) §13 is unchanged.
+
+### 9.46 Native KPI card prototype (Step 36.3.3, 2026-12-14)
+
+**Scope.** Two KPI compositions replaced by native cards with reference labels: Executive Overview **Net Sales** and Reseller **Quota Attainment %**. Six hidden card measures added (`KPI Comparison\Quota Attainment`, [metrics.md](metrics.md) §10.2); no other model object, calculation group, scorecard, chart or SQL object changed. Desktop evidence only: **the Power BI Service result is still open and decides acceptance**.
+
+**Composition.** Net Sales: 3 visuals to 1 (rectangle, card, comparison matrix). Quota: 4 to 2 (card, status line). Interaction entries for removed visuals deleted (382 to 344, 420 to 380); the removed matrices had the same interaction settings as their cards.
+
+**Card queries** (captured from Desktop, then run cold with the 1,362,944 KB query limit that reproduces the Service error):
+
+| Card | Duration | Peak memory |
+|---|---|---|
+| Net Sales, six reporting periods | 0.65 to 0.83 s | 66 to 72 MB |
+| Quota Attainment %, six reporting periods | 0.55 to 0.68 s | 54 to 62 MB |
+
+The replaced quota matrix failed this limit at 1,331 MB.
+
+**Quota regression** (`dax/validation/run_quota_card_checks.ps1`: card against base measures, and against `sql/validation/112_reseller_model_oracle.sql` on the original warehouse tables):
+
+| Run | Result |
+|---|---|
+| Smoke, first case | 155 checks, 0 mismatches |
+| Full run, 8 period cases (all, sales group; representative for 2) | All 36 queries completed with 0 mismatches. The run then stopped on a guard query (below), before printing its total |
+| Guard contexts and default values (`-GuardsOnly`) | 20 checks, 0 mismatches |
+
+Sales group "Not applicable" has no oracle key and was checked against the base measures only. Defaults: 95.0%, PY 98.3%, -3.4 pp, "Complete quarter: Q3 2013".
+
+**Unexplained stall.** The base-measure variance query under a Sales Territory filter timed out once after 158 s (the query before it took 45 s against about 5 s elsewhere). With the engine idle it did not recur: each part and the combined query ran in under 0.6 s cold. No cause was established; it concerns the base measures, not the card measures.
+
+**Net Sales labels.** Compared with the calculation items the old matrix used, over 300 period × territory × category contexts (127 with a blank side): 0 mismatches for CY, PY, Variance, Variance % and color.
+
+**Differences from the old composition.** When PY is blank the card keeps the "PY" heading (the matrix hid the column). The report-page tooltip now covers the whole card, including the comparison values. Reference values line up with the other cards to within about 1 px; the reference headings sit about 4 px lower, a tighter heading-to-value gap than the matrix had.
+
+**Not done.** No model refresh (measure-only change), no Desktop save, no republication. README and architecture object counts are unchanged until the prototype is accepted.
+
+### 9.47 Consolidated Service remediation (Step 36.3.4, 2026-12-14)
+
+**Prototype acceptance.** The user republished the Step 36.3.3 prototype privately and reported all 18 Power BI Service acceptance checks passed, including native reference labels, no column resizing or cell selection, tooltips, Reset Filters, Quota Attainment without resource errors and all six reporting periods.
+
+**Scope.** 28 remaining KPI compositions converted to native cards (30 in total, [report-design-standards.md](report-design-standards.md) §6); explicit interactions for eight local selectors; report-page tooltips for Net Sales by Channel and by Product Category; action tooltips on five Reset Filters buttons; a larger Account Value Tiers tooltip with the tier rule; Reseller Reporting Period limited to MTD, QTD, YTD and R12M and removed from the sync group. No SQL, quota methodology, page name or model object removal. **Desktop evidence only; the Power BI Service result is open and decides acceptance.**
+
+**Defect found and fixed.** A card reference label converts number-like text back to a number: `+127` showed as `127.00` and `-3` as `-3.00`. Numeric variance labels are now bound to numeric measures (`Var` item, signed format). The accepted Net Sales prototype had the same latent defect for variances under 1,000 in magnitude, so the four Net Sales cards now use `Net Sales Card Variance`.
+
+**Equivalence with the replaced compositions** (`dax/validation/run_kpi_card_checks.ps1`): for 18 metrics, value, PY, displayed variance, variance %, variance color, variance = CY − PY and the CY and PY format strings. Three scopes: seven month ends × Fiscal and Calendar × six periods; sales territory × channel; product category × channel.
+
+| Run | Result |
+|---|---|
+| Full run | 55 queries, 22,204 checks, **1 mismatch**: `Gross Margin % CY` was formatted `0.0%`, the base measure `#,0.0%` (visible only from ±1,000%) |
+| After the format fix, Gross Margin % only | 818 checks, 0 mismatches |
+
+A blank variance or variance % is compared as the `N/A` the card shows for blank. Coverage includes positive, negative, zero and N/A variances, except that Returning Customers, Returning Customer Share % and Orders per Active Customer had no negative case in these scopes. The old Returning Customer Share % table also listed a Variance % column; it returned blank in all 204 contexts, so the card omits it.
+
+**Quota card regression** (`run_quota_card_checks.ps1`): 45 queries, 514 checks, 0 mismatches, slowest 5.0 s. 16 oracle keys do not exist (sales group "Not applicable") and are **untested** against SQL; those cases were compared with the base measures. The stall recorded in §9.46 did not recur.
+
+**Card query performance.** The 22 distinct queries Desktop sent for the 30 cards, run cold with the 1,362,944 KB limit for YTD, R12M and Daily (no Daily on the Reseller page): 64 runs, 0 errors, **84 to 778 ms, 10 to 93 MB** peak. The maximum memory is the Gross Margin % card. Targets (under 3 s, under 500 MB) met locally.
+
+**Report checks** (static, plus Desktop screenshots of all pages): 0 integrity problems; 30 native cards, 47 tooltip links, 612 field references; each selector filters one visual and none of the other data visuals; Reseller slicer unsynchronized with four periods and default YTD, the other four synchronized with six; five Reset Filters buttons keep their bookmarks and have the tooltip; no bookmark references a removed visual. `check_model_metadata.ps1` passes. The report validator reports 0 errors and 3 warnings for schemas it could not fetch.
+
+**Value tier tooltip.** The first 420 × 300 layout scrolled and clipped its longest text. At 420 × 330 the longest tier description (tier B, checked with a temporary filter that was then removed) fits without a scrollbar.
+
+**Not tested** (needs a person in the Service): hover behavior of the two new bar tooltips and the tier tooltip in place; clicking Reset Filters; slicer selection effects and cross-page period synchronization; the pane, navigation and appearance checks of earlier steps.
+
+**Object counts.** Measures 181 → 237 (6 quota card, 50 in this step); tables 32, columns 193, relationships 14, hierarchies 5, calculation items 23 unchanged. Report visuals 332 → 274; pages 39 → 40 (34 tooltip pages).
+
+**Not done.** No model refresh, no Desktop save, no republication, no commit. Portfolio screenshots still show the old cards and are recaptured after Service acceptance. Step 36 is not complete; the Step 35 follow-ups (GitHub secret scan confirmation, §9.45; base theme redistribution terms, §9.42) remain open.
+
+### 9.48 Service validation corrections (Step 36.3.5, 2026-12-14)
+
+**Service acceptance of Step 36.3.4** (user, private republication): **29 of 35 checks passed**; the native KPI cards remain accepted. Failed: Account Value Tiers tier name and metrics; its longest description without scrolling; Reseller offers four periods; Daily and WTD elsewhere do not affect Reseller; Reseller selections do not affect other pages; the combined quarterly chart and scorecard check (missing hierarchy icons). Also reported: scrollbars on three Customer card tooltips and alignment on two Reseller tooltips.
+
+| Finding | Root cause | Status of the cause | Correction |
+|---|---|---|---|
+| Tooltip scrollbars | Note text longer than its table; it also scrolled in Desktop. The same fault affected most KPI note pages | Confirmed | 30 tooltip pages resized (420 wide, height per longest text) |
+| Active and New Accounts alignment | Message held by a numeric measure, right-aligned by default | Confirmed | Left alignment |
+| Value Tier tooltip | The description table had almost no spare height. Why the tier name and metrics failed in the Service was not reproduced | Partly established | 480 × 434 layout; tier name in its own table (new hidden measure `Account Value Tier Name`) |
+| Reseller periods (three checks) | The definition and the publishing Desktop session both showed four unsynchronized periods. State saved by the Service for the earlier synchronized slicer is the likeliest explanation | **Probable, not confirmed** | New visual ID `e5f1c8a2b9d34706a1c2`, new filter name; Reset bookmark updated and now stores the four-value filter. No interaction entry referenced the old ID |
+| Missing hierarchy icons | The theme sets `visualHeader.show = false` for all visuals and none overrode it | Confirmed | Drill up, Drill down, Next level and Expand on the five hierarchy visuals; Executive Overview has none |
+
+**Structural validation.** `check_model_metadata.ps1` passes. 0 integrity problems: 275 visuals, 47 tooltip links, 614 field references, 30 native cards, unchanged selector interactions. The report validator reports 0 errors and 3 warnings for schemas it could not fetch (bookmarks are among them).
+
+**Interactive validation** (Desktop, on a scratch copy of the project; the real project was not opened and its data cache is unchanged):
+
+- Each tooltip note was replaced, in the copy only, with its longest text: all note tooltips show in full without scrollbars; Value Tier checked for tier A. The quota note under an unsupported filter was sized by line count, not rendered. The Region Sales and Quota Quarter pages scroll when viewed without a hover filter (all rows listed).
+- Reseller offers MTD, QTD, YTD, R12M. R12M and MTD chosen there left the other four pages unchanged; Daily and WTD chosen elsewhere left Reseller unchanged; the four pages stayed synchronized.
+- Reset Filters on Reseller returned R12M to YTD (button, Ctrl+click) and MTD to YTD (bookmark pane), keeping four options.
+- All five hierarchy visuals show the four icons; next level worked on each, plus drill up and expand on the scorecard. Desktop's editing view also shows filter, focus and menu icons regardless of the setting; their hiding applies in reading view only.
+
+**Quarterly chart and scorecard.** Neither definition nor the logic of their measures had changed in Step 36.3.4. Against SQL on `FactResellerSales` and `FactSalesQuota` for Nov 30, 2013: 8 quarters (quota, eligible sales, attainment; none for the quarter in progress) and 17 representatives for fiscal YTD (net sales, quota, attainment, variance): 92 checks, 0 mismatches. A territory filter blanks quota and attainment. No calculation or chart change.
+
+**Defect found on opening, fixed.** The user's first open of the project failed: the bookmark filter added for the Reseller slicer carried `isHiddenInViewMode` and `isLockedInViewMode`, which the bookmark schema does not allow (they belong only in the visual's own filter, where they remain). The report validator had skipped that schema, so its 0 errors did not cover the file. Both properties were removed. On Desktop 2.160.1233.0, a scratch copy with them reproduced the error and loaded no report; a copy of the fixed project opened without it, and Reset Filters returned R12M to YTD with four periods. The earlier interactive session had rendered a copy that contained them; why is not established.
+
+**Observed, not changed in this step.** Reset Filters on Reseller leaves the scorecard collapsed to sales groups, while the page opens with groups expanded; the bookmark's scorecard entry is as committed. Step 36.3.6 (§9.49) makes the collapsed state the default.
+
+**Object counts.** Measures 237 → 238; report visuals 274 → 275; tables, columns, relationships, hierarchies, calculation items and pages unchanged.
+
+**State at the end of the step.** Service validation of all six failed checks and the tooltip findings was pending. No refresh, Desktop save, republication or commit was done by the step.
+
+**Service acceptance of Step 36.3.5** (user, private republication): **22 passed, 0 failed, 0 not tested**. All previously reported Service defects are resolved.
+
+### 9.49 Hierarchy default levels (Step 36.3.6, 2026-12-14)
+
+**Standard.** Every visual with a drillable hierarchy opens at its top level, and Reset Filters returns it there ([report-design-standards.md](report-design-standards.md) §2).
+
+| Page | Visual | Hierarchy | Default level | Visual definition |
+|---|---|---|---|---|
+| Product Performance | Product matrix | Category › Subcategory › Product | Category | Already at top |
+| Product Performance | Gains and declines bar | Subcategory › Product | Subcategory | Already at top |
+| Channel & Territory Performance | Sales Territory matrix | Group › Country › Region | Group | Already at top |
+| Customer Analytics | Customer Territory matrix | Group › Country › Region | Group | Already at top |
+| Reseller & Sales Force Analytics | Sales Representative Scorecard | Sales Group › Representative | Sales Group (three groups) | Representative set inactive; saved expansion removed (expanded since Step 29.4) |
+
+Executive Overview has no hierarchy visual, and no tooltip or About page has one. The four page Reset bookmarks now store `activeProjections` with the top-level field for the five visuals. No SQL, DAX, TMDL, sorting, formatting, interaction or slicer state changed: five files (one visual, four bookmarks).
+
+**Schema and structure.** The five bookmarks validate against the published bookmark schema 2.1.0 (the declared 2.2.0 is not published); the same check rejects the Step 36.3.5 defect. `powerbi-report-author validate`: 0 errors, 3 schema-unreachable warnings. 0 integrity problems (275 visuals, 617 field references).
+
+**Interactive validation** (Desktop, on a scratch copy whose edited files are byte-identical to the project's). On each of the five visuals, Expand all and Next level, then Reset Filters, returned the top level; so did expanding one row on the four matrices and drilling into one bar on the bar chart. Sort order and the four header icons remained.
+
+**Actual project** (`Executive Overview.pbip`, Desktop 2.160.1233.0). Opened without report definition errors; all five analytical pages showed the top level and default slicers; no unsaved changes; closed without a save prompt. No file changed by opening it, and the data cache is unchanged.
+
+**Pending Service validation.** Hierarchy defaults and Reset Filters on the five visuals. Choose **Reset to default** first, or the Service may show a previously saved drill state.
+
+**Service acceptance of Step 36.3.6** (user, private republication): **6 passed, 0 failed, 0 untested.** The user then saved and republished from Desktop; the baseline comparison of that save is in §9.50.
+
+### 9.50 Final analytical and visual refinements (Step 36.3.7, 2026-12-15)
+
+**Baseline after the user's Desktop save.** Desktop was closed (0 processes). All 375 files under `powerbi/` were compared with the end-of-36.3.6 hashes: 9 changed, 0 added, 0 removed. The data cache hash was unchanged. The user's intentional changes were preserved; nothing was restored.
+
+| Changed file | Change | Disposition |
+|---|---|---|
+| Both `.pbi/localSettings.json` (model, report) | Machine binding signature only (gitignored) | Ignored |
+| `%2AMeasures.tmdl` | One blank line | Serialization only |
+| Value Tier tooltip, five tables | Schema 2.9.0 → 2.15.0; `autoSizeColumnWidth` false → true | **Intentional (user); kept**, now `growToFit` (below) |
+| Account Value Tiers (Reseller) | `autoSizeColumnWidth` false → true, custom widths left in place | Kept, now `growToFit`, widths removed (below) |
+
+**Scope.** One coordinated package approved by the step prompt. No SQL object, source table, relationship, quota rule, KPI card, hierarchy default or `diagramLayout.json` changed. No refresh, republication, commit or push.
+
+**Changes.**
+
+| Request | Change |
+|---|---|
+| B. Variance labels | Executive Overview *Net Sales by Channel* and *Net Sales by Product Category* now put the existing hidden measure `Net Sales CY Variance Label` on the current-year bar: its value (bar length) is Net Sales CY and its dynamic format string prints Net Sales Variance % (N/A, N/M preserved). Label position Outside end, prior-year label off, sorted by the label measure descending, colors, sorting and the report-page tooltips unchanged. Inner padding 12% (channel), 10% (category); Channel & Territory *Net Sales by Channel* 12%, *Net Sales by Region* 5% (outer 0, fixed category width removed, container spacing tightened) |
+| C. Subtitles | Business-question subtitles on 25 analytical visuals (inventory in [report-design-standards.md](report-design-standards.md) §15). Relocated methodology is in each visual's accessible description (alt text) and, where one already existed, its tooltip. Snapshot visuals use three new hidden measures that show the question, or the snapshot-context message when no snapshot exists |
+| D. Product gains and declines | Container spacing (title, subtitle, plot area) 0, padding 2/2, inner padding 12%, outer 0: all ten bars (top 5 and bottom 5) show without a scrollbar; hierarchy navigation, sort, calculations and tooltips unchanged |
+| E. Regional chart | Renamed *Regional Sales Gains and Declines*; plots every region by the new hidden measure `Territory Net Sales Change` (the top-N logic is not used; its measures stay in the model), sorted descending, green/red by `Territory Net Sales Change Color`, tooltips Net Sales CY and PY. **Finding:** the old chart showed 6 of 10 regions; Germany and Australia were excluded because `Net Sales Change` is blank when a channel in the region has sales in only one window. `Territory Net Sales Change` applies the same period-validity rule over the whole slicer selection instead of per region, so the ten regional changes add up to the KPI variance (+8,989,492) |
+| F. Customer Purchase Frequency | Replaces *Customer Mix by First Purchase Year* at the same position (visual id kept). Method: [metrics.md](metrics.md) §9. New disconnected table `Param_PurchaseFrequency` and four measures. Customer Mix measures retained |
+| G. Account Value Tiers tooltip | The four metric headers were wider than the table, which scrolled and clipped the last column. Headers shortened (*Net Sales T12M*, *Share T12M*, *Gross profit T12M*, *Margin % T12M*, *Declining accounts*), the definitions (declining, T12M, standard cost) moved into `Account Value Tier Notes`, all tables `growToFit`, custom widths removed and the page re-laid (heights 56, 52, 172, 54, 66; ends at 418 of 434). Accounts and Declining accounts counts are visible |
+| H. Table sizing | [report-design-standards.md](report-design-standards.md) §7 *Table and matrix sizing*; Account Value Tiers set to `growToFit` (its six custom widths removed). All other analytical tables and matrices were already `growToFit` and no custom-width tooltip table was changed |
+
+**Customer Purchase Frequency: actual distribution** (default filters: fiscal YTD, Jul 1 to Nov 30, 2013, Internet, all territories; 8,961 active consumers):
+
+| Orders | Customers | Share | Net Sales | Net Sales per customer |
+|---|---:|---:|---:|---:|
+| 1 | 8,286 | 92.5% | 6,949,608.79 | 838.72 |
+| 2 | 582 | 6.5% | 836,423.78 | 1,437.15 |
+| 3 | 50 | 0.6% | 15,565.41 | 311.31 |
+| 4 | 9 | 0.1% | 1,942.48 | 215.83 |
+| 5 | 2 | 0.0% (0.02%) | 7,072.25 | 3,536.13 |
+| 6+ | 32 | 0.4% | 13,837.82 | 432.43 |
+
+The long-tail group starts at 6 because the profiled maximum is 19 orders (R12M: 38 customers with 6 or more, 0.2%) and a group starting at 10 would have held 14 customers.
+
+**Independent SQL reconciliation** (original warehouse `FactInternetSales`, distinct `SalesOrderNumber` per `CustomerKey`, `OrderDate` inside the window; DAX through the live engine):
+
+| Scenario | Result |
+|---|---|
+| Fiscal YTD, all territories | Customers 8,286 / 582 / 50 / 9 / 2 / 32 and the six Net Sales amounts equal SQL to the cent; sum 8,961 = Active Consumers CY |
+| R12M | 13,481 / 2,031 / 300 / 68 / 20 / 38, sum 15,938 = Active Consumers CY; the six Net Sales amounts equal SQL (to the cent) |
+| YTD, Australia | 1,732 / 215 / 16 and no customer in 4+ groups; sum 1,963 = Active Consumers CY; Net Sales equal SQL |
+| MTD (November) | 1,995 / 35 / 4 / 0 / 2 / 0 equal SQL |
+| Daily | 60, all in the first group |
+| Empty context (no Consumer) | every group blank |
+| Percentages | Sum to 100% in each case; an empty group while others have customers shows 0 customers and 0.0% |
+| Order counting | Distinct orders (`Fact_Sales[Order Key]`), not lines: 8,961 customers and 9,943 distinct orders in the default window |
+
+**Query performance** (live engine, no cache warm-up): the whole group table (six groups, four measures, default window) 74 ms; R12M 134 ms; Australia 91 ms; MTD/Daily/empty combined 225 ms. 26 storage-engine queries, about 20 MB peak. Well inside the 60 s watchdog.
+
+**Desktop interaction checks** (scratch copy; the real project was not opened until the end): Reporting Period R12M changed the chart to 84.6% / 12.7% / 1.9% / 0.4% / 0.1% / 0.2% (SQL: 84.6%) and Reset Filters returned 92.5%; the territory matrix, Month Ending, Calendar and Reset behavior are unchanged (the chart is the same interaction target as before: NoFilter from selectors and cards, DataFilter from the territory matrix). All of Product, Channel & Territory, Customer, Reseller and Executive Overview were captured: no clipped labels, no scrollbar on the Product gains chart, regional chart, Value Tier tooltip, Account Value Tiers or the Executive territory matrix (its spacing was tightened because the new subtitle clipped the last row). *Net Sales by Region* still shows a scrollbar for its tenth region: ten regions with two bars each exceed the plot height of a 278 px row even at zero fixed category width. The baseline used a fixed category width of 16 px with the same constraint; the scrollbar was not compared with the baseline render.
+
+**Findings.**
+
+- A subtitle measure that *calls* another measure (`Customer Snapshot Context`) rendered as the visual title in Desktop although the DAX result was correct; self-contained measures render. The three new subtitle measures therefore repeat the snapshot-context logic.
+- Opening a project whose model gained a calculated table shows the Desktop banner "One or more calculated tables need to be manually refreshed" (the table was not in the data cache). The chart still rendered: the query engine computed the tiny `DATATABLE`. **Choosing Refresh now was not done.** A full publish calculates the table in the Service. Do not accept the banner's Refresh on the real project without approval; it recalculates only calculated tables, never the SQL sources.
+- The `assets/screenshots` portfolio images predate this step and are not refreshed.
+
+**Structural validation.** `check_model_metadata.ps1` PASS (197 columns, 97 MDX disabled); `powerbi-report-author validate` 0 errors (3 schema-unreachable warnings); five bookmarks valid against schema 2.1.0; 0 integrity problems (275 visuals, 615 field references, 30 native cards, 47 tooltip links).
+
+**Object counts.** Tables 32 → 33 (19 visible, 14 hidden); measures 238 → 247 (85 → 89 visible, 153 → 158 hidden); columns 193 → 197; relationships, hierarchies, calculation items, pages and visuals unchanged.
+
+**State.** Service acceptance of this step is pending. Step 36 is not complete. Outstanding Step 35 follow-ups (GitHub secret-scan confirmation, §9.45; base-theme redistribution terms, §9.42) and Step 37 technical debt are unchanged.
+
+### 9.51 Final formatting and Calendar filter correction (Step 36.3.8, 2026-12-15)
+
+**Service acceptance of Step 36.3.7** (user, private republication): **23 passed, 0 failed, 0 untested.** The user also reported additional formatting observations (placement and size of Customer Purchase Frequency, number abbreviation in the Recency by Frequency matrix, Sales Channel textbox radius, bar thickness) and one functional defect: the Calendar slicer did not filter Customer Purchase Frequency in the Service.
+
+**Safeguards.** Backup of `powerbi`, `docs`, `dax`, README before editing; Desktop closed before external edits (0 processes); no refresh, no SQL object change, no `diagramLayout.json` edit, no save; no commit, push or republication. The data cache file is unchanged.
+
+**Calendar defect investigation.**
+
+| Check | Result |
+|---|---|
+| Page `visualInteractions` | The Calendar slicer has no entry for the chart (default Filter); it has NoFilter only for the snapshot matrix and Customer Concentration (by design). Sync group `CalendarType` intact on all five pages |
+| Calculation | `Purchase Frequency Customers` and `Net Sales` read `[CY Window Start]`/`[CY Window End]`, which switch on `[Selected Calendar Type]` for YTD |
+| Desktop behaviour | Fiscal YTD 8,286 / 582 / 50 / 9 / 2 / 32 (8,961); Calendar YTD 13,595 / 1,841 / 274 / 67 / 21 / 36 (15,834); chart shows 92.5% -> 85.9% for 1 order. Calendar, Daily, R12M and Reset Filters verified in Desktop |
+| SQL (original `FactInternetSales`, distinct `SalesOrderNumber` per customer, orders in the window) | Fiscal YTD 2013-11-30: 8,286 / 582 / 50 / 9 / 2 / 32 = 8,961; Calendar YTD 2013-11-30: 13,595 / 1,841 / 274 / 67 / 21 / 36 = 15,834; Fiscal YTD 2013-03-31: 4,666 / 366 / 15 / 10 / 5 / 5 = 5,067; Calendar YTD 2013-03-31: 3,374 / 117 / 13 / 10 / 4 / 5 = 3,523. DAX equals SQL in all four windows; group Net Sales equals SQL to the cent (5,831,217 and 2,678,946 at 2013-03-31) |
+| Other periods | Daily, WTD, MTD, QTD and R12M give the same window for Fiscal and Calendar (verified at 2013-03-31 by DAX); no Calendar effect is expected there |
+
+**Finding.** Neither a missing interaction nor a calculation that ignores Calendar Type was found: the chart follows the Calendar slicer in Desktop for every window in which Fiscal and Calendar differ (YTD). **The defect could not be reproduced locally, so no logic change was made.** One expected behaviour can look like a defect: outside YTD, Fiscal and Calendar are identical. To make the cause visible in the Service the chart tooltip now shows the "Reporting window" (dates and Calendar selection). **Service re-check requested:** with Reporting Period = YTD, toggle Calendar and hover the 1 order bar: Jul 1, 2013 to Nov 30, 2013 (Fiscal) with 8,286 customers versus Jan 1, 2013 to Nov 30, 2013 (Calendar) with 13,595. If the Service differs, send the Reporting Period, Month Ending and the tooltip text. The defect stays open until Service acceptance.
+
+**Shared frequency groups.** The six-group set was kept (the 380 x 278 slot shows all six bars without scrolling, about 44 px per category); no reduction to five or four was necessary. The imported snapshot already holds `Orders To Date`, so no SQL change or refresh was needed. Default distribution (fiscal YTD, all territories): 8,286 / 582 / 50 / 9 / 2 / 32 of 8,961 (92.5% / 6.5% / 0.6% / 0.1% / 0.0% / 0.4%).
+
+**Recency by Frequency reconciliation** (snapshot 2013-11-30, independent SQL on `FactInternetSales`: distinct orders to date per customer, recency by days since last order): all 16 populated Recency x group cells equal DAX for customers, Net Sales and Gross Profit (for example 0-90 days: 3,198 / 1,845 / 528 / 67 / 24 / 41 customers; Net Sales 1,719,521 / 4,918,755 / 2,388,187 / 203,206 / 139,790 / 94,663). Totals: 16,836 customers, 27,438,622 Net Sales, 11,279,092 Gross Profit; the group totals, recency totals and grand total agree, and 16,836 equals the previous 1, 2, 3+ total. The old 3+ column equals the sum of the 3, 4, 5 and 6+ groups (0-90 days: 660 = 528 + 67 + 24 + 41). Territory filter at another snapshot (Australia, 2012-06-30): 1,255 customers and 3,466,776 Net Sales equal SQL; groups without customers stay blank. All three selector options render in Desktop (Customers, Net Sales, Gross Profit) with full whole numbers, no scrollbar, the heatmap and legend; Reset Filters returns the Customers default.
+
+**Performance.** Matrix grid with all four measures including the heatmap: 266 ms cold, 4.1 MB; with the heatmap over a selected metric 115 ms, 6.3 MB. Purchase Frequency measures with the new window measure: 146 ms, 36 MB peak.
+
+**Visual validation (Desktop, scratch copy, then the actual project).** Positions swapped; six bars fit with no scrollbar; matrix columns match the chart groups; Sales Channel textbox radius 6; rendered bar thickness: Executive Net Sales by Product Category 21 px (reference), Executive Net Sales by Channel 21-22 px (was 41), Channel & Territory Net Sales by Channel 21 px (padding 59; 23 px at an intermediate 55; the original padding 12 was not measured). Interactions: the metric selector changes only the matrix; Calendar, Reporting Period and Reset Filters verified on the chart. A 100% label overlapped its bar in the narrower slot (Daily): value axis end raised from 1.1 to 1.22.
+
+**Defects found and corrected during the step.** The first scratch open reported "Measure 'Lifecycle Net Sales' has both FormatString property and FormatStringDefinition property" (the K/M definition was not removed with its format); `REMOVEFILTERS` cannot mix columns of two tables in one call (separate calls). `check_model_metadata.ps1` does not detect the first problem; only a Desktop open does.
+
+**Structural validation.** `check_model_metadata.ps1` PASS (197 columns, 97 MDX disabled); `powerbi-report-author validate` 0 errors (3 schema-unreachable warnings); bookmarks valid against schema 2.1.0; 0 integrity problems (275 visuals, 616 field references). The actual project opened with no report or model definition errors; only page switches and one hover were performed; `hasUnsavedChanges` false; closed without a save prompt; all 376 files under `powerbi/` hash-identical before and after the open.
+
+**Object counts.** Measures 247 -> 248 (hidden 158 -> 159); tables, columns, relationships, hierarchies, calculation items, pages and visuals unchanged.
+
+**State.** Service acceptance of this step is pending; the Calendar defect is open until the Service re-check. Step 36 is not complete. Outstanding Step 35 follow-ups (GitHub secret-scan confirmation, §9.45; base-theme redistribution terms, §9.42) and Step 37 technical debt are unchanged.
+
+### 9.52 Matrix-wide heatmap formatting (Step 36.3.9, 2026-12-15)
+
+**Service acceptance of Step 36.3.8** (user, private republication): **14 passed, 1 failed, 0 not tested.** The Calendar slicer behavior is accepted; all other changes are accepted except the heatmap: its colors looked normalized independently by frequency column.
+
+**Safeguards.** Backup of `powerbi`, `docs`, README and a 376-file hash baseline before editing; Desktop closed before external edits; no refresh, no SQL change, no save, no commit, push or republication; the data cache is unchanged. Only `%2AMeasures.tmdl` changed under `powerbi/` (one line of DAX and the measure description); no report file changed.
+
+**Confirmed root cause.** `Lifecycle Heatmap Color` finds the lowest and highest cell with the cell's own filters removed. Step 36.3.8 removed only `Param_PurchaseFrequency[Purchase Frequency]`. The matrix groups its columns by that column **and its sort column** (`Purchase Frequency Sort`), so the sort-column filter of the cell stayed in the context and restricted the scale to the cell's own column: each column was scaled from its own minimum to its own maximum. A query grouped by the label alone (the 36.3.8 test) did not show it; a query grouped like the matrix (label and sort column) reproduced it: with Customers, 41 (6+ orders), 24 and 67 (4 orders) were all the darkest shade while 3,198 was mid-blue. The recency side was already correct because `Recency Band Sort` is removed explicitly.
+
+**Change.** One argument: `REMOVEFILTERS ( 'Param_PurchaseFrequency'[Purchase Frequency] )` became `REMOVEFILTERS ( 'Param_PurchaseFrequency' )` (the whole group table, in its own call: a call cannot mix columns of two tables). No measure was added. The matrix, the conditional-formatting entries, the legend, the nine swatches and the palette (#EEF4FC to #5B9BE0, linear) are unchanged. Equal minimum and maximum (a single populated cell, or all equal) gives the darkest shade through `DIVIDE ( ..., 1 )`; blanks are skipped by `MINX`/`MAXX`; zero and negative values are colored (`ISBLANK` is the only exclusion).
+
+**Minimum and maximum detail cells, snapshot 2013-11-30, all territories** (grouped like the matrix, four recency rows by six groups, totals excluded):
+
+| Metric | Minimum cell | Color | Maximum cell | Color |
+|---|---|---|---|---|
+| Customers | 3 (91-180 days, 5 orders) | #EEF4FC | 3,946 (181-365 days, 1 order) | #5B9BE0 |
+| Net Sales | 879 (91-180 days, 5 orders) | #EEF4FC | 5,023,953 (181-365 days, 2 orders) | #5B9BE0 |
+| Gross Profit | 468 (91-180 days, 5 orders) | #EEF4FC | 2,032,189 (0-90 days, 2 orders) | #5B9BE0 |
+
+Color is monotonic in value across all 16 cells for each metric (for example Customers: 3,946 #5B9BE0, 3,198 #77ACE5, 2,853 #84B4E8, 1,845 #A9CAEF, 1,589 #B3D0F1, 1,392 #BAD5F2, 893 #CDE0F6, 528 #DAE8F8, 316 #E2EDFA, 102 #EAF2FB, 67 #ECF3FC, 41 #EDF3FC, 35 #EDF3FC, 24 #EDF4FC, 4 and 3 #EEF4FC), whatever the column. Identical values get identical colors: in Europe at the latest snapshot 190 customers in two different cells (0-90 days, 3 orders; Over 365 days, 1 order) are both #D8E7F8. Colors are blank for every row total, column total and the grand total (0 non-blank in the 11 total contexts: 4 row totals, 6 column totals, the grand total), and for blank cells.
+
+**Context.** Colors recalculate with the filters: Europe (latest, Customers) minimum 4 and maximum 1,236 (#5B9BE0); all territories at 2013-06-30 (Net Sales) maximum 5,139,742 (Over 365 days, 1 order); Australia at 2012-06-30 (Customers) maximum 399; first snapshot 2011-01-31 has a single populated cell (158 customers) and receives the darkest shade; Australia selected in the Desktop slicer shows three group columns (empty groups drop out) with one scale. Equal range: two equal values give t = 1 (no division by zero). Negative and zero: no populated cell is negative or zero in the data, so the arithmetic was checked on a synthetic set (-50, 0, 100 give 0.000, 0.333, 1.000); the measure excludes only blanks.
+
+**Unchanged.** Matrix values and totals (16,836 customers; 27,438,622 Net Sales; 11,279,092 Gross Profit; every cell as in §9.51), layout, six frequency groups, numeric formatting, selector, legend. Verified in Desktop for all three selector options.
+
+**Performance** (cold cache, matrix query with row and column subtotals, sort columns, Net Sales and the heatmap color, 80 rows): 147 ms, 10.4 MB peak, 30 storage-engine queries (36.3.8: 266 ms and 4.1 MB for the first grid with the old scale logic; the established targets of tens to hundreds of milliseconds and tens of MB are kept).
+
+**Structural validation.** `check_model_metadata.ps1` PASS; `powerbi-report-author validate` 0 errors. The actual project opened with no report or model definition errors; only a page switch was performed; `hasUnsavedChanges` false; closed without a save prompt; all 376 files hash-identical before and after the open.
+
+**State.** Service acceptance of this step is pending. Step 36 is not complete. Outstanding Step 35 follow-ups (GitHub secret-scan confirmation, §9.45; base-theme redistribution terms, §9.42) and Step 37 technical debt are unchanged.
+
+### 9.53 Power BI Service publication and Publish to web (Steps 36.4–36.5, 2026-12-15)
+
+**Scope and evidence.** These are the report owner's results, reported to the assistant at the start of Step 36.6.1. They were not re-executed there, and the individual check lists are not reproduced in this repository.
+
+| Item | Result | Date |
+|---|---|---|
+| Private Power BI Service publication | Complete | 2026-12-15 |
+| Final heatmap Service validation (Step 36.3.9 acceptance) | 7 of 7 passed | 2026-12-15 |
+| Publish to web | Complete | 2026-12-15 |
+| Anonymous public validation of the published report | 16 of 16 passed | 2026-12-15 |
+| Outstanding functional defects reported | None | 2026-12-15 |
+
+**Public report.** [Interactive Power BI report](https://app.powerbi.com/view?r=eyJrIjoiNzc2ZTVkZTMtZDI4OC00ZmZhLWJmNmYtNjRlMTY5ZjUyY2ZlIiwidCI6IjBlYjM1ODE2LWZiZTItNGEzYy1iNjlkLTMwNTkwZjYxMDk1YiJ9). The link is a Publish to web address: it contains a resource key and the tenant identifier by design, and it gives anyone with the link read access without a Microsoft sign-in. Its address is also in the README.
+
+**Hosting approach.** Static imported data; the fixed historical cutoff (2013-11-30) makes the published numbers stable; no scheduled refresh is required or documented as configured ([architecture.md](architecture.md) §11.7, [metrics.md](metrics.md) §4).
+
+**Carried forward.** Two Service checks were left open by earlier steps: the Filters pane hidden in reading view (§9.37, §9.38) and the information buttons opening the hidden About page (§9.39). Whether the owner's checks included them is not recorded here; confirm if it matters. The report was frozen after acceptance: no analytical or design change followed.
+
+### 9.54 Final screenshots, documentation and GitHub synchronization (Step 36.6.1, 2026-12-15)
+
+**Scope.** Portfolio screenshots, README and documentation, targeted security follow-ups and release checks. No SQL, DAX, model, report-design, refresh, save, republication, public-embed or LinkedIn change. Historical reconciliation suites, DAX suites and manual Service tests were not rerun: the owner's Service and public results (§9.53) are the acceptance evidence.
+
+**Baseline.** Last commit and `origin/main` were both `5591759`. 257 pending entries (189 modified, 61 deleted, 7 untracked) held the accepted Step 36.3.x remediation. A local backup outside the repository and a SHA-256 baseline of 573 files were taken before any change; accepted remediation changes were not restored or overwritten. Power BI Desktop was not running. Inventory recounted from the files:
+
+| Object | Count |
+|---|---|
+| Report pages | 40 directories: 5 analytical, About (hidden), 34 tooltip pages |
+| Tables · measures · columns | 33 · 248 · 197 |
+| Relationships · hierarchies · calculation items | 14 · 5 · 23 |
+| Native KPI cards (`cardVisual`, 242 wide) | 30 |
+| Visual definitions | 275 (207 on analytical pages and About, 68 on tooltip pages) |
+| Bookmarks | 5 |
+
+**Screenshots.** All six report screenshots were recaptured from the final report. The enterprise model screenshot was kept (below).
+
+| File (`assets/screenshots/`) | Dimensions | Size (bytes) |
+|---|---|---|
+| `executive-overview.png` | 2326 × 1366 | 250,355 |
+| `product-performance.png` | 2326 × 1366 | 260,541 |
+| `channel-territory-performance.png` | 2326 × 1366 | 227,995 |
+| `customer-analytics.png` | 2326 × 1366 | 205,020 |
+| `reseller-sales-force-analytics.png` | 2326 × 1366 | 206,205 |
+| `about.png` | 2326 × 1366 | 260,338 |
+| `enterprise-model.png` (kept) | 2031 × 1165 | 489,527, unchanged byte for byte |
+
+- **Method.** A scratch copy of `powerbi/` was opened in Desktop, so the real project and its data cache were never opened; the report's own default state was captured (Month Ending *Latest*, YTD, Fiscal, hierarchies at the top level, nothing selected). Window and cropping details are in [report-design-standards.md](report-design-standards.md) (Portfolio screenshots). Canvas edges were checked on every capture; nothing was resized, resampled or upscaled.
+- **Content reviewed.** Native KPI cards with variance labels; business-question subtitles; the Customer Purchase Frequency chart; the Recency by Frequency matrix, expanded, with matrix-wide heatmap colors; the Reseller page's MTD, QTD, YTD and R12M period slicer; hierarchies at their top level; About with both links and no selected tab. Numbers shown match the accepted state (for example Net Sales 22,199,966 and 14,375,515 for Reseller).
+- **Not refreshed, not saved.** The copy's `hasUnsavedChanges` was false and it closed without a prompt; only the Desktop process started for the capture was closed.
+- **Integrity.** After the session, 573 of 573 files were compared with the baseline: only the six screenshots differed; no file was added or removed.
+- **Why the Model View image was kept.** It shows 32 of 33 tables and omits the calculated `Param_PurchaseFrequency` table. `diagramLayout.json` has no node for it and is changed only by Desktop; a new capture would need a Desktop save, which was out of scope. The README says so. Refresh both at the next intentional Desktop save.
+
+**Security follow-ups.**
+
+| Item | Result |
+|---|---|
+| Scanner | Gitleaks 8.30.1, default rules, redacted output; the portable build used in Step 35.5, zip SHA-256 matched the checksum file saved with the download; a planted fake token and key were detected first (2 rules), confirming that the scanner reports findings |
+| Full Git history, 50 commits | 0 findings |
+| Commit `5591759` (previously unscanned) | 0 findings |
+| Working tree, 10.7 MB (includes every pending release file; git-ignored cache excluded by path) | 0 findings |
+| Final staged release diff (725 KB, text and JSON; PNG images not scanned) | 0 findings, scanned before the commit |
+| GitHub secret-scanning alerts and full history scan | **Not verifiable here:** the alerts endpoint returns 401 without authentication and the GitHub CLI is not installed. The unauthenticated repository API confirms only: public, MIT license, default branch `main`. Owner to confirm in the Security tab |
+| Microsoft base theme redistribution terms | Unchanged and still unverified; accepted residual risk (§9.44) |
+
+A clean scan does not guarantee that no secret exists: detection relies on known patterns and entropy, PNG images are not scanned as text, and GitHub-side content was not covered. Accepted residual risks (§9.42, §9.44, §9.45) are preserved, and Git history was not rewritten. The public report link is a deliberately public identifier and is not a secret.
+
+**Release integrity checks.**
+
+| Check | Result |
+|---|---|
+| `dax/validation/check_model_metadata.ps1` | PASS: 197 columns, 93 MDX dependencies checked, no violations |
+| `powerbi-report-author validate` (report) | 0 errors, 3 warnings (schemas unreachable offline: report, bookmark and visual container; same as before) |
+| Visual definitions | 275 of 275 parse |
+| Page, bookmark, tooltip and visual references | 317 distinct identifiers resolved, 0 dangling; 5 bookmark files match the bookmark index |
+| SQL, DAX validation suites, assets (theme, branding) | No change; only two validation runners are new (`run_kpi_card_checks.ps1`, `run_quota_card_checks.ps1`), both referenced by the documentation and containing no credentials |
+| Data cache and machine settings | `.pbi/cache.abf` and `localSettings.json` are git-ignored and are not staged |
+
+**Remaining limitations and technical debt.** Step 37 items (the two scrolling visuals, the Active Consumers composition flag, three stale DAX self-check expectations, the 11.3 s quota query, repeated quota rules and tier text) are unchanged and not started. The Model View image and layout omit `Param_PurchaseFrequency`. The data cache predates that calculated table, so Desktop shows a refresh banner on open. Publish to web is public. The deployment has not been reproduced on a clean machine.
+
+**State.** Step 36.6.1 documentation and release are recorded here. **LinkedIn promotion and project closure are not done.**
 
 ## 10. Approved exceptions
 

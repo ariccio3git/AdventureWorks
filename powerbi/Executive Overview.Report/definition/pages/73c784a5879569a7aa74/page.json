@@ -3,8 +3,8 @@
   "name": "73c784a5879569a7aa74",
   "displayName": "Tooltip Net Sales per Active Customer",
   "displayOption": "ActualSize",
-  "width": 340,
-  "height": 248,
+  "width": 420,
+  "height": 275,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {

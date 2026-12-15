@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "c9e1a3b5d7f80246f002",
   "position": {
     "x": 8,
-    "y": 120,
+    "y": 352,
     "z": 42000,
-    "height": 92,
-    "width": 324,
+    "height": 66,
+    "width": 464,
     "tabOrder": 42000
   },
   "visual": {
@@ -28,7 +28,7 @@
               },
               "queryRef": "*Measures.Account Net Sales T12M",
               "nativeQueryRef": "Account Net Sales T12M",
-              "displayName": "Net Sales, trailing 12 months"
+              "displayName": "Net Sales T12M"
             },
             {
               "field": {
@@ -43,7 +43,7 @@
               },
               "queryRef": "*Measures.Account Net Sales T12M Share %",
               "nativeQueryRef": "Account Net Sales T12M Share %",
-              "displayName": "Share of T12M Net Sales"
+              "displayName": "Share T12M"
             },
             {
               "field": {
@@ -58,7 +58,7 @@
               },
               "queryRef": "*Measures.Account Gross Profit T12M",
               "nativeQueryRef": "Account Gross Profit T12M",
-              "displayName": "Gross profit T12M (standard cost)"
+              "displayName": "Gross profit T12M"
             },
             {
               "field": {
@@ -73,7 +73,7 @@
               },
               "queryRef": "*Measures.Account Gross Margin % T12M",
               "nativeQueryRef": "Account Gross Margin % T12M",
-              "displayName": "Gross margin % T12M"
+              "displayName": "Margin % T12M"
             }
           ]
         }
@@ -115,7 +115,7 @@
             "autoSizeColumnWidth": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             },
@@ -123,6 +123,13 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "columnAdjustment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'growToFit'"
                 }
               }
             }
@@ -190,64 +197,6 @@
                 }
               }
             }
-          }
-        }
-      ],
-      "columnWidth": [
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "77D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "*Measures.Account Net Sales T12M"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "77D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "*Measures.Account Net Sales T12M Share %"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "77D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "*Measures.Account Gross Profit T12M"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "77D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "*Measures.Account Gross Margin % T12M"
           }
         }
       ],

@@ -1,6 +1,6 @@
 # Product Performance: Page Specification
 
-**Status:** **complete** (2026-12-10). Requirements and design approved, implemented, and manual functional validation passed ([validation.md](../validation.md) §9.12–9.15). Not published.
+**Status:** **complete** (2026-12-10). Requirements and design approved, implemented, and manual functional validation passed ([validation.md](../validation.md) §9.12–9.15). Published to the Power BI Service and to the web (Step 36, 2026-12-15; [validation.md](../validation.md) §9.53).
 
 Page behavior only. Metric and comparison rules are in [metrics.md](../metrics.md); shared presentation rules are in [report-design-standards.md](../report-design-standards.md).
 
@@ -18,7 +18,7 @@ The six global slicers, defaults, locked date filter and Reset Filters behavior 
 
 ## 3. KPI cards
 
-Net Sales · Gross Profit · Gross Margin % · Units Sold · Average Selling Price · Gross Profit per Unit. Each shows the current value, prior value and variance, with a warning tooltip.
+Net Sales · Gross Profit · Gross Margin % · Units Sold · Average Selling Price · Gross Profit per Unit. Each is a native card with the current value, prior value and variance, with a warning tooltip ([design standards](../report-design-standards.md) §6).
 
 ## 4. Visuals
 
@@ -50,3 +50,7 @@ Selections in the matrix, gains and declines chart, scatter and ranking tables *
 - Over most prior-year comparisons, many products were sold in only one of the two periods.
 - On Daily views where a channel recorded sales in only one of the two periods, Change and Status are blank.
 - The gains and declines chart shows fewer than 10 bars when the selection has fewer than 5 increases or 5 decreases. Tied values at fifth place are all shown.
+
+**Hierarchy header icons (Step 36.3.5):** the Product matrix and the gains and declines bar show the Drill up, Drill down, Next level and Expand icons; other header icons stay hidden. Both open at their top level (Category; Subcategory), and Reset Filters returns there (Step 36.3.6).
+
+**Step 36.3.7 (2026-12-15):** *Top Product Sales Gains and Declines* has tightened title, subtitle and plot spacing so all ten bars (top 5, bottom 5) show without a scrollbar at the default level; subtitle "Which products are rising or falling?". Other subtitles follow [report-design-standards.md](../report-design-standards.md) §15; the Top 5 / Bottom 5 tables stay title-only.

@@ -77,6 +77,8 @@ The standalone Internet Sales Performance (daily selection) and Reseller Sales P
 - All source transactions are retained, including those after the cutoff.
 - The earliest selectable date does not guarantee that every comparison is valid (§8).
 
+**Published report (2026-12-15).** The Power BI Service copy and the Publish to web report use this same fixed cutoff and a static imported snapshot, so no scheduled refresh is required ([architecture.md](architecture.md) §11.7).
+
 **Why 2013-11-30:** it is the latest month-end covered by both channels; December 2013 has no reseller sales and January 2014 has no bike sales. The cutoff is an approved reporting boundary, **not proof of completeness**, which the source cannot provide.
 
 ### Missing data
@@ -143,6 +145,7 @@ Fiscal and calendar quarters share boundaries, so Calendar Type does not change 
 
 - **Net Sales Change** = current-period Net Sales − prior-period Net Sales, treating a product with no sales in one period as **zero**, so product changes add up to the total change. It is additional to Var and Var %, which are unchanged.
 - Zero is substituted only when the **comparison period is valid**: both windows are defined and inside accepted coverage for every selected channel, no selected channel has recorded sales in only one of the two windows, and at least one has sales in both. Otherwise Change is blank.
+- **Territory Net Sales Change** (Step 36.3.7) is the same difference per sales region for the *Regional Sales Gains and Declines* chart. The period-validity rule (coverage; every selected channel with sales in both windows) is evaluated over the whole slicer selection, not within each region, so a region with no sales in one channel in one window is not excluded and the regional changes add up to the total change.
 - **Product Status** (product level, valid comparisons only): **Current Period Only**, **Prior Period Only**, **Both Periods**.
 - **Net Sales Share %** = a product's (or group's) current-period Net Sales ÷ current-period Net Sales of all products in the current selection, including slicer and cross-filter selections.
 
@@ -254,7 +257,7 @@ Evaluated at the effective As Of Date (a month-end) over every consumer **observ
 | Orders / Net Sales / Gross Profit To Date | Cumulative recorded values through the snapshot date. **Observed**, not predictive: not customer lifetime value |
 | Days Since Last Order | Snapshot date − last order date on or before it |
 | Recency band | 0–90, 91–180, 181–365, over 365 days since last order |
-| Frequency band | 1, 2, 3+ orders to date |
+| Frequency band | 1, 2, 3+ orders to date (column `Frequency Band`, retained). The Recency by Frequency matrix uses the six purchase-frequency groups below |
 | Inactive | No order for more than 365 days (configurable). **Descriptive only: inactivity is not churn.** Observed gaps between consecutive orders have a median of 272 days and a 90th percentile of 691 days |
 | Value decile | 1 (highest) to 10, by Net Sales To Date over the **whole observed Internet population** at each snapshot date, calculated independently per date. Ties are broken by Customer Key. Territory and other filters select members; they never redefine membership |
 
@@ -280,6 +283,34 @@ All warn only and are Internet scope. Two child tables narrow a rule without cha
 | `INTERNET_ACQUISITION_STEP` | CY reaches 2013-01-28 and PY ends before it | New Customers, Returning Customer Share %, Orders per Active Customer, Net Sales per Active Customer | Daily first observed customers 3–10 to 2013-01-27, then 41 on 2013-01-28 and about 38 a day afterwards |
 
 The existing composition rule (§8) also applies, through the catalog flag, to the five flow metrics added in Step 28. It does not apply to Active Consumers, whose flag is undetermined ([validation.md](validation.md) §9.4). **Deployment dependency:** this configuration must be deployed together with the Step 28.2 model. A model without the rule-narrowing logic would show the three messages on every Internet metric.
+
+### Shared purchase-frequency groups (Step 36.3.8, 2026-12-15)
+
+`Param_PurchaseFrequency` (1, 2, 3, 4, 5, 6+ orders) is the one bucket standard for two visuals with **different time contexts**:
+
+| Visual | Orders counted | Window | Follows |
+|---|---|---|---|
+| Customer Purchase Frequency | distinct orders per active consumer | the reporting window (`CY Window Start` to `CY Window End`) | Reporting Period, Calendar Type, Month Ending, Sales Territory |
+| Recency by Frequency (matrix columns) | `Fact_CustomerSnapshot[Orders To Date]`: distinct orders on or before the snapshot date | the snapshot at Month Ending, cumulative | Month Ending, Sales Territory (not Reporting Period or Calendar Type) |
+
+Identical boundaries are not identical windows: a customer can be in 1 order in the chart (one order in the window) and 3 orders in the matrix (three orders to date). Matrix cells: `Observed Customers`, `Observed Net Sales to Date` and `Observed Gross Profit to Date` count/sum snapshot customers whose Orders To Date lies in the group's Min Orders to Max Orders when a group is in context; with no group (totals) all observed consumers. The groups are exhaustive for observed consumers (at least one order), so group cells add to the row, column and grand totals. The 3+ groups of the old `Frequency Band` column equal the sum of the 3, 4, 5 and 6+ groups (validated).
+
+### Recency by Frequency heatmap color standard (Step 36.3.9, 2026-12-15)
+
+`Lifecycle Heatmap Color` colors the detail cells of the Recency by Frequency matrix with **one scale for the whole matrix**: the lowest populated detail cell of the selected metric (Customers, Net Sales or Gross Profit) is the lightest shade (#EEF4FC), the highest the darkest (#5B9BE0), linear in between; identical values get identical colors in any row or column. The minimum and maximum are found over the four recency rows by the purchase-frequency groups with the cell's own Recency, group and **group sort column** filters removed and every external filter kept (Month Ending, Sales Territory, other filters). Row totals, column totals, the grand total and blank cells are not colored and do not enter the scale; zero and negative values are colored. When all values are equal, or only one cell is populated, the darkest shade is used. Any visual that groups by a column and its sort column must remove both when it needs a scale across that axis.
+
+### Customer Purchase Frequency (Step 36.3.7, 2026-12-15)
+
+The Customer Analytics chart *Customer Purchase Frequency* shows the percentage of active customers in each purchase-frequency group.
+
+- **Population:** active consumers in the reporting window (`CY Window Start` to `CY Window End`: Reporting Period, Month Ending and Calendar Type) and the page and slicer context (Internet scope, Sales Territory): customers with `Dim_Customer[Customer Type] = Consumer` and at least one sale in the window.
+- **Frequency:** distinct orders (`Fact_Sales[Order Key]`, never order lines) of the customer in that window and context.
+- **Groups** (`Param_PurchaseFrequency`, disconnected): 1, 2, 3, 4, 5 and 6+ orders, inclusive `Min Orders` to `Max Orders`. Mutually exclusive; every active customer is in exactly one. The profiled maximum is 19 orders; 6+ keeps the long tail to under 0.4% in the default window.
+- **Numerator** `Purchase Frequency Customers`: customers in the group. **Denominator:** all active consumers in the same window and context (equals `Active Consumers CY`). `Purchase Frequency Share %` = numerator ÷ denominator; the six shares sum to 100%.
+- **Tooltip:** `Purchase Frequency Net Sales` (the group's sales in the window) and `Purchase Frequency Net Sales per Customer` (that amount ÷ customers; not lifetime value).
+- A group with no customers shows 0 while other groups have customers; with no active consumer every measure is blank. The windows follow the reporting period, so a daily or month-to-date window is dominated by single orders.
+- **Tooltip window (Step 36.3.8):** `Purchase Frequency Window` shows the window's start and end dates and the Calendar selection in effect (diagnostic for the Fiscal and Calendar behaviour). Fiscal and Calendar differ only for YTD.
+- The measures count orders with one grouped storage query (customer, distinct order count) and do not use the `Calc_Comparison` items; they are not in `config.MetricCatalog` and carry no comparability warning.
 
 ### Excluded (approved 2026-12-11)
 
@@ -343,3 +374,34 @@ Display folders: Quota, Accounts, Account Snapshot, Account Bridge, Presentation
 **Bridge under representative filters.** Classes are computed on the orders credited to the selected representatives: an account that moved to another representative is Lost Activity for the old one and Growing (or Reactivated) for the new one; it is never New, because New uses the account's first order with any representative. `Account Bridge Notes` counts both kinds of move in the context and states that Lost Activity is not churn. Territory and Business Type filters restrict the orders and accounts the same way.
 
 **Data facts that limit the tests.** The source has no reseller order or line with zero or negative Net Sales and no quota row without sales in its quarter, so "activity without positive sales" and "quota without sales" exist only by construction. Both are handled (order presence, `+ 0`) and exercised by the in-progress quarter at As Of 2013-10-15, which has quota but no sales yet.
+
+### 10.2 Quota Attainment % KPI card (Step 36.3.3)
+
+The Reseller KPI card does not use `Calc_Comparison`: evaluating the base measures with their variance color exceeded the Power BI Service query memory limit. Six hidden measures, `Quota Attainment % Card …`, apply the same rules once per window.
+
+| Card measure | Equals |
+|---|---|
+| Card CY, Card PY | `Quota Attainment %` under the CY and PY items, including the filter guards and the prior-year coverage rule |
+| Card Variance, Card Variance Color | The Var Display item and `Quota Attainment % Variance Color` |
+| Card CY Quarters, Card Variance Value | Helpers |
+
+The base measures remain the reference and serve every other visual. **A change to the quota rules, the reporting windows or the favorable direction must be made in both implementations and checked with `dax/validation/run_quota_card_checks.ps1`.** The color measure hardcodes "increase is favorable".
+
+### 10.3 KPI card comparison measures (Step 36.3.4)
+
+The native KPI cards bind named measures where the old comparison table used `Calc_Comparison` columns. No metric definition, calculation item or favorable direction changed.
+
+| Measure | Expression | Format |
+|---|---|---|
+| `<Metric> CY`, `<Metric> PY` | The base measure under the CY or PY item | Base measure's |
+| `<Metric> Variance` (amounts, counts, per-unit) | The base measure under the `Var` item (numeric) | Signed: `+#,0;-#,0;#,0` or `+#,0.00;-#,0.00;#,0.00` |
+| `Returning Customer Share % Variance` | The `Var Display` item (percentage points, text) | — |
+| `<Metric> Variance %` | The `Var % Display` item (text, `N/A` or `N/M`) | — |
+| `Net Sales Card Variance` | `Net Sales` under the `Var` item. `Net Sales Variance` stays text for the tables that use it | Signed whole number |
+| `Gross Margin % Card Variance Color` | `Gross Margin % Variance Color` under the Variance item | — |
+
+All are hidden, in `KPI Comparison\<Metric>` (55 measures with the six quota card measures). Gross Margin % cards use the existing `Gross Margin % Change` for the variance. Twelve `… Variance Color` measures also return their color when no comparison item filters them, as `Net Sales Variance Color` already did. `Account Value Tier Notes` (`Account Snapshot`) holds the tooltip text for the tier rules of §10; its 50% and 80% limits are written into the text and must be changed with `config.ResellerThreshold`. `Gross Margin % CY` now formats as `#,0.0%`, like the base measure.
+
+Check: `dax/validation/run_kpi_card_checks.ps1` compares each card metric with the calculation-item results it replaced.
+
+Step 36.3.5 adds one hidden tooltip measure, `Account Value Tier Name` (the tier in context, or "All value tiers"). `Account Value Tier Notes` now holds the classification text only.

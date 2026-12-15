@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
   "visual": {
-    "visualType": "hundredPercentStackedColumnChart",
+    "visualType": "clusteredBarChart",
     "query": {
       "queryState": {
         "Category": {
@@ -11,36 +11,16 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Dim_Date"
+                      "Entity": "Param_PurchaseFrequency"
                     }
                   },
-                  "Property": "Month Year"
+                  "Property": "Purchase Frequency"
                 }
               },
-              "queryRef": "Dim_Date.Month Year",
-              "nativeQueryRef": "Month Year",
-              "active": true,
-              "displayName": "Month"
-            }
-          ]
-        },
-        "Series": {
-          "projections": [
-            {
-              "field": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "Dim_Order"
-                    }
-                  },
-                  "Property": "First Observed Year"
-                }
-              },
-              "queryRef": "Dim_Order.First Observed Year",
-              "nativeQueryRef": "First Observed Year",
-              "active": true,
-              "displayName": "First observed year"
+              "queryRef": "Param_PurchaseFrequency.Purchase Frequency",
+              "nativeQueryRef": "Purchase Frequency",
+              "displayName": "Orders in period",
+              "active": true
             }
           ]
         },
@@ -54,12 +34,12 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Active Consumers Trend CY"
+                  "Property": "Purchase Frequency Share %"
                 }
               },
-              "queryRef": "*Measures.Active Consumers Trend CY",
-              "nativeQueryRef": "Active Consumers Trend CY",
-              "displayName": "Active Consumers"
+              "queryRef": "*Measures.Purchase Frequency Share %",
+              "nativeQueryRef": "Purchase Frequency Share %",
+              "displayName": "Share of active customers"
             }
           ]
         },
@@ -73,12 +53,12 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Customer Mix Share %"
+                  "Property": "Purchase Frequency Customers"
                 }
               },
-              "queryRef": "*Measures.Customer Mix Share %",
-              "nativeQueryRef": "Customer Mix Share %",
-              "displayName": "Share of month's active customers"
+              "queryRef": "*Measures.Purchase Frequency Customers",
+              "nativeQueryRef": "Purchase Frequency Customers",
+              "displayName": "Active customers"
             },
             {
               "field": {
@@ -88,12 +68,42 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Customer Mix Month Total"
+                  "Property": "Purchase Frequency Net Sales"
                 }
               },
-              "queryRef": "*Measures.Customer Mix Month Total",
-              "nativeQueryRef": "Customer Mix Month Total",
-              "displayName": "All active customers in month"
+              "queryRef": "*Measures.Purchase Frequency Net Sales",
+              "nativeQueryRef": "Purchase Frequency Net Sales",
+              "displayName": "Net Sales"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "*Measures"
+                    }
+                  },
+                  "Property": "Purchase Frequency Net Sales per Customer"
+                }
+              },
+              "queryRef": "*Measures.Purchase Frequency Net Sales per Customer",
+              "nativeQueryRef": "Purchase Frequency Net Sales per Customer",
+              "displayName": "Net Sales per customer"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "*Measures"
+                    }
+                  },
+                  "Property": "Purchase Frequency Window"
+                }
+              },
+              "queryRef": "*Measures.Purchase Frequency Window",
+              "nativeQueryRef": "Purchase Frequency Window",
+              "displayName": "Reporting window"
             }
           ]
         }
@@ -105,10 +115,10 @@
               "Column": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "Dim_Date"
+                    "Entity": "Param_PurchaseFrequency"
                   }
                 },
-                "Property": "Month Year"
+                "Property": "Purchase Frequency"
               }
             },
             "direction": "Ascending"
@@ -117,99 +127,17 @@
       }
     },
     "objects": {
-      "categoryAxis": [
+      "dataPoint": [
         {
           "properties": {
-            "axisType": {
-              "expr": {
-                "Literal": {
-                  "Value": "'Categorical'"
-                }
-              }
-            },
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "showAxisTitle": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "9D"
-                }
-              }
-            },
-            "labelColor": {
+            "fill": {
               "solid": {
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#5B6573'"
+                      "Value": "'#0B2E59'"
                     }
                   }
-                }
-              }
-            }
-          }
-        }
-      ],
-      "valueAxis": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "showAxisTitle": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "9D"
-                }
-              }
-            }
-          }
-        }
-      ],
-      "legend": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "true"
-                }
-              }
-            },
-            "position": {
-              "expr": {
-                "Literal": {
-                  "Value": "'TopRight'"
-                }
-              }
-            },
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "9D"
                 }
               }
             }
@@ -222,7 +150,116 @@
             "show": {
               "expr": {
                 "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "labelPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'OutsideEnd'"
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            },
+            "labelPrecision": {
+              "expr": {
+                "Literal": {
+                  "Value": "1L"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "legend": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
                   "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "valueAxis": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "gridlineShow": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "end": {
+              "expr": {
+                "Literal": {
+                  "Value": "1.22D"
+                }
+              }
+            },
+            "start": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryAxis": [
+        {
+          "properties": {
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            },
+            "innerPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "30L"
+                }
+              }
+            },
+            "outerPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "5L"
                 }
               }
             }
@@ -244,7 +281,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Customer Mix by First Purchase Year'"
+                  "Value": "'Customer Purchase Frequency'"
                 }
               }
             },
@@ -289,7 +326,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Share of active customers each month by year of first observed purchase'"
+                  "Value": "'How often do customers purchase?'"
                 }
               }
             },
@@ -347,76 +384,30 @@
             }
           }
         }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Percentage of active Internet customers by the number of distinct orders they placed in the reporting window: 1, 2, 3, 4, 5 or 6 or more. The groups are mutually exclusive and add up to 100%. Hover for the customer count, Net Sales and Net Sales per customer of each group.'"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "drillFilterOtherVisuals": true
   },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "Filter3c3367cc82c9567d845173af",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "Param_TrendType"
-              }
-            },
-            "Property": "Trend Type"
-          }
-        },
-        "type": "Categorical",
-        "howCreated": "User",
-        "isHiddenInViewMode": true,
-        "filter": {
-          "Version": 2,
-          "From": [
-            {
-              "Name": "t",
-              "Entity": "Param_TrendType",
-              "Type": 0
-            }
-          ],
-          "Where": [
-            {
-              "Condition": {
-                "In": {
-                  "Expressions": [
-                    {
-                      "Column": {
-                        "Expression": {
-                          "SourceRef": {
-                            "Source": "t"
-                          }
-                        },
-                        "Property": "Trend Type"
-                      }
-                    }
-                  ],
-                  "Values": [
-                    [
-                      {
-                        "Literal": {
-                          "Value": "'Trailing 12 Months'"
-                        }
-                      }
-                    ]
-                  ]
-                }
-              }
-            }
-          ]
-        }
-      }
-    ]
-  },
   "name": "988781bceb73d153422b",
   "position": {
-    "x": 808,
-    "y": 354,
-    "height": 294,
-    "width": 768,
-    "z": 36000,
-    "tabOrder": 36000
+    "x": 24,
+    "y": 654,
+    "height": 278,
+    "width": 380,
+    "z": 89000,
+    "tabOrder": 89000
   }
 }

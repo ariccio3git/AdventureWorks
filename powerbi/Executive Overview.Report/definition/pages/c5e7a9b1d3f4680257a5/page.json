@@ -3,8 +3,8 @@
   "name": "c5e7a9b1d3f4680257a5",
   "displayName": "Tooltip At-Risk Accounts",
   "displayOption": "ActualSize",
-  "width": 340,
-  "height": 248,
+  "width": 420,
+  "height": 150,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {

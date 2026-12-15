@@ -3,8 +3,8 @@
   "name": "c7e9a1b3d5f6802479a7",
   "displayName": "Tooltip Quota Quarter",
   "displayOption": "ActualSize",
-  "width": 380,
-  "height": 248,
+  "width": 420,
+  "height": 246,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {

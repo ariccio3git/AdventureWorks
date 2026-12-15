@@ -3,10 +3,10 @@
   "name": "c3e5a7b9d1f24680f001",
   "position": {
     "x": 8,
-    "y": 72,
+    "y": 78,
     "z": 41000,
-    "height": 174,
-    "width": 324,
+    "height": 189,
+    "width": 404,
     "tabOrder": 41000
   },
   "visual": {
@@ -147,7 +147,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "308D"
+                  "Value": "388D"
                 }
               }
             }
@@ -205,6 +205,43 @@
                 }
               }
             }
+          }
+        }
+      ],
+      "columnFormatting": [
+        {
+          "properties": {
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Left'"
+                }
+              }
+            },
+            "styleHeader": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "styleValues": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "styleTotal": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "*Measures.New Accounts"
           }
         }
       ]

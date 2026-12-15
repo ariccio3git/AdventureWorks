@@ -247,21 +247,14 @@
             "innerPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "15L"
+                  "Value": "12L"
                 }
               }
             },
             "outerPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "3L"
-                }
-              }
-            },
-            "preferredCategoryWidth": {
-              "expr": {
-                "Literal": {
-                  "Value": "16D"
+                  "Value": "0L"
                 }
               }
             }
@@ -328,7 +321,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Current vs prior year; label shows Variance %'"
+                  "Value": "'Which regions are driving growth?'"
                 }
               }
             },
@@ -359,28 +352,28 @@
             "top": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "2D"
                 }
               }
             },
             "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "2D"
                 }
               }
             },
             "left": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "6D"
                 }
               }
             },
             "right": {
               "expr": {
                 "Literal": {
-                  "Value": "8D"
+                  "Value": "6D"
                 }
               }
             }
@@ -408,6 +401,67 @@
               "expr": {
                 "Literal": {
                   "Value": "'f4a6b8c0d2e3157924cf'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Bars show current-year (navy) and prior-year (gray) Net Sales. The label at the end of the current-year bar is Net Sales Variance % versus the prior year (N/A or N/M where it is not defined). Hover for current year, prior year, variance and variance %.'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "spacing": [
+        {
+          "properties": {
+            "customizeSpacing": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "spaceBelowTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "spaceBelowSubTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "spaceBelowTitleArea": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "spaceAbovePlotArea": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "spaceAboveSubtitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
                 }
               }
             }

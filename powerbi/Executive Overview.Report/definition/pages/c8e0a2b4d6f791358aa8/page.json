@@ -3,8 +3,8 @@
   "name": "c8e0a2b4d6f791358aa8",
   "displayName": "Tooltip Account Bridge",
   "displayOption": "ActualSize",
-  "width": 380,
-  "height": 248,
+  "width": 420,
+  "height": 246,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {

@@ -47,6 +47,7 @@ ref table Dim_Employee
 ref table Fact_SalesQuota
 ref table Fact_ResellerSnapshot
 ref table Param_AccountBridge
+ref table Param_PurchaseFrequency
 
 ref cultureInfo en-US
 

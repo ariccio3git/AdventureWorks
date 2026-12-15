@@ -21,7 +21,7 @@ Content is **Approved** unless labeled **Proposed** or **Open**.
 
 | Component | Content |
 |---|---|
-| KPI cards | Net Sales, Gross Profit, Gross Margin %, Orders, Units Sold, Active Customers |
+| KPI cards | Net Sales, Gross Profit, Gross Margin %, Orders, Units Sold, Active Customers (native cards, [design standards](../report-design-standards.md) §6) |
 | Performance matrix | All six reporting periods |
 | Historical trends | Selectable trend type and metric |
 | Channel performance | Internet and Reseller |
@@ -116,3 +116,7 @@ Run as part of the validation framework in [validation.md](../validation.md).
 - Variances are blank only for mathematical reasons (N/A, N/M); warnings appear only in applicable contexts, and unaffected channels receive none.
 - Cumulative distinct counts match SQL distinct counts over the same range.
 - Each variance case and comparability condition is exercised.
+
+## 11. Step 36.3.7 refinements (2026-12-15)
+
+*Net Sales by Channel* and *Net Sales by Product Category*: the label at the end of the current-year bar is Net Sales Variance % (signed; N/A and N/M preserved); the prior-year bar has no label; bar lengths are CY and PY Net Sales; slightly thicker bars. Subtitles are business questions ([report-design-standards.md](../report-design-standards.md) §15); *Net Sales by Sales Territory* has tightened container spacing so its ten rows fit with the subtitle.

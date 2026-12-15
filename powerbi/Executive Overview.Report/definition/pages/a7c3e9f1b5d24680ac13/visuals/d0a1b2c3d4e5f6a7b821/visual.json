@@ -460,7 +460,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Trailing 8 calendar quarters. In-progress quarter: sales to date vs full quota, no attainment'"
+                  "Value": "'Are sales teams meeting targets?'"
                 }
               }
             },
@@ -540,6 +540,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'c7e9a1b3d5f6802479a7'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Trailing 8 calendar quarters. For the quarter in progress, the chart shows sales to date against the full quota and no attainment; hover for the quarter status.'"
                 }
               }
             }

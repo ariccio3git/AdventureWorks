@@ -1,12 +1,12 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "c9e1a3b5d7f80246f000",
   "position": {
     "x": 8,
-    "y": 2,
+    "y": 4,
     "z": 40000,
-    "height": 50,
-    "width": 324,
+    "height": 56,
+    "width": 464,
     "tabOrder": 40000
   },
   "visual": {
@@ -70,7 +70,14 @@
             "autoSizeColumnWidth": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "columnAdjustment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'growToFit'"
                 }
               }
             }
@@ -138,22 +145,6 @@
                 }
               }
             }
-          }
-        }
-      ],
-      "columnWidth": [
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "308D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "*Measures.Reseller Snapshot Context"
           }
         }
       ],

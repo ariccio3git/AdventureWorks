@@ -3,8 +3,8 @@
   "name": "dc71c7ba9ef1c6c1424f",
   "displayName": "Tooltip Orders",
   "displayOption": "ActualSize",
-  "width": 340,
-  "height": 248,
+  "width": 420,
+  "height": 309,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {

@@ -3,8 +3,8 @@
   "name": "c4e6a8b0d2f3579146a4",
   "displayName": "Tooltip Quota Attainment",
   "displayOption": "ActualSize",
-  "width": 340,
-  "height": 248,
+  "width": 420,
+  "height": 326,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {

@@ -186,6 +186,13 @@
                   "Value": "'d3f5a7b9c1e2046813ce'"
                 }
               }
+            },
+            "tooltip": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Restore default filter selections'"
+                }
+              }
             }
           }
         }

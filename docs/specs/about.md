@@ -121,7 +121,7 @@ Added in Step 35.3 in the area reserved for them. Both are native `actionButton`
 
 **Deviation from the reserved area.** The height is 36 rather than 32, so the labels are not clipped. The buttons end at y 928, inside the card (932).
 
-**Behavior.** In Desktop, **Ctrl+click** follows a button. The repository link fails for signed-out visitors while the repository is private (until Step 35.5).
+**Behavior.** In Desktop, **Ctrl+click** follows a button. The repository has been public since Step 35.5 (2026-12-14), so the repository link opens for signed-out visitors.
 
 ## Content decisions (2026-12-13)
 
@@ -175,6 +175,5 @@ The new `about.png` is 2326 × 1366.
 
 ## Maintenance
 
-- **Links:** keep the two addresses current. After publication, verify that both open from the Service (Step 36).
-- **Service:** verify that the information buttons open the hidden About page in the Power BI Service (Step 36).
+- **Links:** keep the two addresses current. The report is published to the Power BI Service and to the web (2026-12-15); the Step 36 Service and public checks are recorded in [validation.md](../validation.md) §9.53. Recheck both links and the information buttons if the report is republished.
 - **Accuracy:** update the page if the pages, the architecture, or the validation approach changes.

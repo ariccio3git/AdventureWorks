@@ -398,7 +398,8 @@ table *Measures
 	/// Font color for Gross Profit variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Gross Profit Variance Color' =
 			IF (
-			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
 			    VAR _direction = CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Variance Direction" )
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
@@ -422,7 +423,8 @@ table *Measures
 	/// Font color for Orders variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Orders Variance Color' =
 			IF (
-			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
 			    VAR _direction = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Variance Direction" )
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
@@ -434,7 +436,8 @@ table *Measures
 	/// Font color for Units Sold variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Units Sold Variance Color' =
 			IF (
-			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
 			    VAR _direction = CALCULATE ( [Units Sold], 'Calc_Comparison'[Comparison] = "Variance Direction" )
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
@@ -446,7 +449,8 @@ table *Measures
 	/// Font color for Active Customers variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Active Customers Variance Color' =
 			IF (
-			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
 			    VAR _direction = CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "Variance Direction" )
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
@@ -738,7 +742,7 @@ table *Measures
 
 	/// Standard-cost based Gross Margin % for the current-year window, for product tables.
 	measure 'Gross Margin % CY' = CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "CY" )
-		formatString: 0.0%
+		formatString: #,0.0%
 		displayFolder: Profitability
 		lineageTag: c53d7188-f0d1-4dff-a2e7-c2b0d29e6850
 
@@ -1165,7 +1169,7 @@ table *Measures
 		displayFolder: Sales
 		lineageTag: 68b93cee-c642-42b4-9eb6-ca42dcf353bd
 
-	/// Net Sales for the current-year window, for the data labels of the channel and region bars only. The value (and so the bar length) is Net Sales CY; its dynamic format string displays the Net Sales Variance % text instead of the amount, so the label shows the signed variance (N/A or N/M where the standard rules say so). Do not use for any other purpose: every formatted display of this measure shows the variance text.
+	/// Net Sales for the current-year window, for the data labels of the channel, category and region bars only (Executive Overview, Channel & Territory Performance). The value (and so the bar length) is Net Sales CY; its dynamic format string displays the Net Sales Variance % text instead of the amount, so the label shows the signed variance (N/A or N/M where the standard rules say so). Do not use for any other purpose: every formatted display of this measure shows the variance text.
 	measure 'Net Sales CY Variance Label' = [Net Sales CY]
 		isHidden
 		displayFolder: Internal
@@ -1288,16 +1292,23 @@ table *Measures
 		displayFolder: Customer Snapshot
 		lineageTag: 994a0cf4-7ab7-41f5-bc79-6b62a076acc4
 
-	/// Consumers observed by the snapshot date (first recorded order on or before it) in the filter context, at the single Customer Snapshot Date. Never summed across months. Blank for an unsupported date or when no customer matches. Not in Config_MetricCatalog, so Calc_Comparison passes it through unchanged. Definition: metrics.md section 9.
+	/// Consumers observed by the snapshot date (first recorded order on or before it) in the filter context, at the single Customer Snapshot Date. Never summed across months. When a purchase-frequency group (Param_PurchaseFrequency) is in context, only consumers whose Orders To Date at the snapshot falls in the group's Min Orders to Max Orders range are counted; with no group in context all observed consumers are counted. Blank for an unsupported date or when no customer matches. Not in Config_MetricCatalog, so Calc_Comparison passes it through unchanged. Definition: metrics.md section 9.
 	measure 'Observed Customers' =
 			VAR _snapshot = [Customer Snapshot Date]
+			VAR _isBucket = ISFILTERED ( 'Param_PurchaseFrequency'[Purchase Frequency] )
+			VAR _min = MIN ( 'Param_PurchaseFrequency'[Min Orders] )
+			VAR _max = MAX ( 'Param_PurchaseFrequency'[Max Orders] )
 			RETURN
 			    IF (
 			        NOT ISBLANK ( _snapshot ),
 			        CALCULATE (
 			            COUNTROWS ( 'Fact_CustomerSnapshot' ),
 			            REMOVEFILTERS ( 'Fact_CustomerSnapshot'[Snapshot Date] ),
-			            'Fact_CustomerSnapshot'[Snapshot Date] = _snapshot
+			            'Fact_CustomerSnapshot'[Snapshot Date] = _snapshot,
+			            FILTER (
+			                ALL ( 'Fact_CustomerSnapshot'[Orders To Date] ),
+			                NOT _isBucket || ( 'Fact_CustomerSnapshot'[Orders To Date] >= _min && 'Fact_CustomerSnapshot'[Orders To Date] <= _max )
+			            )
 			        )
 			    )
 		formatString: #,0
@@ -1322,32 +1333,46 @@ table *Measures
 		displayFolder: Customer Snapshot
 		lineageTag: f431b521-fd33-48f1-86d1-36edefa2c7ba
 
-	/// Cumulative recorded Net Sales of the observed customers through the snapshot date. Observed history, not predictive customer lifetime value. Never summed across months. Definition: metrics.md section 9.
+	/// Cumulative recorded Net Sales of the observed customers through the snapshot date. Observed history, not predictive customer lifetime value. When a purchase-frequency group (Param_PurchaseFrequency) is in context, only consumers whose Orders To Date at the snapshot falls in the group's range are included. Never summed across months. Definition: metrics.md section 9.
 	measure 'Observed Net Sales to Date' =
 			VAR _snapshot = [Customer Snapshot Date]
+			VAR _isBucket = ISFILTERED ( 'Param_PurchaseFrequency'[Purchase Frequency] )
+			VAR _min = MIN ( 'Param_PurchaseFrequency'[Min Orders] )
+			VAR _max = MAX ( 'Param_PurchaseFrequency'[Max Orders] )
 			RETURN
 			    IF (
 			        NOT ISBLANK ( _snapshot ),
 			        CALCULATE (
 			            SUM ( 'Fact_CustomerSnapshot'[Net Sales To Date] ),
 			            REMOVEFILTERS ( 'Fact_CustomerSnapshot'[Snapshot Date] ),
-			            'Fact_CustomerSnapshot'[Snapshot Date] = _snapshot
+			            'Fact_CustomerSnapshot'[Snapshot Date] = _snapshot,
+			            FILTER (
+			                ALL ( 'Fact_CustomerSnapshot'[Orders To Date] ),
+			                NOT _isBucket || ( 'Fact_CustomerSnapshot'[Orders To Date] >= _min && 'Fact_CustomerSnapshot'[Orders To Date] <= _max )
+			            )
 			        )
 			    )
 		formatString: #,0
 		displayFolder: Customer Snapshot
 		lineageTag: 558ba23e-6284-46cb-8e68-08a7acbcfa02
 
-	/// Cumulative recorded Gross Profit (standard cost) of the observed customers through the snapshot date. Observed history, not predictive. Never summed across months. Definition: metrics.md section 9.
+	/// Cumulative recorded Gross Profit (standard cost) of the observed customers through the snapshot date. Observed history, not predictive. When a purchase-frequency group (Param_PurchaseFrequency) is in context, only consumers whose Orders To Date at the snapshot falls in the group's range are included. Never summed across months. Definition: metrics.md section 9.
 	measure 'Observed Gross Profit to Date' =
 			VAR _snapshot = [Customer Snapshot Date]
+			VAR _isBucket = ISFILTERED ( 'Param_PurchaseFrequency'[Purchase Frequency] )
+			VAR _min = MIN ( 'Param_PurchaseFrequency'[Min Orders] )
+			VAR _max = MAX ( 'Param_PurchaseFrequency'[Max Orders] )
 			RETURN
 			    IF (
 			        NOT ISBLANK ( _snapshot ),
 			        CALCULATE (
 			            SUM ( 'Fact_CustomerSnapshot'[Gross Profit To Date] ),
 			            REMOVEFILTERS ( 'Fact_CustomerSnapshot'[Snapshot Date] ),
-			            'Fact_CustomerSnapshot'[Snapshot Date] = _snapshot
+			            'Fact_CustomerSnapshot'[Snapshot Date] = _snapshot,
+			            FILTER (
+			                ALL ( 'Fact_CustomerSnapshot'[Orders To Date] ),
+			                NOT _isBucket || ( 'Fact_CustomerSnapshot'[Orders To Date] >= _min && 'Fact_CustomerSnapshot'[Orders To Date] <= _max )
+			            )
 			        )
 			    )
 		formatString: #,0
@@ -1513,20 +1538,21 @@ table *Measures
 		displayFolder: Presentation
 		lineageTag: 217b09c6-130e-471d-9e31-a7afdb5a48e3
 
-	/// Background color (hex) for the Recency by Frequency matrix cells: a sequential blue scale from light (lowest cell) to darker (highest cell) of the selected lifecycle metric, scaled across the populated Recency x Frequency cells of the current selection (Month Ending, territory and other cross-filters; the cell's own Recency and Frequency filters are removed to find the lowest and highest cell). Blank for totals and for empty cells. Magnitude only; not good or bad. Conditional formatting only.
+	/// Background color (hex) for the Recency by Frequency matrix cells: a sequential blue scale from light (lowest cell) to darker (highest cell) of the selected lifecycle metric, scaled across the populated Recency x Purchase Frequency cells of the current selection (Month Ending, territory and other cross-filters; the cell's own Recency and Purchase Frequency filters, including the group sort column the matrix adds, are removed to find the lowest and highest cell). One scale for the whole matrix: equal values get equal colors in any row or column; the lowest populated cell is the lightest shade and the highest the darkest (a single populated cell, or equal values, gets the darkest). Blank for totals and for empty cells; zero and negative values are colored. Magnitude only; not good or bad. Conditional formatting only.
 	measure 'Lifecycle Heatmap Color' =
 			VAR _value = [Lifecycle Selected Value]
-			VAR _isCell = ISINSCOPE ( 'Fact_CustomerSnapshot'[Recency Band] ) && ISINSCOPE ( 'Fact_CustomerSnapshot'[Frequency Band] )
+			VAR _isCell = ISINSCOPE ( 'Fact_CustomerSnapshot'[Recency Band] ) && ISINSCOPE ( 'Param_PurchaseFrequency'[Purchase Frequency] )
 			RETURN
 			    IF (
 			        _isCell && NOT ISBLANK ( _value ),
 			        VAR _cells =
 			            CALCULATETABLE (
 			                ADDCOLUMNS (
-			                    SUMMARIZE ( 'Fact_CustomerSnapshot', 'Fact_CustomerSnapshot'[Recency Band], 'Fact_CustomerSnapshot'[Frequency Band] ),
+			                    CROSSJOIN ( ALL ( 'Fact_CustomerSnapshot'[Recency Band] ), ALL ( 'Param_PurchaseFrequency'[Purchase Frequency] ) ),
 			                    "@v", [Lifecycle Selected Value]
 			                ),
-			                REMOVEFILTERS ( 'Fact_CustomerSnapshot'[Recency Band], 'Fact_CustomerSnapshot'[Recency Band Sort], 'Fact_CustomerSnapshot'[Frequency Band], 'Fact_CustomerSnapshot'[Frequency Band Sort] )
+			                REMOVEFILTERS ( 'Fact_CustomerSnapshot'[Recency Band], 'Fact_CustomerSnapshot'[Recency Band Sort] ),
+			                REMOVEFILTERS ( 'Param_PurchaseFrequency' )
 			            )
 			        VAR _min = MINX ( _cells, [@v] )
 			        VAR _max = MAXX ( _cells, [@v] )
@@ -1564,7 +1590,7 @@ table *Measures
 			    IF (
 			        NOT ISBLANK ( _customers ),
 			        "Recency: " & COALESCE ( SELECTEDVALUE ( 'Fact_CustomerSnapshot'[Recency Band] ), "All" ) & UNICHAR ( 10 )
-			            & "Frequency: " & COALESCE ( SELECTEDVALUE ( 'Fact_CustomerSnapshot'[Frequency Band] ), "All" ) & UNICHAR ( 10 )
+			            & "Frequency: " & COALESCE ( SELECTEDVALUE ( 'Param_PurchaseFrequency'[Purchase Frequency] ), "All" ) & UNICHAR ( 10 )
 			            & "Customers: " & FORMAT ( _customers, "#,0" ) & UNICHAR ( 10 )
 			            & "Net Sales to date: " & FORMAT ( [Observed Net Sales to Date], "#,0" ) & UNICHAR ( 10 )
 			            & "Gross Profit to date: " & FORMAT ( [Observed Gross Profit to Date], "#,0" )
@@ -1573,44 +1599,25 @@ table *Measures
 		displayFolder: Customer Snapshot
 		lineageTag: e44a7fae-cc91-452e-8d22-f5bf126fd70b
 
-	/// Matrix display of Net Sales to date. Same value as [Observed Net Sales to Date] (numeric, so totals, sorting and the heatmap are unchanged); only the display format differs: whole numbers below 1,000, K for thousands, M with two decimals from 999,500 (so 999,600 shows 1.00M, not 1,000K); scaling commas sit left of the decimal point (.NET-style custom format). Used by the Customer Analytics lifecycle matrix only; the shared measure keeps its own format.
+	/// Matrix display of Net Sales to date. Same value as [Observed Net Sales to Date] (numeric, so totals, sorting and the heatmap are unchanged) shown as a full whole number with thousands separators (no K or M abbreviation). Used by the Customer Analytics lifecycle matrix only; the shared measure keeps its own format.
 	measure 'Lifecycle Net Sales' = [Observed Net Sales to Date]
+		formatString: #,0
 		isHidden
 		displayFolder: Customer Snapshot
 		lineageTag: 89ed5ea8-0939-42d4-96fa-482b728b7a03
 
-		formatStringDefinition =
-				VAR _v = [Observed Net Sales to Date]
-				RETURN
-				    SWITCH (
-				        TRUE (),
-				        ISBLANK ( _v ), "#,0",
-				        ABS ( _v ) >= 999500, "#,0,,.00""M""",
-				        ABS ( _v ) >= 1000, "#,0,.""K""",
-				        "#,0"
-				    )
-
-	/// Matrix display of Gross Profit to date. Same value as [Observed Gross Profit to Date] (numeric, so totals, sorting and the heatmap are unchanged); only the display format differs: whole numbers below 1,000, K for thousands, M with two decimals from 999,500 (so 999,600 shows 1.00M, not 1,000K); scaling commas sit left of the decimal point (.NET-style custom format). Used by the Customer Analytics lifecycle matrix only; the shared measure keeps its own format.
+	/// Matrix display of Gross Profit to date. Same value as [Observed Gross Profit to Date] (numeric, so totals, sorting and the heatmap are unchanged) shown as a full whole number with thousands separators (no K or M abbreviation). Used by the Customer Analytics lifecycle matrix only; the shared measure keeps its own format.
 	measure 'Lifecycle Gross Profit' = [Observed Gross Profit to Date]
+		formatString: #,0
 		isHidden
 		displayFolder: Customer Snapshot
 		lineageTag: d778acc5-01e0-4dc1-b484-74bffd73f18f
 
-		formatStringDefinition =
-				VAR _v = [Observed Gross Profit to Date]
-				RETURN
-				    SWITCH (
-				        TRUE (),
-				        ISBLANK ( _v ), "#,0",
-				        ABS ( _v ) >= 999500, "#,0,,.00""M""",
-				        ABS ( _v ) >= 1000, "#,0,.""K""",
-				        "#,0"
-				    )
-
 	/// Font color for Active Consumers variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Active Consumers Variance Color' =
 			IF (
-			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
 			    VAR _direction = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Variance Direction" )
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
@@ -1631,7 +1638,8 @@ table *Measures
 	/// Font color for New Customers variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'New Customers Variance Color' =
 			IF (
-			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
 			    VAR _direction = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "Variance Direction" )
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
@@ -1652,7 +1660,8 @@ table *Measures
 	/// Font color for Returning Customers variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Returning Customers Variance Color' =
 			IF (
-			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
 			    VAR _direction = CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "Variance Direction" )
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
@@ -1673,7 +1682,8 @@ table *Measures
 	/// Font color for Returning Customer Share % variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Returning Customer Share % Variance Color' =
 			IF (
-			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
 			    VAR _direction = CALCULATE ( [Returning Customer Share %], 'Calc_Comparison'[Comparison] = "Variance Direction" )
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
@@ -1694,7 +1704,8 @@ table *Measures
 	/// Font color for Orders per Active Customer variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Orders per Active Customer Variance Color' =
 			IF (
-			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
 			    VAR _direction = CALCULATE ( [Orders per Active Customer], 'Calc_Comparison'[Comparison] = "Variance Direction" )
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
@@ -1715,7 +1726,8 @@ table *Measures
 	/// Font color for Net Sales per Active Customer variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Net Sales per Active Customer Variance Color' =
 			IF (
-			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
 			    VAR _direction = CALCULATE ( [Net Sales per Active Customer], 'Calc_Comparison'[Comparison] = "Variance Direction" )
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
@@ -2540,7 +2552,8 @@ table *Measures
 	/// Font color for Active Resellers (Active Accounts) variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'Active Resellers Variance Color' =
 			IF (
-			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
 			    VAR _direction = CALCULATE ( [Active Resellers], 'Calc_Comparison'[Comparison] = "Variance Direction" )
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
@@ -2552,7 +2565,8 @@ table *Measures
 	/// Font color for New Accounts variance cells, from the Variance Direction calculation item. Blank for other comparison items. Conditional formatting only.
 	measure 'New Accounts Variance Color' =
 			IF (
-			    SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
+			    NOT ISFILTERED ( 'Calc_Comparison'[Comparison] )
+			        || SELECTEDVALUE ( 'Calc_Comparison'[Comparison] ) IN { "Var Display", "Var % Display", "Variance", "Variance %" },
 			    VAR _direction = CALCULATE ( [New Accounts], 'Calc_Comparison'[Comparison] = "Variance Direction" )
 			    RETURN
 			        SWITCH ( TRUE (), ISBLANK ( _direction ), BLANK (), _direction > 0, "#1E7B45", _direction < 0, "#C0392B", "#5B6573" )
@@ -2672,6 +2686,677 @@ table *Measures
 		isHidden
 		displayFolder: Presentation
 		lineageTag: ff75036f-988c-45e5-ad16-0759e116689f
+
+	/// Current-period minus prior-period Net Sales of each region, treating a region with no sales in one period as zero, so the regional changes add up to the total change. For the Regional Sales Gains and Declines chart, which shows every region in the selection. The comparison-period rule (coverage, and channels with sales in both windows) is checked over the whole slicer selection, not per region, so a region with no sales in one channel in one window is not dropped. Blank when the period is not valid, or the region has no sales in either period. Rules: metrics.md section 7.
+	measure 'Territory Net Sales Change' =
+			VAR _cy = [Net Sales CY]
+			VAR _py = [Net Sales PY]
+			VAR _valid = CALCULATE ( [Net Sales Change Period Is Valid], ALLSELECTED ( 'Dim_SalesTerritory' ) )
+			RETURN
+			    IF (
+			        NOT ( ISBLANK ( _cy ) && ISBLANK ( _py ) ),
+			        IF ( _valid, COALESCE ( _cy, 0 ) - COALESCE ( _py, 0 ) )
+			    )
+		formatString: +#,0;-#,0;0
+		isHidden
+		displayFolder: Internal
+		lineageTag: 1e072393-848d-4774-abef-958bf06b34df
+
+	/// Bar color for the regional gains and declines chart: green for a gain, red for a decline, grey for no change; blank when Territory Net Sales Change is blank.
+	measure 'Territory Net Sales Change Color' =
+			VAR _change = [Territory Net Sales Change]
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _change ), BLANK (), _change > 0, "#1E7B45", _change < 0, "#C0392B", "#5B6573" )
+		isHidden
+		displayFolder: Internal
+		lineageTag: af07b4ac-fd15-4f29-9a73-0b2c791e8252
+
+	/// Subtitle of the Customer Concentration chart: the question it answers while a customer snapshot exists for the Month Ending date; otherwise the same message as Customer Snapshot Context (no snapshot for the selected date, or select one Month Ending date), so a blank chart is always explained. Self-contained: a subtitle measure that calls Customer Snapshot Context shows the visual title instead of its text in Desktop. The as-of date is the Month Ending slicer value.
+	measure 'Customer Concentration Subtitle' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _snapshot = [Customer Snapshot Date]
+			VAR _first = MINX ( ALL ( 'Fact_CustomerSnapshot'[Snapshot Date] ), 'Fact_CustomerSnapshot'[Snapshot Date] )
+			VAR _last = MAXX ( ALL ( 'Fact_CustomerSnapshot'[Snapshot Date] ), 'Fact_CustomerSnapshot'[Snapshot Date] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _asOf ), "Select one Month Ending date",
+			        ISBLANK ( _snapshot ),
+			            "No customer snapshot for " & FORMAT ( _asOf, "yyyy-mm-dd" ) & ": snapshots exist for month-ends "
+			                & FORMAT ( _first, "yyyy-mm-dd" ) & " to " & FORMAT ( _last, "yyyy-mm-dd" ),
+			        "How concentrated is customer value?"
+			    )
+		isHidden
+		displayFolder: Customer Snapshot
+		lineageTag: cb6c528e-3d15-41de-8b7b-292793aca969
+
+	/// Subtitle of the Recency by Frequency matrix: the question it answers while a customer snapshot exists for the Month Ending date; otherwise the Customer Snapshot Context message.
+	measure 'Recency by Frequency Subtitle' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _snapshot = [Customer Snapshot Date]
+			VAR _first = MINX ( ALL ( 'Fact_CustomerSnapshot'[Snapshot Date] ), 'Fact_CustomerSnapshot'[Snapshot Date] )
+			VAR _last = MAXX ( ALL ( 'Fact_CustomerSnapshot'[Snapshot Date] ), 'Fact_CustomerSnapshot'[Snapshot Date] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _asOf ), "Select one Month Ending date",
+			        ISBLANK ( _snapshot ),
+			            "No customer snapshot for " & FORMAT ( _asOf, "yyyy-mm-dd" ) & ": snapshots exist for month-ends "
+			                & FORMAT ( _first, "yyyy-mm-dd" ) & " to " & FORMAT ( _last, "yyyy-mm-dd" ),
+			        "Which customers have gone quiet?"
+			    )
+		isHidden
+		displayFolder: Customer Snapshot
+		lineageTag: 471960a1-8d9f-43bc-b58a-c2d29868042b
+
+	/// Active consumers in each purchase-frequency group: consumers (Customer Type = Consumer) whose count of distinct orders (Fact_Sales[Order Key], not order lines) in the current-year reporting window [CY Window Start, CY Window End] falls in the group's Min Orders to Max Orders range, within the page and slicer filters (Sales Territory, Sales Channel). Every active consumer is in exactly one group, so the groups add up to Active Consumers CY. With no group in context it returns all active consumers. A group with no consumers returns 0 while other groups have consumers; blank when the window is undefined or no consumer was active. Definition: metrics.md section 9.
+	measure 'Purchase Frequency Customers' =
+			VAR _start = [CY Window Start]
+			VAR _end = [CY Window End]
+			VAR _min = MIN ( 'Param_PurchaseFrequency'[Min Orders] )
+			VAR _max = MAX ( 'Param_PurchaseFrequency'[Max Orders] )
+			VAR _orders =
+			    CALCULATETABLE (
+			        SUMMARIZE ( 'Fact_Sales', 'Fact_Sales'[Customer Key], "@Orders", DISTINCTCOUNT ( 'Fact_Sales'[Order Key] ) ),
+			        REMOVEFILTERS ( 'Dim_Date' ),
+			        DATESBETWEEN ( 'Dim_Date'[Date], _start, _end ),
+			        KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Consumer" )
+			    )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _start ) && NOT ISBLANK ( _end ) && NOT ISEMPTY ( _orders ),
+			        COUNTROWS ( FILTER ( _orders, [@Orders] >= _min && [@Orders] <= _max ) ) + 0
+			    )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: 372e94ca-3728-43f4-a8e9-5f5a9e7eeb38
+
+	/// Share of active consumers in each purchase-frequency group: Purchase Frequency Customers divided by all active consumers in the same window and filters (the groups' denominator ignores the group selection). Sums to 100% across the six groups. Blank when no consumer was active. Definition: metrics.md section 9.
+	measure 'Purchase Frequency Share %' =
+			VAR _n = [Purchase Frequency Customers]
+			VAR _total = CALCULATE ( [Purchase Frequency Customers], REMOVEFILTERS ( 'Param_PurchaseFrequency' ) )
+			RETURN
+			    IF ( NOT ISBLANK ( _n ) && _total > 0, DIVIDE ( _n, _total ) )
+		formatString: 0.0%
+		displayFolder: Customers
+		lineageTag: 6bfebfe9-a052-4fbf-8f7c-b2030f4b0d59
+
+	/// Net Sales in the current-year window of the consumers in each purchase-frequency group (their sales in the window, all products). Tooltip for the Customer Purchase Frequency chart. Blank when the window is undefined or no consumer was active.
+	measure 'Purchase Frequency Net Sales' =
+			VAR _start = [CY Window Start]
+			VAR _end = [CY Window End]
+			VAR _min = MIN ( 'Param_PurchaseFrequency'[Min Orders] )
+			VAR _max = MAX ( 'Param_PurchaseFrequency'[Max Orders] )
+			VAR _orders =
+			    CALCULATETABLE (
+			        SUMMARIZE ( 'Fact_Sales', 'Fact_Sales'[Customer Key], "@Orders", DISTINCTCOUNT ( 'Fact_Sales'[Order Key] ) ),
+			        REMOVEFILTERS ( 'Dim_Date' ),
+			        DATESBETWEEN ( 'Dim_Date'[Date], _start, _end ),
+			        KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Consumer" )
+			    )
+			VAR _members =
+			    SELECTCOLUMNS ( FILTER ( _orders, [@Orders] >= _min && [@Orders] <= _max ), "@Key", 'Fact_Sales'[Customer Key] )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _start ) && NOT ISBLANK ( _end ) && NOT ISEMPTY ( _orders ),
+			        CALCULATE (
+			            [Net Sales],
+			            REMOVEFILTERS ( 'Dim_Date' ),
+			            DATESBETWEEN ( 'Dim_Date'[Date], _start, _end ),
+			            KEEPFILTERS ( 'Dim_Customer'[Customer Type] = "Consumer" ),
+			            TREATAS ( _members, 'Fact_Sales'[Customer Key] )
+			        )
+			    )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: f0478338-b22e-414b-a421-100e964e2f1f
+
+	/// Net Sales per consumer in each purchase-frequency group: Purchase Frequency Net Sales divided by Purchase Frequency Customers. Tooltip for the Customer Purchase Frequency chart. Not customer lifetime value.
+	measure 'Purchase Frequency Net Sales per Customer' = DIVIDE ( [Purchase Frequency Net Sales], [Purchase Frequency Customers] )
+		formatString: #,0.00
+		displayFolder: Customers
+		lineageTag: a65f9386-b5b5-4317-a20b-88ce891b9377
+
+	/// Reporting window and calendar behind the Customer Purchase Frequency chart, for its tooltip: the current-year window (start to end) and the Calendar selection (Fiscal or Calendar) in effect. Fiscal and Calendar windows differ only for the YTD period. Blank when the window is undefined.
+	measure 'Purchase Frequency Window' =
+			VAR _start = [CY Window Start]
+			VAR _end = [CY Window End]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _start ) && NOT ISBLANK ( _end ),
+			        FORMAT ( _start, "mmm d, yyyy" ) & " to " & FORMAT ( _end, "mmm d, yyyy" ) & " (" & [Selected Calendar Type] & ")"
+			    )
+		isHidden
+		displayFolder: Customers
+		lineageTag: 5c0f7e0a-3f55-4b0e-9a4e-6f0b1d2c8e71
+
+	/// Subtitle of the Account Status by Observed Owner chart: the question it answers while a reseller snapshot exists for the Month Ending date; otherwise the Reseller Snapshot Context message. The inferred-owner rule (owner = representative on the account's latest order) is in the visual's accessible description and metrics.md section 10.
+	measure 'Account Status Subtitle' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _snapshot = [Reseller Snapshot Date]
+			VAR _first = MINX ( ALL ( 'Fact_ResellerSnapshot'[Snapshot Date] ), 'Fact_ResellerSnapshot'[Snapshot Date] )
+			VAR _last = MAXX ( ALL ( 'Fact_ResellerSnapshot'[Snapshot Date] ), 'Fact_ResellerSnapshot'[Snapshot Date] )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _asOf ), "Select one Month Ending date",
+			        ISBLANK ( _snapshot ),
+			            "No reseller snapshot for " & FORMAT ( _asOf, "yyyy-mm-dd" ) & ": snapshots exist for month-ends "
+			                & FORMAT ( _first, "yyyy-mm-dd" ) & " to " & FORMAT ( _last, "yyyy-mm-dd" ),
+			        "Which accounts are active or inactive?"
+			    )
+		isHidden
+		displayFolder: Account Snapshot
+		lineageTag: 12677547-27e5-4cbe-92d8-122269f5a005
+
+	/// Helper for the Quota Attainment % KPI card: complete quota quarters in the current-year window (same quarters as Quota Coverage Label). Used only for the prior-year coverage rule in Quota Attainment % Card PY.
+	measure 'Quota Attainment % Card CY Quarters' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _s = [CY Window Start]
+			VAR _e = [CY Window End]
+			VAR _q =
+			    CALCULATETABLE (
+			        FILTER (
+			            VALUES ( 'Fact_SalesQuota'[Quota Quarter Start] ),
+			            'Fact_SalesQuota'[Quota Quarter Start] >= _s
+			                && EOMONTH ( 'Fact_SalesQuota'[Quota Quarter Start], 2 ) <= MIN ( _e, _asOf )
+			        ),
+			        REMOVEFILTERS ( 'Dim_Date' )
+			    )
+			RETURN
+			    COUNTROWS ( _q ) + 0
+		formatString: 0
+		isHidden
+		displayFolder: KPI Comparison\Quota Attainment
+		lineageTag: b2ce3c4b-2781-4420-93be-38292e4ee263
+
+	/// Primary value of the Quota Attainment % KPI card only. Single-pass, lower-memory implementation of Quota Attainment % for the current-year window, without Calc_Comparison. The business rules are those of Sales Quota, Quota-Eligible Sales and Quota Attainment % (metrics.md section 10), which stay the reference for every other visual. A change to the quota rules must be made in both and checked with dax/validation/run_quota_card_checks.ps1.
+	measure 'Quota Attainment % Card CY' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _s = [CY Window Start]
+			VAR _e = [CY Window End]
+			-- Complete quota quarters of the window that carry a quota row in the filter context
+			VAR _q =
+			    CALCULATETABLE (
+			        FILTER (
+			            VALUES ( 'Fact_SalesQuota'[Quota Quarter Start] ),
+			            'Fact_SalesQuota'[Quota Quarter Start] >= _s
+			                && EOMONTH ( 'Fact_SalesQuota'[Quota Quarter Start], 2 ) <= MIN ( _e, _asOf )
+			        ),
+			        REMOVEFILTERS ( 'Dim_Date' )
+			    )
+			VAR _quota = CALCULATE ( SUM ( 'Fact_SalesQuota'[Sales Amount Quota] ), REMOVEFILTERS ( 'Dim_Date' ), _q )
+			-- Sales of the representatives that carry a quota in each of those quarters
+			VAR _sales =
+			    SUMX (
+			        _q,
+			        VAR _qs = 'Fact_SalesQuota'[Quota Quarter Start]
+			        VAR _employees =
+			            CALCULATETABLE (
+			                VALUES ( 'Fact_SalesQuota'[Employee Key] ),
+			                REMOVEFILTERS ( 'Dim_Date' ),
+			                'Fact_SalesQuota'[Quota Quarter Start] = _qs
+			            )
+			        RETURN
+			            CALCULATE (
+			                SUM ( 'Fact_Sales'[Sales Amount] ),
+			                REMOVEFILTERS ( 'Dim_Date' ),
+			                DATESBETWEEN ( 'Dim_Date'[Date], _qs, EOMONTH ( _qs, 2 ) ),
+			                TREATAS ( _employees, 'Dim_Employee'[Employee Key] )
+			            )
+			    )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _s ) && [Quota Context Is Supported] && NOT ISBLANK ( _quota ),
+			        DIVIDE ( _sales + 0, _quota )
+			    )
+		formatString: 0.0%
+		isHidden
+		displayFolder: KPI Comparison\Quota Attainment
+		lineageTag: 903c7f5f-4aa9-460e-87fd-9d7c66d35df5
+
+	/// Prior-year reference label of the Quota Attainment % KPI card only. Same logic as Quota Attainment % Card CY over the prior-year window, blank when that window holds a different number of complete quota quarters than the current-year window (same rule as Quota Coverage Is Comparable).
+	measure 'Quota Attainment % Card PY' =
+			VAR _asOf = [Effective As Of Date]
+			VAR _s = [PY Window Start]
+			VAR _e = [PY Window End]
+			VAR _q =
+			    CALCULATETABLE (
+			        FILTER (
+			            VALUES ( 'Fact_SalesQuota'[Quota Quarter Start] ),
+			            'Fact_SalesQuota'[Quota Quarter Start] >= _s
+			                && EOMONTH ( 'Fact_SalesQuota'[Quota Quarter Start], 2 ) <= MIN ( _e, _asOf )
+			        ),
+			        REMOVEFILTERS ( 'Dim_Date' )
+			    )
+			VAR _quota = CALCULATE ( SUM ( 'Fact_SalesQuota'[Sales Amount Quota] ), REMOVEFILTERS ( 'Dim_Date' ), _q )
+			VAR _sales =
+			    SUMX (
+			        _q,
+			        VAR _qs = 'Fact_SalesQuota'[Quota Quarter Start]
+			        VAR _employees =
+			            CALCULATETABLE (
+			                VALUES ( 'Fact_SalesQuota'[Employee Key] ),
+			                REMOVEFILTERS ( 'Dim_Date' ),
+			                'Fact_SalesQuota'[Quota Quarter Start] = _qs
+			            )
+			        RETURN
+			            CALCULATE (
+			                SUM ( 'Fact_Sales'[Sales Amount] ),
+			                REMOVEFILTERS ( 'Dim_Date' ),
+			                DATESBETWEEN ( 'Dim_Date'[Date], _qs, EOMONTH ( _qs, 2 ) ),
+			                TREATAS ( _employees, 'Dim_Employee'[Employee Key] )
+			            )
+			    )
+			RETURN
+			    IF (
+			        NOT ISBLANK ( _s )
+			            && [Quota Context Is Supported]
+			            && NOT ISBLANK ( _quota )
+			            && COUNTROWS ( _q ) + 0 = [Quota Attainment % Card CY Quarters],
+			        DIVIDE ( _sales + 0, _quota )
+			    )
+		formatString: 0.0%
+		isHidden
+		displayFolder: KPI Comparison\Quota Attainment
+		lineageTag: 3e68cd9b-6783-44a5-bbbd-e005ed187ee9
+
+	/// Helper for the Quota Attainment % KPI card: current-year minus prior-year attainment as a ratio difference (the Var calculation item of Quota Attainment %). Blank when either side is blank.
+	measure 'Quota Attainment % Card Variance Value' =
+			VAR _cy = [Quota Attainment % Card CY]
+			VAR _py = [Quota Attainment % Card PY]
+			RETURN
+			    IF ( NOT ISBLANK ( _cy ) && NOT ISBLANK ( _py ), _cy - _py )
+		formatString: 0.0000
+		isHidden
+		displayFolder: KPI Comparison\Quota Attainment
+		lineageTag: 431b0f3c-77a8-444e-8364-241e7dd53ad9
+
+	/// Variance reference label of the Quota Attainment % KPI card: signed percentage points with pp, or N/A, as the Var Display calculation item shows it. Blank when the window is undefined.
+	measure 'Quota Attainment % Card Variance' =
+			VAR _variance = [Quota Attainment % Card Variance Value]
+			RETURN
+			    IF (
+			        NOT ISBLANK ( [CY Window Start] ),
+			        IF ( ISBLANK ( _variance ), "N/A", FORMAT ( _variance * 100, "+#,0.0;-#,0.0;0.0" ) & " pp" )
+			    )
+		isHidden
+		displayFolder: KPI Comparison\Quota Attainment
+		lineageTag: 52a53a00-53ca-49e9-8265-617d3bcae3f2
+
+	/// Font color of the variance reference label of the Quota Attainment % KPI card. Same colors as Quota Attainment % Variance Color; an increase is favorable (Config_MetricCatalog, checked by run_quota_card_checks.ps1). Conditional formatting only.
+	measure 'Quota Attainment % Card Variance Color' =
+			VAR _variance = [Quota Attainment % Card Variance Value]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( _variance ), BLANK (),
+			        _variance > 0, "#1E7B45",
+			        _variance < 0, "#C0392B",
+			        "#5B6573"
+			    )
+		isHidden
+		displayFolder: KPI Comparison\Quota Attainment
+		lineageTag: 6ac144bb-897c-4855-baa6-de3fcf0145da
+
+	/// KPI card reference label: prior-year Gross Profit (PY calculation item).
+	measure 'Gross Profit PY' = CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0
+		isHidden
+		displayFolder: KPI Comparison\Gross Profit
+		lineageTag: 04b1d6ba-e76b-4736-9e31-96f562548953
+
+	/// KPI card reference label: numeric variance of Gross Profit (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'Gross Profit Variance' = CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0;-#,0;#,0
+		isHidden
+		displayFolder: KPI Comparison\Gross Profit
+		lineageTag: c20b0dab-5450-471e-b390-eadb37beb714
+
+	/// KPI card reference label: relative variance of Gross Profit as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'Gross Profit Variance %' = CALCULATE ( [Gross Profit], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\Gross Profit
+		lineageTag: 7e8509b7-924c-473c-8eb3-9a442650c81d
+
+	/// KPI card reference label: prior-year Gross Margin % (PY calculation item).
+	measure 'Gross Margin % PY' = CALCULATE ( [Gross Margin %], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0.0%
+		isHidden
+		displayFolder: KPI Comparison\Gross Margin %
+		lineageTag: 322a8ec6-af83-4218-b5ed-3f6286b46270
+
+	/// Font color of the Gross Margin % KPI card variance: Gross Margin % Variance Color evaluated under the Variance calculation item. That measure stays unchanged because the Product Performance table also uses it.
+	measure 'Gross Margin % Card Variance Color' = CALCULATE ( [Gross Margin % Variance Color], 'Calc_Comparison'[Comparison] = "Variance" )
+		isHidden
+		displayFolder: KPI Comparison\Gross Margin %
+		lineageTag: 837ddfa1-6d73-4420-8889-17e2e675d0f2
+
+	/// KPI card reference label: prior-year Orders (PY calculation item).
+	measure 'Orders PY' = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0
+		isHidden
+		displayFolder: KPI Comparison\Orders
+		lineageTag: 553af97e-d807-4c1b-908d-deb2e7f1abad
+
+	/// KPI card reference label: numeric variance of Orders (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'Orders Variance' = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0;-#,0;#,0
+		isHidden
+		displayFolder: KPI Comparison\Orders
+		lineageTag: b1d4418d-f24b-4826-8428-591f4efe9caa
+
+	/// KPI card reference label: relative variance of Orders as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'Orders Variance %' = CALCULATE ( [Orders], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\Orders
+		lineageTag: f3bc07d4-7f19-45ca-9ff8-d924a000276a
+
+	/// KPI card reference label: prior-year Units Sold (PY calculation item).
+	measure 'Units Sold PY' = CALCULATE ( [Units Sold], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0
+		isHidden
+		displayFolder: KPI Comparison\Units Sold
+		lineageTag: 63c36516-1453-47ae-9f65-eaeac3d63a58
+
+	/// KPI card reference label: numeric variance of Units Sold (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'Units Sold Variance' = CALCULATE ( [Units Sold], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0;-#,0;#,0
+		isHidden
+		displayFolder: KPI Comparison\Units Sold
+		lineageTag: f72d2a16-bea7-422b-906a-c56c0ea4c14d
+
+	/// KPI card reference label: relative variance of Units Sold as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'Units Sold Variance %' = CALCULATE ( [Units Sold], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\Units Sold
+		lineageTag: 31df8224-307c-45e5-b8ae-e358bab73aff
+
+	/// KPI card value: current-year Active Customers (CY calculation item).
+	measure 'Active Customers CY' = CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0
+		isHidden
+		displayFolder: KPI Comparison\Active Customers
+		lineageTag: 99c04021-d331-40ca-aeca-ef8794dae5b2
+
+	/// KPI card reference label: prior-year Active Customers (PY calculation item).
+	measure 'Active Customers PY' = CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0
+		isHidden
+		displayFolder: KPI Comparison\Active Customers
+		lineageTag: 7ff0e139-eb68-4a98-9546-da862bb9d010
+
+	/// KPI card reference label: numeric variance of Active Customers (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'Active Customers Variance' = CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0;-#,0;#,0
+		isHidden
+		displayFolder: KPI Comparison\Active Customers
+		lineageTag: 5ab08fbc-1089-4528-82bf-f1f90c07934b
+
+	/// KPI card reference label: relative variance of Active Customers as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'Active Customers Variance %' = CALCULATE ( [Active Customers], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\Active Customers
+		lineageTag: 82507d09-0d13-4019-b6b4-1e077a244bb1
+
+	/// KPI card value: current-year Average Selling Price (CY calculation item).
+	measure 'Average Selling Price CY' = CALCULATE ( [Average Selling Price], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0.00
+		isHidden
+		displayFolder: KPI Comparison\Average Selling Price
+		lineageTag: b6b4ab38-eda5-4f73-9f59-2d4c371e1084
+
+	/// KPI card reference label: prior-year Average Selling Price (PY calculation item).
+	measure 'Average Selling Price PY' = CALCULATE ( [Average Selling Price], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0.00
+		isHidden
+		displayFolder: KPI Comparison\Average Selling Price
+		lineageTag: 141f321d-3f43-451b-a5b7-b31a12708d36
+
+	/// KPI card reference label: numeric variance of Average Selling Price (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'Average Selling Price Variance' = CALCULATE ( [Average Selling Price], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0.00;-#,0.00;#,0.00
+		isHidden
+		displayFolder: KPI Comparison\Average Selling Price
+		lineageTag: 47ba6405-0769-4ac7-9875-26d55273acf4
+
+	/// KPI card reference label: relative variance of Average Selling Price as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'Average Selling Price Variance %' = CALCULATE ( [Average Selling Price], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\Average Selling Price
+		lineageTag: d4224d45-82f3-4df6-b130-501e6cadfb77
+
+	/// KPI card value: current-year Gross Profit per Unit (CY calculation item).
+	measure 'Gross Profit per Unit CY' = CALCULATE ( [Gross Profit per Unit], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0.00
+		isHidden
+		displayFolder: KPI Comparison\Gross Profit per Unit
+		lineageTag: 14a3ed0e-4cc1-4c47-8d51-5e8d6eb9d0f7
+
+	/// KPI card reference label: prior-year Gross Profit per Unit (PY calculation item).
+	measure 'Gross Profit per Unit PY' = CALCULATE ( [Gross Profit per Unit], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0.00
+		isHidden
+		displayFolder: KPI Comparison\Gross Profit per Unit
+		lineageTag: 5ee9faf6-2714-4b1c-9d85-48b44038b653
+
+	/// KPI card reference label: numeric variance of Gross Profit per Unit (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'Gross Profit per Unit Variance' = CALCULATE ( [Gross Profit per Unit], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0.00;-#,0.00;#,0.00
+		isHidden
+		displayFolder: KPI Comparison\Gross Profit per Unit
+		lineageTag: 4802f179-43e1-4117-bf6c-737a79a57e71
+
+	/// KPI card reference label: relative variance of Gross Profit per Unit as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'Gross Profit per Unit Variance %' = CALCULATE ( [Gross Profit per Unit], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\Gross Profit per Unit
+		lineageTag: f5428573-e486-4e4b-93b1-177f0b82c10f
+
+	/// KPI card reference label: prior-year Average Order Value (PY calculation item).
+	measure 'Average Order Value PY' = CALCULATE ( [Average Order Value], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0.00
+		isHidden
+		displayFolder: KPI Comparison\Average Order Value
+		lineageTag: bb432f3d-6e8a-46ea-9413-61b3c07afdb4
+
+	/// KPI card reference label: numeric variance of Average Order Value (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'Average Order Value Variance' = CALCULATE ( [Average Order Value], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0.00;-#,0.00;#,0.00
+		isHidden
+		displayFolder: KPI Comparison\Average Order Value
+		lineageTag: fd2e11ae-bd98-41f1-bfbe-f5639c0a3b6e
+
+	/// KPI card reference label: relative variance of Average Order Value as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'Average Order Value Variance %' = CALCULATE ( [Average Order Value], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\Average Order Value
+		lineageTag: 6b8ac371-bb6e-49af-b10b-8bb7424fcfc5
+
+	/// KPI card reference label: numeric variance of Active Consumers (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'Active Consumers Variance' = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0;-#,0;#,0
+		isHidden
+		displayFolder: KPI Comparison\Active Consumers
+		lineageTag: f5aa5037-1073-4ff9-bc3e-a133318b2a91
+
+	/// KPI card reference label: relative variance of Active Consumers as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'Active Consumers Variance %' = CALCULATE ( [Active Consumers], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\Active Consumers
+		lineageTag: 05e68128-9d2c-44ec-b98e-ba5a519337a1
+
+	/// KPI card reference label: numeric variance of New Customers (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'New Customers Variance' = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0;-#,0;#,0
+		isHidden
+		displayFolder: KPI Comparison\New Customers
+		lineageTag: 3dc4e460-66ec-4cea-aba0-163c9b18ecb9
+
+	/// KPI card reference label: relative variance of New Customers as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'New Customers Variance %' = CALCULATE ( [New Customers], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\New Customers
+		lineageTag: 2c0370f9-fcea-4852-a093-8a1b1a249447
+
+	/// KPI card value: current-year Returning Customers (CY calculation item).
+	measure 'Returning Customers CY' = CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0
+		isHidden
+		displayFolder: KPI Comparison\Returning Customers
+		lineageTag: 066bd928-4806-421f-9805-80817e123329
+
+	/// KPI card reference label: prior-year Returning Customers (PY calculation item).
+	measure 'Returning Customers PY' = CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0
+		isHidden
+		displayFolder: KPI Comparison\Returning Customers
+		lineageTag: 739de41a-090c-4615-bcf6-1aac0639e649
+
+	/// KPI card reference label: numeric variance of Returning Customers (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'Returning Customers Variance' = CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0;-#,0;#,0
+		isHidden
+		displayFolder: KPI Comparison\Returning Customers
+		lineageTag: 79d00fed-21eb-4f90-ba39-d54462810d7b
+
+	/// KPI card reference label: relative variance of Returning Customers as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'Returning Customers Variance %' = CALCULATE ( [Returning Customers], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\Returning Customers
+		lineageTag: bac68901-8734-48a5-98bf-ed03839d4f3e
+
+	/// KPI card reference label: signed variance of Returning Customer Share % as display text, N/A when unavailable (Var Display calculation item).
+	measure 'Returning Customer Share % Variance' = CALCULATE ( [Returning Customer Share %], 'Calc_Comparison'[Comparison] = "Var Display" )
+		isHidden
+		displayFolder: KPI Comparison\Returning Customer Share %
+		lineageTag: 848f26c5-8e4e-4098-9eba-e335a4785020
+
+	/// KPI card value: current-year Orders per Active Customer (CY calculation item).
+	measure 'Orders per Active Customer CY' = CALCULATE ( [Orders per Active Customer], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0.00
+		isHidden
+		displayFolder: KPI Comparison\Orders per Active Customer
+		lineageTag: 0aede928-95e0-468c-b0c0-b69adce57859
+
+	/// KPI card reference label: prior-year Orders per Active Customer (PY calculation item).
+	measure 'Orders per Active Customer PY' = CALCULATE ( [Orders per Active Customer], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0.00
+		isHidden
+		displayFolder: KPI Comparison\Orders per Active Customer
+		lineageTag: 0a3cbf34-87b2-4391-b24a-d2a60e15a431
+
+	/// KPI card reference label: numeric variance of Orders per Active Customer (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'Orders per Active Customer Variance' = CALCULATE ( [Orders per Active Customer], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0.00;-#,0.00;#,0.00
+		isHidden
+		displayFolder: KPI Comparison\Orders per Active Customer
+		lineageTag: 2562337d-8fe1-4dd2-8708-020db5d80d62
+
+	/// KPI card reference label: relative variance of Orders per Active Customer as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'Orders per Active Customer Variance %' = CALCULATE ( [Orders per Active Customer], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\Orders per Active Customer
+		lineageTag: 668085e8-b820-4826-a2d4-d56e5e17ee6a
+
+	/// KPI card reference label: numeric variance of Net Sales per Active Customer (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'Net Sales per Active Customer Variance' = CALCULATE ( [Net Sales per Active Customer], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0.00;-#,0.00;#,0.00
+		isHidden
+		displayFolder: KPI Comparison\Net Sales per Active Customer
+		lineageTag: 9701c077-8ae1-43d1-81d9-36cba6f1730e
+
+	/// KPI card reference label: relative variance of Net Sales per Active Customer as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'Net Sales per Active Customer Variance %' = CALCULATE ( [Net Sales per Active Customer], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\Net Sales per Active Customer
+		lineageTag: 96186a0f-dd30-404b-8f94-2bd350cfe586
+
+	/// KPI card reference label: prior-year Active Resellers (PY calculation item).
+	measure 'Active Resellers PY' = CALCULATE ( [Active Resellers], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0
+		isHidden
+		displayFolder: KPI Comparison\Active Resellers
+		lineageTag: c9c03f95-a517-4f16-96b4-b6725da26af8
+
+	/// KPI card reference label: numeric variance of Active Resellers (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'Active Resellers Variance' = CALCULATE ( [Active Resellers], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0;-#,0;#,0
+		isHidden
+		displayFolder: KPI Comparison\Active Resellers
+		lineageTag: 62f388bf-105f-4c33-ad1e-9888610d23ff
+
+	/// KPI card reference label: relative variance of Active Resellers as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'Active Resellers Variance %' = CALCULATE ( [Active Resellers], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\Active Resellers
+		lineageTag: 558f4bd1-861c-41f6-a1fa-4582caf64570
+
+	/// KPI card value: current-year New Accounts (CY calculation item).
+	measure 'New Accounts CY' = CALCULATE ( [New Accounts], 'Calc_Comparison'[Comparison] = "CY" )
+		formatString: #,0
+		isHidden
+		displayFolder: KPI Comparison\New Accounts
+		lineageTag: 3952276a-b57e-40c0-b22f-39dab7464382
+
+	/// KPI card reference label: prior-year New Accounts (PY calculation item).
+	measure 'New Accounts PY' = CALCULATE ( [New Accounts], 'Calc_Comparison'[Comparison] = "PY" )
+		formatString: #,0
+		isHidden
+		displayFolder: KPI Comparison\New Accounts
+		lineageTag: 4b4545dc-2858-40af-b40e-25094593b5b1
+
+	/// KPI card reference label: numeric variance of New Accounts (Var calculation item); the card shows N/A when blank. Numeric because a card reformats number-like text.
+	measure 'New Accounts Variance' = CALCULATE ( [New Accounts], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0;-#,0;#,0
+		isHidden
+		displayFolder: KPI Comparison\New Accounts
+		lineageTag: 8519eec8-7c90-4692-a792-4c297f1fda26
+
+	/// KPI card reference label: relative variance of New Accounts as display text, N/A or N/M when not meaningful (Var % Display calculation item).
+	measure 'New Accounts Variance %' = CALCULATE ( [New Accounts], 'Calc_Comparison'[Comparison] = "Var % Display" )
+		isHidden
+		displayFolder: KPI Comparison\New Accounts
+		lineageTag: ea8da270-1c8a-45f7-99b7-04089b3cc460
+
+	/// Tooltip text for Account Value Tiers: the name of the tier in context.
+	measure 'Account Value Tier Name' =
+			VAR _tier = SELECTEDVALUE ( 'Fact_ResellerSnapshot'[Value Tier] )
+			RETURN
+			    SWITCH ( TRUE (), ISBLANK ( _tier ), "All value tiers", _tier = "No sales", _tier, "Tier " & _tier )
+		isHidden
+		displayFolder: Account Snapshot
+		lineageTag: caac852b-544f-40af-9e18-96208f1873d7
+
+	/// Tooltip text for Account Value Tiers: the classification rule of the tier (metrics.md section 10; thresholds are those of config.ResellerThreshold), then the definitions behind the tooltip columns (Declining accounts, T12M, standard cost).
+	measure 'Account Value Tier Notes' =
+			VAR _tier = SELECTEDVALUE ( 'Fact_ResellerSnapshot'[Value Tier] )
+			VAR _text =
+			    SWITCH (
+			        _tier,
+			        "A", "The highest-selling accounts: those ranked above each one hold less than 50% of trailing-12-month Net Sales."
+			            & UNICHAR ( 10 ) & "Tiers are fixed per snapshot over all observed resellers; filters do not change an account's tier.",
+			        "B", "The next accounts: those ranked above each one hold at least 50% and less than 80% of trailing-12-month Net Sales."
+			            & UNICHAR ( 10 ) & "Tiers are fixed per snapshot over all observed resellers; filters do not change an account's tier.",
+			        "C", "The remaining accounts with positive sales: those ranked above each one hold at least 80% of trailing-12-month Net Sales."
+			            & UNICHAR ( 10 ) & "Tiers are fixed per snapshot over all observed resellers; filters do not change an account's tier.",
+			        "No sales", "Accounts with zero, negative or no Net Sales in the trailing 12 months."
+			            & UNICHAR ( 10 ) & "Tiers are fixed per snapshot over all observed resellers; filters do not change an account's tier.",
+			        "A, B and C rank accounts with positive trailing-12-month Net Sales; No sales holds the rest."
+			    )
+			RETURN
+			    _text
+			        & UNICHAR ( 10 ) & "Declining accounts: trailing-12-month Net Sales more than 10% below the prior 12 months. T12M = trailing 12 months; gross profit is at standard cost."
+		isHidden
+		displayFolder: Account Snapshot
+		lineageTag: b88c4c2b-1419-4afd-b42f-a5041f361fa1
+
+	/// KPI card reference label: numeric variance of Net Sales (Var calculation item); the card shows N/A when blank. Net Sales Variance stays text for the tables that use it.
+	measure 'Net Sales Card Variance' = CALCULATE ( [Net Sales], 'Calc_Comparison'[Comparison] = "Var" )
+		formatString: +#,0;-#,0;#,0
+		isHidden
+		displayFolder: KPI Comparison\Net Sales
+		lineageTag: 9c8969d0-cb1e-4847-94ee-d16ac2d7d1a9
 
 	column Placeholder
 		dataType: string

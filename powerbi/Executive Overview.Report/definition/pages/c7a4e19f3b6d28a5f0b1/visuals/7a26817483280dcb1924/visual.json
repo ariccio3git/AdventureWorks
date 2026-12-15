@@ -408,7 +408,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Profit at standard cost; shares and variance vs prior year'"
+                  "Value": "'How do channels compare?'"
                 }
               }
             },
@@ -440,6 +440,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'None'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Profit is at standard cost; shares and variance are versus the prior year.'"
                 }
               }
             }

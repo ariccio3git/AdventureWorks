@@ -3,8 +3,8 @@
   "name": "996ff6cf62f8042a997b",
   "displayName": "Tooltip Gross Profit",
   "displayOption": "ActualSize",
-  "width": 340,
-  "height": 248,
+  "width": 420,
+  "height": 258,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {

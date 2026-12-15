@@ -1,6 +1,6 @@
 # Customer Analytics: Page Specification
 
-**Status:** **complete (2026-12-12).** Design approved 2026-12-11 (Step 28, with the modifications recorded in §9). SQL foundation (Step 28.1, [validation.md](../validation.md) §9.20); semantic model, measures, field parameters and warning configuration (Step 28.2, §9.21); report page and refinements (Steps 28.3–28.4); final validation and completion (Step 28.5, §9.25). The page carries the corporate header since Step 31.2 ([report-design-standards.md](../report-design-standards.md) §4). Not published.
+**Status:** **complete (2026-12-12).** Design approved 2026-12-11 (Step 28, with the modifications recorded in §9). SQL foundation (Step 28.1, [validation.md](../validation.md) §9.20); semantic model, measures, field parameters and warning configuration (Step 28.2, §9.21); report page and refinements (Steps 28.3–28.4); final validation and completion (Step 28.5, §9.25). The page carries the corporate header since Step 31.2 ([report-design-standards.md](../report-design-standards.md) §4). Published to the Power BI Service and to the web (Step 36, 2026-12-15; [validation.md](../validation.md) §9.53).
 
 This spec covers page behavior only. Metric definitions and classification rules are in [metrics.md](../metrics.md) §9. SQL objects and proposed relationships are in [architecture.md](../architecture.md) §5.5. Profiling evidence is in [data-discovery.md](../data-discovery.md) §12. Shared presentation rules are in [report-design-standards.md](../report-design-standards.md).
 
@@ -31,7 +31,7 @@ The page must not join the `SalesChannel` or `ProductCategory` sync groups. A se
 
 ## 3. KPI cards
 
-Six cards, standard layout (CY value; PY, Var, Var % strip; warning tooltip):
+Six native cards (CY value; PY, Variance and, except the share, Variance % reference labels; warning tooltip; design standards §6):
 
 Active Consumers · New Customers · Returning Customers · Returning Customer Share % (variance in pp) · Orders per Active Customer · Net Sales per Active Customer.
 
@@ -45,7 +45,7 @@ Measures: `[Active Consumers]`, `[New Customers]`, `[Returning Customers]`, `[Re
 |---|---|---|---|
 | Middle left | Monthly active customers, stacked New vs Returning, trailing 12 months ending at the effective date | Shows acquisition volume and the rise of returning behavior | Flow (Fact_Sales + Dim_Order) |
 | Middle right | Active customers by first observed year (stacked by cohort year, monthly) | Composition of the active base by cohort, without retention rates | Flow |
-| Bottom left | Lifecycle matrix: Recency band × Frequency band; local selector `Param_CustomerLifecycleMetric` (Customers, Observed Net Sales to Date, Observed Gross Profit to Date) | Shows who is active, who has gone quiet, and how repeat buyers differ | Snapshot at the effective date |
+| Middle right | Lifecycle matrix: Recency band × purchase-frequency group (1, 2, 3, 4, 5, 6+ orders; Step 36.3.8); local selector `Param_CustomerLifecycleMetric` (Customers, Observed Net Sales to Date, Observed Gross Profit to Date) | Shows who is active, who has gone quiet, and how repeat buyers differ | Snapshot at the effective date |
 | Bottom center | Value concentration by `Net Sales Value Decile` (1–10); local selector `Param_CustomerValueMetric` (Share of Observed Net Sales, Share of Observed Gross Profit) | Shows how concentrated observed value is (decile 1 holds 38.9% of Net Sales at the cutoff) | Snapshot |
 | Bottom right | Territory table: Active Consumers, New Customers, Returning Customer Share %, Net Sales per Active Customer, with CY/PY/Var | Shows regional differences | Flow |
 
@@ -94,7 +94,7 @@ Rules 1–3 are in `config.ComparisonRule`, narrowed to the listed metrics by `c
 - B2C scope. Retention curves, conventional RFM scoring, predictive CLV and churn prediction are excluded.
 - The full historical month-end snapshot runs from January 2011 to November 2013.
 - No arbitrary acquisition evidence start. Use first observed purchase terminology and document the coverage limitations.
-- Recency bands (0–90, 91–180, 181–365, over 365 days), frequency bands (1, 2, 3+) and a configurable 365-day inactivity threshold. Inactivity does not imply churn.
+- Recency bands (0–90, 91–180, 181–365, over 365 days), frequency bands (1, 2, 3+ in the `Frequency Band` column, retained; the Recency by Frequency matrix uses the six shared purchase-frequency groups from Step 36.3.8) and a configurable 365-day inactivity threshold. Inactivity does not imply churn.
 - Observed Net Sales **and** Gross Profit are both included in customer value analysis.
 - Fixed Internet-population value deciles, calculated independently at each snapshot date. Territory filters don't redefine membership. Confirmed in Step 28.2: deciles are ranked by Net Sales To Date only (no Gross Profit decile); the model column is `Net Sales Value Decile`.
 - `Dim_Order` and `Fact_CustomerSnapshot` are approved.
@@ -109,7 +109,7 @@ Page `Customer Analytics` (`d7146237af86ab514a99`), 1600 x 940, 4th visible page
 | KPI row | Six cards (shape, card with CY, strip with PY, Variance, Variance %) with their own tooltip pages |
 | Middle left | Stacked column, New vs Returning (`New Customers Trend CY`, `Returning Customers Trend CY`), trailing 12 months |
 | Middle right | Stacked column, Active Consumers by First Observed Year (`Active Consumers Trend CY`), trailing 12 months |
-| Bottom left | Lifecycle matrix (Recency Band x Frequency Band), selector `Param_CustomerLifecycleMetric` (default Customers), subtitle `[Customer Snapshot Context]` |
+| Middle right (Step 36.3.8) | Lifecycle matrix (Recency Band x purchase-frequency group), selector `Param_CustomerLifecycleMetric` (default Customers), subtitle `[Customer Snapshot Context]` |
 | Bottom center | Value concentration by `Net Sales Value Decile` (axis titled "Net Sales value decile (1 = highest)"), selector `Param_CustomerValueMetric` (default Share of Observed Net Sales) |
 | Bottom right | Territory table (Group > Country > Region): Active, New, Returning %, Net Sales per customer, each CY and PY |
 
@@ -199,3 +199,29 @@ Final report behavior:
 Source limitations (unchanged; [metrics.md](../metrics.md) §9): first observed purchase is not confirmed acquisition (records start 2010-12-29); no repeat Internet purchases before 2012-12-28; acquisition step on 2013-01-28; 2013 frequency inflated by the order composition change; unequal observation across cohorts.
 
 Deferred to final project cleanup: the three stale expectations in the DAX self-check scripts identified earlier. They do not affect the validated measures.
+
+**Hierarchy header icons (Step 36.3.5):** the Customer Territory Performance matrix show the Drill up, Drill down, Next level and Expand icons; other header icons stay hidden. The matrix opens at Territory Group, and Reset Filters returns there (Step 36.3.6).
+
+## 19. Step 36.3.7 refinements (2026-12-15)
+
+- **Customer Purchase Frequency replaces Customer Mix by First Purchase Year** (middle right, same position and size; visual id kept). Native horizontal bar chart of the share of active consumers by number of distinct orders in the reporting window: 1, 2, 3, 4, 5 and 6+, ascending, percentage labels, tooltip with customers, Net Sales and Net Sales per customer. Subtitle: "How often do customers purchase?". It follows Reporting Period, Month Ending, Calendar Type and Sales Territory, receives the territory matrix cross-filter and sends no filter; internet-only by the page filter. Method and measures: [metrics.md](../metrics.md) §9. Primary question 5 (§1) becomes "How often do customers purchase?". The Customer Mix measures (`Customer Mix Share %`, `Customer Mix Month Total`, `Active Consumers Trend CY`) remain in the model, unused by any visual.
+- **Subtitles** are business questions ([report-design-standards.md](../report-design-standards.md) §15). The snapshot as-of date is the Month Ending slicer value; the subtitles of Customer Concentration and Recency by Frequency show the question, or the snapshot-context message when no snapshot exists.
+- Default distribution (fiscal YTD, all territories): 92.5%, 6.5%, 0.6%, 0.1%, 0.0%, 0.4% of 8,961 active consumers ([validation.md](../validation.md) §9.50).
+
+## 20. Step 36.3.8 final formatting and Calendar filter correction (2026-12-15)
+
+Step 36.3.7 Service validation: **23 passed, 0 failed, 0 untested**, with additional formatting observations and one reported defect (the Calendar slicer did not appear to filter Customer Purchase Frequency in the Service). Service acceptance of this step is pending.
+
+- **Placement swap.** Recency by Frequency now occupies the large middle-right slot (x 808, y 354, 768 x 294, z 36000); Customer Purchase Frequency the small bottom-left slot (x 24, y 654, 380 x 278, z 89000; 380 is less than half of the previous 768). The lifecycle selector moved to x 1430, y 354 (140 x 48, right-aligned inside the matrix, 6 px margin); the legend ("Lower value", eight swatches, "Higher value") moved with the matrix and sits inside its card at y 612-634 (x 814-1160). Titles, subtitles, selectors, styling and margins are unchanged; gutters stay 12 px.
+- **Shared frequency groups.** Both visuals use `Param_PurchaseFrequency`: 1, 2, 3, 4, 5, 6+ orders (six groups). The small slot fits all six bars without scrolling (about 44 px per category, 29 px bars), so the preferred six-group set was kept and no reduction to five or four was needed. The matrix columns are these groups. The time contexts stay different: the chart counts distinct orders per active customer **within the reporting period**; the matrix counts the orders a customer has placed **to date** at the Month Ending snapshot (`Fact_CustomerSnapshot[Orders To Date]`). Identical boundaries are not identical windows. The matrix does not follow Reporting Period or Calendar Type.
+- **No SQL or refresh needed.** `Orders To Date` is already in the imported snapshot, so the matrix groups are a measure-level filter on that column. The old `Frequency Band` columns (1, 2, 3+) stay in the model, unused by this matrix.
+- **Matrix measures.** `Observed Customers`, `Observed Net Sales to Date` and `Observed Gross Profit to Date` apply the group's Min/Max Orders to `Orders To Date` when a group is in context (no group in context: unchanged). `Lifecycle Heatmap Color` scales over the Recency x group cells; `Lifecycle Cell Notes` reports the group.
+- **Numbers.** `Lifecycle Net Sales` and `Lifecycle Gross Profit` no longer abbreviate (the K/M dynamic format was removed): whole numbers with thousands separators for customers, Net Sales and Gross Profit, in cells and totals. Headers are right-aligned over their columns; row padding 4. No scrollbar at 768 px.
+- **Customer Purchase Frequency formatting.** Share % as the primary metric, % labels, navy bars, ascending order, tooltip, subtitle all unchanged. The value axis end is 1.22 (was 1.1) so a 100% label fits beside its bar in the narrower slot. The tooltip gained "Reporting window" (`Purchase Frequency Window`: start to end dates and the Calendar selection in effect).
+- **Calendar defect.** Investigation found no missing interaction (the Calendar slicer has no `visualInteractions` entry for the chart, so it filters it) and no calculation fault (the measures read `CY Window Start/End`, which follow `Selected Calendar Type`). In Desktop the chart changes with the Calendar slicer: fiscal YTD 92.5% / 6.5% / 0.6% / 0.1% / 0.0% / 0.4% of 8,961, calendar YTD 85.9% / 11.6% / 1.7% / 0.4% / 0.1% / 0.2% of 15,834. Calendar and Fiscal differ **only for the YTD period**; for Daily, WTD, MTD, QTD and R12M both give the same window, so no change is expected. The defect could not be reproduced locally; see [validation.md](../validation.md) §9.51 for the reconciliation, the tooltip diagnostic and what to check in the Service.
+- **Sales Channel textbox** corner radius 2 -> 6 (the slicers' radius, from the theme). Text, size, colors and typography unchanged.
+- **Bar thickness.** Reference: Executive Overview *Net Sales by Product Category* (4 categories, 21 px rendered bars). Net Sales by Channel (Executive Overview) now has `innerPadding` 54 (was 12) and the Channel & Territory page chart 59 (was 12), rendering 21 px bars. The padding differs because the category band differs; the rendered thickness is what is matched. Bar lengths, labels, colors, order, tooltips and interactions are unchanged.
+
+## 21. Step 36.3.9 matrix-wide heatmap (2026-12-15)
+
+Step 36.3.8 Service validation: **14 passed, 1 failed, 0 not tested** (the failure was the heatmap). The Recency by Frequency heatmap now uses one color scale for the whole matrix instead of one scale per frequency column; cause, change and validation in [validation.md](../validation.md) §9.52 and the standard in [metrics.md](../metrics.md). Only the DAX of `Lifecycle Heatmap Color` changed (the group table is cleared as a whole, including its sort column); matrix values, totals, layout, frequency groups, number formats, selector and legend are unchanged.

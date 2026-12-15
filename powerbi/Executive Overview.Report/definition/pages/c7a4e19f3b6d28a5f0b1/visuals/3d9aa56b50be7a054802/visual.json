@@ -242,6 +242,20 @@
                   "Value": "30L"
                 }
               }
+            },
+            "innerPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "59L"
+                }
+              }
+            },
+            "outerPadding": {
+              "expr": {
+                "Literal": {
+                  "Value": "3L"
+                }
+              }
             }
           }
         }
@@ -306,7 +320,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Current vs prior year; label shows Variance %'"
+                  "Value": "'Which channels are driving growth?'"
                 }
               }
             },
@@ -386,6 +400,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'e3b5c7d9f1a2468035db'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Bars show current-year (navy) and prior-year (gray) Net Sales. The label at the end of the current-year bar is Net Sales Variance % versus the prior year (N/A or N/M where it is not defined). Hover for current year, prior year, variance and variance %.'"
                 }
               }
             }

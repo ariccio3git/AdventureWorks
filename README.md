@@ -2,6 +2,10 @@
 
 A sales, profitability, customer and sales-force analytics solution built end to end: a SQL reporting layer, a shared Power BI semantic model and a five-page report, with key measures reconciled to independent SQL.
 
+### [Explore the Interactive Power BI Report](https://app.powerbi.com/view?r=eyJrIjoiNzc2ZTVkZTMtZDI4OC00ZmZhLWJmNmYtNjRlMTY5ZjUyY2ZlIiwidCI6IjBlYjM1ODE2LWZiZTItNGEzYy1iNjlkLTMwNTkwZjYxMDk1YiJ9)
+
+The report is live on Power BI's public web hosting. **No Microsoft sign-in or account is required.** Use the slicers, page navigator, tooltips and drill icons to explore it. The data is a static snapshot of the AdventureWorks sample warehouse, with a fixed historical reporting date of November 30, 2013.
+
 ## Project Overview
 
 **The business problem.** A sales organization that sells both online to consumers and through resellers needs one consistent answer to *"Where is the business at today?"*, and a way to follow that answer into products, regions, customers and sales representatives.
@@ -22,7 +26,8 @@ A sales, profitability, customer and sales-force analytics solution built end to
 | Scope | Five analytical report pages on one shared semantic model |
 | Stack | SQL Server 2025, T-SQL, Power BI (PBIP, TMDL, PBIR), DAX, Power Query, Git |
 | Reporting date | November 30, 2013, a documented historical cutoff |
-| Status | Report complete and validated locally; **not published** to the Power BI Service. Source code and documentation publicly released on GitHub (December 14, 2026). Power BI Service publication is the next milestone |
+| Live report | [Interactive Power BI report](https://app.powerbi.com/view?r=eyJrIjoiNzc2ZTVkZTMtZDI4OC00ZmZhLWJmNmYtNjRlMTY5ZjUyY2ZlIiwidCI6IjBlYjM1ODE2LWZiZTItNGEzYy1iNjlkLTMwNTkwZjYxMDk1YiJ9), published to the web on December 15, 2026; no sign-in required |
+| Status | Report complete and validated. Source code and documentation publicly released on GitHub (December 14, 2026). Published to the Power BI Service and to the web (December 15, 2026); anonymous public access checks passed 16 of 16 |
 
 This applies enterprise-style BI architecture to sample data. It is a portfolio project, not a production deployment.
 
@@ -50,9 +55,9 @@ Pages open at the latest month end, fiscal year to date.
 
 ### Customer Analytics
 
-**Who is buying, do they come back, and how concentrated is customer value?** For Internet consumers: new versus returning customers, customer mix by first purchase year, a recency-by-frequency matrix, value concentration by decile and territory performance.
+**Who is buying, do they come back, and how concentrated is customer value?** For Internet consumers: new versus returning customers, purchase frequency, a recency-by-frequency matrix, value concentration by decile and territory performance.
 
-![Customer Analytics page with consumer KPI cards, monthly new versus returning customers, customer mix by first purchase year, a recency by frequency heatmap, value concentration and territory performance](assets/screenshots/customer-analytics.png)
+![Customer Analytics page with consumer KPI cards, monthly new versus returning customers, customer purchase frequency, a recency by frequency heatmap, value concentration and territory performance](assets/screenshots/customer-analytics.png)
 
 ### Reseller & Sales Force Analytics
 
@@ -97,15 +102,19 @@ flowchart LR
 
 Reusable transformations live in SQL, Power Query is kept to ingestion and light shaping, and DAX handles query-time logic. All database objects are created by version-controlled scripts.
 
+**Publication.** The report is hosted in the Power BI Service as a static, imported-data snapshot and shared with Power BI's Publish to web. The reporting date is fixed in configuration, so the published data does not change and no scheduled refresh is required. Publish to web makes the report visible to anyone with the link. The repository holds the source files, not the published copy.
+
 Read more: [technical architecture](docs/architecture.md) · [SQL deployment runbook](sql/deployment/README.md)
 
 ## Semantic Model
 
 ![Model view of the AdventureWorks Sales semantic model with four fact tables related to shared dimensions, and disconnected parameter, configuration and measure tables grouped to the right](assets/screenshots/enterprise-model.png)
 
+*The Model View image shows 32 of the 33 tables: it predates the calculated parameter table `Param_PurchaseFrequency` (Customer Purchase Frequency chart and matrix groups). Counts below are from the model files.*
+
 | Tables | Measures | Columns | Relationships | Hierarchies | Calculation items |
 |---:|---:|---:|---:|---:|---:|
-| 32 | 181 | 193 | 14 | 5 | 23 |
+| 33 | 248 | 197 | 14 | 5 | 23 |
 
 | Fact table | Grain |
 |---|---|
@@ -220,7 +229,8 @@ Read the [runbook](sql/deployment/README.md) before deploying. The deployment wa
 - "First observed purchase" is not confirmed acquisition, account ownership is inferred from the latest order, and the quota currency and basis are not stated by the source.
 - The quota attainment comparison has a known slow query (11.3 seconds), accepted for now.
 - Order fulfillment analysis was deferred: due and ship dates are fixed offsets of the order date and freight is a fixed share of sales, so they carry no operational information.
-- Not implemented: Power BI Service publication, row-level security, incremental refresh and CI/CD.
+- The published report is a static snapshot: it does not refresh, and no scheduled refresh is configured or needed. Publish to web is public by design, so row-level security does not apply.
+- Not implemented: row-level security, incremental refresh, scheduled refresh and CI/CD.
 
 **Possible future work** (not built): analytics engineering and ETL on the transactional `AdventureWorks2025` database, exploration of Azure or Microsoft Fabric integration, and performance optimization.
 

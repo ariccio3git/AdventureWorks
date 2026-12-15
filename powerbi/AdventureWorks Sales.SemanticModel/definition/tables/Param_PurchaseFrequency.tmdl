@@ -1,0 +1,54 @@
+/// Disconnected table of the six purchase-frequency groups used by the Customer Purchase Frequency chart (distinct orders per active consumer in the reporting window) and as the columns of the Recency by Frequency matrix (Orders To Date at the Month Ending snapshot): 1, 2, 3, 4, 5 and 6+ orders. Each group has an inclusive Min Orders and Max Orders range; the groups are mutually exclusive and cover every active consumer. Not related to any table: the Purchase Frequency measures read the selected groups. Rules: metrics.md section 9.
+table Param_PurchaseFrequency
+	lineageTag: d97be53f-21fd-444f-95ce-ca472fa740c0
+
+	/// Group label: 1 order, 2 orders, 3 orders, 4 orders, 5 orders, 6+ orders. Use with Purchase Frequency Share % and Purchase Frequency Customers.
+	column 'Purchase Frequency'
+		dataType: string
+		lineageTag: 11bb1a43-1056-4d63-ae29-861cdbbda2ac
+		summarizeBy: none
+		sourceColumn: [Purchase Frequency]
+		sortByColumn: 'Purchase Frequency Sort'
+
+	/// Display order of the groups (1 to 6).
+	column 'Purchase Frequency Sort'
+		dataType: int64
+		isHidden
+		lineageTag: bf660c71-10bc-4d37-a545-1f232859b9f7
+		summarizeBy: none
+		sourceColumn: [Purchase Frequency Sort]
+
+	/// Smallest distinct-order count in the group (inclusive).
+	column 'Min Orders'
+		dataType: int64
+		isHidden
+		lineageTag: 9d961a30-3889-4ad1-bd90-c3f3dab187cc
+		summarizeBy: none
+		sourceColumn: [Min Orders]
+
+	/// Largest distinct-order count in the group (inclusive). 999999 for the open-ended 6+ group.
+	column 'Max Orders'
+		dataType: int64
+		isHidden
+		lineageTag: 8c07e6aa-0f88-40f1-a2e1-994f1d626ec1
+		summarizeBy: none
+		sourceColumn: [Max Orders]
+
+	partition Param_PurchaseFrequency = calculated
+		mode: import
+		source =
+				DATATABLE (
+				    "Purchase Frequency", STRING,
+				    "Purchase Frequency Sort", INTEGER,
+				    "Min Orders", INTEGER,
+				    "Max Orders", INTEGER,
+				    {
+				        { "1 order", 1, 1, 1 },
+				        { "2 orders", 2, 2, 2 },
+				        { "3 orders", 3, 3, 3 },
+				        { "4 orders", 4, 4, 4 },
+				        { "5 orders", 5, 5, 5 },
+				        { "6+ orders", 6, 6, 999999 }
+				    }
+				)
+

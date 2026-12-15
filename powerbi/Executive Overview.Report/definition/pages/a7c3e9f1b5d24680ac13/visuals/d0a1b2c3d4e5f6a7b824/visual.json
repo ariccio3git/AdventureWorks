@@ -147,7 +147,7 @@
             "autoSizeColumnWidth": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             },
@@ -157,93 +157,14 @@
                   "Value": "'Right'"
                 }
               }
-            }
-          }
-        }
-      ],
-      "columnWidth": [
-        {
-          "properties": {
-            "value": {
+            },
+            "columnAdjustment": {
               "expr": {
                 "Literal": {
-                  "Value": "60D"
+                  "Value": "'growToFit'"
                 }
               }
             }
-          },
-          "selector": {
-            "metadata": "Fact_ResellerSnapshot.Value Tier"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "60D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "*Measures.Observed Accounts"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "74D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "*Measures.Account Net Sales T12M"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "58D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "*Measures.Account Net Sales T12M Share %"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "62D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "*Measures.Account Gross Profit T12M"
-          }
-        },
-        {
-          "properties": {
-            "value": {
-              "expr": {
-                "Literal": {
-                  "Value": "54D"
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "*Measures.Account Gross Margin % T12M"
           }
         }
       ],
@@ -513,7 +434,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Fixed T12M tiers: A top 50% of sales, B next 30%. Profit at standard cost'"
+                  "Value": "'Which accounts drive the most sales?'"
                 }
               }
             },
@@ -606,6 +527,19 @@
               "expr": {
                 "Literal": {
                   "Value": "'c9e1a3b5d7f8024691a9'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Fixed trailing-12-month value tiers: A holds the top 50% of sales, B the next 30%. Profit is at standard cost. Hover a tier for its rule.'"
                 }
               }
             }

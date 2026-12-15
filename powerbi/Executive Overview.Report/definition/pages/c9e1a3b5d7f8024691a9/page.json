@@ -3,8 +3,8 @@
   "name": "c9e1a3b5d7f8024691a9",
   "displayName": "Tooltip Value Tier",
   "displayOption": "ActualSize",
-  "width": 340,
-  "height": 248,
+  "width": 480,
+  "height": 434,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {

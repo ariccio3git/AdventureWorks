@@ -288,7 +288,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Reporting window, trailing 12 months to Month Ending. New = first observed purchase in the month'"
+                  "Value": "'Are new or returning customers driving activity?'"
                 }
               }
             },
@@ -341,6 +341,19 @@
               "expr": {
                 "Literal": {
                   "Value": "6D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Reporting window, trailing 12 months to Month Ending. New means the first observed purchase fell in the month.'"
                 }
               }
             }

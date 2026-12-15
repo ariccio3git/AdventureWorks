@@ -567,65 +567,7 @@
           },
           "988781bceb73d153422b": {
             "singleVisual": {
-              "visualType": "hundredPercentStackedColumnChart"
-            },
-            "filters": {
-              "byExpr": [
-                {
-                  "name": "Filter3c3367cc82c9567d845173af",
-                  "type": "Categorical",
-                  "filter": {
-                    "Version": 2,
-                    "From": [
-                      {
-                        "Name": "t",
-                        "Entity": "Param_TrendType",
-                        "Type": 0
-                      }
-                    ],
-                    "Where": [
-                      {
-                        "Condition": {
-                          "In": {
-                            "Expressions": [
-                              {
-                                "Column": {
-                                  "Expression": {
-                                    "SourceRef": {
-                                      "Source": "t"
-                                    }
-                                  },
-                                  "Property": "Trend Type"
-                                }
-                              }
-                            ],
-                            "Values": [
-                              [
-                                {
-                                  "Literal": {
-                                    "Value": "'Trailing 12 Months'"
-                                  }
-                                }
-                              ]
-                            ]
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "expression": {
-                    "Column": {
-                      "Expression": {
-                        "SourceRef": {
-                          "Entity": "Param_TrendType"
-                        }
-                      },
-                      "Property": "Trend Type"
-                    }
-                  },
-                  "howCreated": 1
-                }
-              ]
+              "visualType": "clusteredBarChart"
             }
           },
           "8a27e54296e8e02fb1cf": {
@@ -655,7 +597,21 @@
                     }
                   }
                 }
-              ]
+              ],
+              "activeProjections": {
+                "Rows": [
+                  {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Dim_SalesTerritory"
+                        }
+                      },
+                      "Property": "Sales Territory Group"
+                    }
+                  }
+                ]
+              }
             }
           }
         }

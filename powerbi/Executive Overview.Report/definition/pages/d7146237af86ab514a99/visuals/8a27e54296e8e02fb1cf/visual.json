@@ -31,14 +31,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Fact_CustomerSnapshot"
+                      "Entity": "Param_PurchaseFrequency"
                     }
                   },
-                  "Property": "Frequency Band"
+                  "Property": "Purchase Frequency"
                 }
               },
-              "queryRef": "Fact_CustomerSnapshot.Frequency Band",
-              "nativeQueryRef": "Frequency Band",
+              "queryRef": "Param_PurchaseFrequency.Purchase Frequency",
+              "nativeQueryRef": "Purchase Frequency",
               "active": true,
               "displayName": "Frequency"
             }
@@ -103,6 +103,13 @@
               "expr": {
                 "Literal": {
                   "Value": "true"
+                }
+              }
+            },
+            "alignment": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Right'"
                 }
               }
             }
@@ -264,7 +271,7 @@
             "rowPadding": {
               "expr": {
                 "Literal": {
-                  "Value": "2D"
+                  "Value": "4D"
                 }
               }
             }
@@ -471,7 +478,7 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Customer Snapshot Context"
+                  "Property": "Recency by Frequency Subtitle"
                 }
               }
             },
@@ -569,17 +576,30 @@
             }
           }
         }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Customer snapshot as of the Month Ending date.'"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "drillFilterOtherVisuals": true
   },
   "name": "8a27e54296e8e02fb1cf",
   "position": {
-    "x": 24,
-    "y": 654,
-    "height": 236,
-    "width": 380,
-    "z": 89000,
-    "tabOrder": 89000
+    "x": 808,
+    "y": 354,
+    "height": 294,
+    "width": 768,
+    "z": 36000,
+    "tabOrder": 36000
   }
 }

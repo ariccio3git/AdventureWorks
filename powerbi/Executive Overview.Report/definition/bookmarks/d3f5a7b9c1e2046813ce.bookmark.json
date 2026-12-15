@@ -526,7 +526,21 @@
                     }
                   }
                 }
-              ]
+              ],
+              "activeProjections": {
+                "Rows": [
+                  {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Dim_SalesTerritory"
+                        }
+                      },
+                      "Property": "Sales Territory Group"
+                    }
+                  }
+                ]
+              }
             }
           },
           "578cba718886feabd89b": {

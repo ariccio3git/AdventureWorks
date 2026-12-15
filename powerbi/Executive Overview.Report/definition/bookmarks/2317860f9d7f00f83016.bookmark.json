@@ -577,7 +577,21 @@
                     }
                   }
                 }
-              ]
+              ],
+              "activeProjections": {
+                "Rows": [
+                  {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Dim_Product"
+                        }
+                      },
+                      "Property": "Category"
+                    }
+                  }
+                ]
+              }
             }
           },
           "d18c6016cef17308ef89": {
@@ -597,7 +611,21 @@
                     }
                   }
                 }
-              ]
+              ],
+              "activeProjections": {
+                "Category": [
+                  {
+                    "Column": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Dim_Product"
+                        }
+                      },
+                      "Property": "Subcategory"
+                    }
+                  }
+                ]
+              }
             }
           },
           "8bc3cdacb495001f518a": {

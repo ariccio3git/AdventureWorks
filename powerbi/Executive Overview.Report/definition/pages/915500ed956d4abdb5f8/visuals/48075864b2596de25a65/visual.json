@@ -426,7 +426,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Current Year (solid navy) vs Prior Year (dashed gray)'"
+                  "Value": "'How is performance trending?'"
                 }
               }
             },
@@ -479,6 +479,19 @@
               "expr": {
                 "Literal": {
                   "Value": "8D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Current year is the solid navy line; prior year is the dashed gray line.'"
                 }
               }
             }

@@ -5,8 +5,8 @@
     "x": 8,
     "y": 2,
     "z": 40000,
-    "height": 56,
-    "width": 364,
+    "height": 60,
+    "width": 404,
     "tabOrder": 40000
   },
   "visual": {
@@ -184,7 +184,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "110D"
+                  "Value": "129D"
                 }
               }
             }
@@ -198,7 +198,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "110D"
+                  "Value": "129D"
                 }
               }
             }
@@ -212,7 +212,7 @@
             "value": {
               "expr": {
                 "Literal": {
-                  "Value": "110D"
+                  "Value": "129D"
                 }
               }
             }

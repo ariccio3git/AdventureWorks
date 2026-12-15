@@ -428,7 +428,7 @@
                       "Entity": "*Measures"
                     }
                   },
-                  "Property": "Reseller Snapshot Context"
+                  "Property": "Account Status Subtitle"
                 }
               }
             },
@@ -481,6 +481,19 @@
               "expr": {
                 "Literal": {
                   "Value": "6D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {
+            "altText": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Reseller snapshot as of the Month Ending date. Owner is the representative on the account''s latest order (inferred).'"
                 }
               }
             }

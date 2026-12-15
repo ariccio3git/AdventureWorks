@@ -1,6 +1,6 @@
 # Reseller & Sales Force Analytics: Page Specification
 
-**Status:** **Complete (2026-12-13).** SQL foundation (Step 29.2, [validation.md](../validation.md) §9.26), semantic model (Step 29.3, §9.27), page (Step 29.4, §9.28), manual validation 49 of 50 with the remaining defect corrected and final visual confirmation 10 of 10 (Step 29.5, §9.29–§9.30). Design approved 2026-12-12. Not published.
+**Status:** **Complete (2026-12-13).** SQL foundation (Step 29.2, [validation.md](../validation.md) §9.26), semantic model (Step 29.3, §9.27), page (Step 29.4, §9.28), manual validation 49 of 50 with the remaining defect corrected and final visual confirmation 10 of 10 (Step 29.5, §9.29–§9.30). Design approved 2026-12-12. Published to the Power BI Service and to the web (Step 36, 2026-12-15; [validation.md](../validation.md) §9.53).
 
 Page behavior and the design for the model work. Metric definitions: [metrics.md](../metrics.md) §10. SQL objects: [architecture.md](../architecture.md) §5.6. Profiling: [data-discovery.md](../data-discovery.md) §13.
 
@@ -17,7 +17,8 @@ Page behavior and the design for the model work. Metric definitions: [metrics.md
 
 | Slicer | Behavior on this page |
 |---|---|
-| Month Ending, Reporting Period, Calendar | Standard, synchronized; month-end profile (earliest 2012-12-31) as on Executive Overview |
+| Month Ending, Calendar | Standard, synchronized; month-end profile (earliest 2012-12-31) as on Executive Overview |
+| Reporting Period | MTD, QTD, YTD, R12M only; default YTD; **not** synchronized with the other pages (Step 36.3.4) |
 | Sales Channel | Fixed to Reseller by a page filter; slicer not shown |
 | Product Category | Removed from this page |
 | Sales Territory | Standard, synchronized. Filters sales and accounts; blanks quota results (§5) |
@@ -81,15 +82,15 @@ A reactivated account is never also counted as Growing or Declining. Short windo
 
 ## 5a. As built (Step 29.4)
 
-- **Slicers:** Month Ending, Reporting Period, Calendar and Sales Territory are synchronized. Sales Group (892) and Business Type (1380; "Not applicable" excluded by a visual filter) are local. Sales Channel is fixed to Reseller by a hidden page filter; Product Category is not on the page. The title is 520 wide and the context card 880 (title longer than 31 characters, design standards §4).
-- **KPIs:** Quota Attainment % shows a one-line `Quota Coverage Label` under its strip; the full `Quota Notes` are in its tooltip. At-Risk Accounts compares with the same month-end a year earlier (Year earlier, Change colored by `At-Risk Accounts Change Color`; an increase is unfavorable).
+- **Slicers:** Month Ending, Calendar and Sales Territory are synchronized. Reporting Period is local to this page (MTD, QTD, YTD, R12M; Step 36.3.4; new visual ID `e5f1c8a2b9d34706a1c2` since Step 36.3.5, so that state the Service saved for the earlier synchronized slicer cannot apply to it). Sales Group (892) and Business Type (1380; "Not applicable" excluded by a visual filter) are local. Sales Channel is fixed to Reseller by a hidden page filter; Product Category is not on the page. The title is 520 wide and the context card 880 (title longer than 31 characters, design standards §4).
+- **KPIs:** Six native cards. Quota Attainment % shows a one-line `Quota Coverage Label` under its reference labels; the full `Quota Notes` are in its tooltip. At-Risk Accounts compares with the same month-end a year earlier (Year earlier, Change colored by `At-Risk Accounts Change Color`; an increase is unfavorable).
 - **Scorecard:** explicit current-window measures (`Net Sales CY`, `Sales Quota CY`, `Quota Attainment % CY`, `Quota Variance CY`, `Active Resellers CY`, `Net Sales per Account CY`, `Gross Margin % CY`), no `Calc_Comparison` field or filter. Attainment and variance colored by `Quota Attainment CY Color`; margin by `Profit Value Color`. Quota-Eligible Sales, quarters met and complete quarters are in its tooltip.
 - **Quarterly Sales vs Quota:** combo chart, calendar-quarter axis, trailing 8 quarters by the visual filter `Quota Quarter In Trailing Window = 1`; attainment on a secondary percentage axis; fiscal quarter label in the tooltip.
 - **Bridge:** native waterfall over `Param_AccountBridge` (Unchanged excluded; it is zero by definition). Native limits: the Prior Year bar is colored as an increase and the end bar is labelled "Total".
 - **Value tiers:** table with short headers (Tier, Accounts, Net Sales, Share %, GP, GM %) and explicit column widths; the subtitle states the T12M basis and the tooltip gives the full metric names. Gross Profit and Margin % red for a T12M loss (rules-based on `Account Gross Profit T12M`, same rule as `Profit Value Color`, whose CY basis does not apply to snapshot rows). Declining accounts in the tooltip.
-- **Interactions:** the scorecard cross-filters the quarterly chart, bridge, KPIs 1–5 with their strips, the quota coverage line and the warning indicator. It does not filter the snapshot visuals, where the same employee filter would mean observed owner. Account Status and Value Tiers cross-filter each other. Every other visual filters nothing.
-- **Tooltip pages (hidden):** Reseller Comparability Notes, Active Accounts, New Accounts, Quota Attainment, At-Risk Accounts, Rep Scorecard, Quota Quarter, Account Bridge, Value Tier. Net Sales and Gross Margin % reuse the existing tooltips.
-- **Reset Filters:** targets the six slicers and five analytical visuals; stores the Business Type, trailing-window and bridge visual filters.
+- **Interactions:** the scorecard cross-filters the quarterly chart, bridge, KPIs 1–5, the quota coverage line and the warning indicator. It does not filter the snapshot visuals, where the same employee filter would mean observed owner. Account Status and Value Tiers cross-filter each other. Every other visual filters nothing.
+- **Tooltip pages (hidden):** Reseller Comparability Notes, Active Accounts, New Accounts, Quota Attainment, At-Risk Accounts, Rep Scorecard, Quota Quarter, Account Bridge, Value Tier. Net Sales and Gross Margin % reuse the existing tooltips. The Value Tier tooltip (480 × 434) gives the snapshot date and owner method, the tier name, its classification rule, the account counts and the four T12M measures (Step 36.3.5). The scorecard header shows the four drill icons only (Step 36.3.5). The scorecard opens at Sales Group with no representative rows (Step 36.3.6).
+- **Reset Filters:** targets the six slicers and five analytical visuals; stores the Business Type, trailing-window and bridge visual filters, and returns the scorecard to Sales Group (Step 36.3.6).
 
 ## 6. Limitations
 
@@ -100,3 +101,5 @@ A reactivated account is never also counted as Growing or Declining. Short windo
 - Reseller Gross Profit is negative in the trailing 12 months; shown as recorded.
 - The native waterfall colors the Prior Year bar as an increase and labels the end bar "Total" (current-year Net Sales).
 - The Quota Attainment % comparison strip measured 11.3 s on a warm engine while the page rendered ([validation.md](../validation.md) §9.28). Responsiveness was accepted; DAX optimization is deferred.
+
+**Step 36.3.7 (2026-12-15):** subtitles are business questions; the quota, in-progress quarter, bridge and inferred-owner caveats moved to each visual's accessible description (the quota quarter status stays in the tooltip). *Account Value Tiers* uses Grow to fit. The Value Tier tooltip has shorter headers, its definitions in the classification text, Grow to fit tables and a re-laid page, so nothing scrolls or clips ([validation.md](../validation.md) §9.50).

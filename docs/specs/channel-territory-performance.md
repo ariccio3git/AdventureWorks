@@ -1,6 +1,6 @@
 # Channel & Territory Performance: Page Specification
 
-**Status:** **complete** (2026-12-11). Requirements and design approved, implemented, and manual functional validation passed ([validation.md](../validation.md) §9.16–9.19). Not published.
+**Status:** **complete** (2026-12-11). Requirements and design approved, implemented, and manual functional validation passed ([validation.md](../validation.md) §9.16–9.19). Published to the Power BI Service and to the web (Step 36, 2026-12-15; [validation.md](../validation.md) §9.53).
 
 Page behavior only. Metric and comparison rules are in [metrics.md](../metrics.md); shared presentation rules are in [report-design-standards.md](../report-design-standards.md).
 
@@ -18,7 +18,7 @@ The six global slicers, defaults, locked date filter and Reset Filters behavior 
 
 ## 3. KPI cards
 
-Net Sales · Gross Profit · Gross Margin % · Orders · Active Customers · **Average Order Value** (new). Each shows the current value, prior value and variance, with a warning tooltip.
+Net Sales · Gross Profit · Gross Margin % · Orders · Active Customers · **Average Order Value** (new). Each is a native card with the current value, prior value and variance, with a warning tooltip ([design standards](../report-design-standards.md) §6).
 
 Average Order Value = Net Sales ÷ Orders, a ratio of aggregated amounts at every level. Orders are distinct order numbers, so the combined-channel value is total Net Sales over total distinct orders. Favorable direction is **Neutral** (a higher order value is not inherently better; it reflects order composition and channel mix), so its variance is shown in the neutral gray. It inherits the Orders warnings through the metric catalog (composition-sensitive, displaced-posting affected).
 
@@ -66,3 +66,11 @@ The channel bar, territory table, region bar and gains and declines chart **cros
 
 - Month Ending slicer: strict single-select, saved selection 2013-11-30, stored in the Reset Filters bookmark.
 - Bottom-row visuals (y >= 654) were raised above all other visuals on the three visible pages so hierarchy expand/collapse icons are not obscured; positions and sizes unchanged.
+
+**Hierarchy header icons (Step 36.3.5):** the Sales Territory Performance matrix show the Drill up, Drill down, Next level and Expand icons; other header icons stay hidden. The matrix opens at Territory Group, and Reset Filters returns there (Step 36.3.6).
+
+## Step 36.3.7 notes (2026-12-15)
+
+- *Top Regional Sales Gains and Declines* is now **Regional Sales Gains and Declines**: every region in the selection (ten at the default), sorted by Net Sales change descending, green gain and red decline, tooltips Net Sales CY and PY, subtitle "Where are sales rising or falling?". No top N. It uses `Territory Net Sales Change` ([metrics.md](../metrics.md) §7); the changes add up to the KPI variance.
+- *Net Sales by Channel* and *Net Sales by Region*: variance label at the end of the CY bar as on Executive Overview; thicker bars. *Net Sales by Region* shows a scrollbar for the tenth region (ten regions × two bars exceed the plot height of a 278 px row).
+- Subtitles are business questions ([report-design-standards.md](../report-design-standards.md) §15).

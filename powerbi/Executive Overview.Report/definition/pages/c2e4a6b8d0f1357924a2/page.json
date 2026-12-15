@@ -3,8 +3,8 @@
   "name": "c2e4a6b8d0f1357924a2",
   "displayName": "Tooltip Active Accounts",
   "displayOption": "ActualSize",
-  "width": 340,
-  "height": 248,
+  "width": 420,
+  "height": 224,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {

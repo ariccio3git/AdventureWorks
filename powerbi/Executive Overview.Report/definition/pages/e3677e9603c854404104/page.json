@@ -3,8 +3,8 @@
   "name": "e3677e9603c854404104",
   "displayName": "Tooltip Returning Customers",
   "displayOption": "ActualSize",
-  "width": 340,
-  "height": 248,
+  "width": 420,
+  "height": 326,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {

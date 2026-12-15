@@ -3,8 +3,8 @@
   "name": "e43c7b15da7c57d184b9",
   "displayName": "Tooltip New Customers",
   "displayOption": "ActualSize",
-  "width": 340,
-  "height": 248,
+  "width": 420,
+  "height": 326,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {

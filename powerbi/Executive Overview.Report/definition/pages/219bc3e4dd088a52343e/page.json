@@ -3,8 +3,8 @@
   "name": "219bc3e4dd088a52343e",
   "displayName": "Tooltip Matrix",
   "displayOption": "ActualSize",
-  "width": 340,
-  "height": 248,
+  "width": 420,
+  "height": 309,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {

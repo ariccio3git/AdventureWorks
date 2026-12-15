@@ -3,8 +3,8 @@
   "name": "b75bf96045d10bfce7c0",
   "displayName": "Tooltip Returning Customer Share %",
   "displayOption": "ActualSize",
-  "width": 340,
-  "height": 248,
+  "width": 420,
+  "height": 377,
   "type": "Tooltip",
   "visibility": "HiddenInViewMode",
   "objects": {
