@@ -32,9 +32,10 @@ The framework has five gates (§2). Report pages were then accepted page by page
 | Native cards, Service remediation and final refinements | Implemented in Steps 36.3.3–36.3.9; Service acceptance reported by the report owner | §9.46–§9.53 |
 | Power BI Service publication and Publish to web | Complete 2026-12-15; anonymous public validation 16 of 16 and final heatmap Service validation 7 of 7 (user-reported) | §9.53 |
 | Final screenshots, documentation and GitHub synchronization (Step 36.6.1) | Screenshots recaptured; Gitleaks 0 findings over full history and the working tree; release checks recorded | §9.54 |
+| Final project closure (Step 36.6.3) | Step 36 closed; portfolio launched 2026-12-15 | §9.55 |
 
 **Not covered or still open:**
-- **Security follow-up:** GitHub's secret-scanning alert status and the completion of its full history scan **could not be verified** from this environment (§9.54). The report owner should confirm them in the repository's Security tab.
+- **Security follow-up:** the report owner confirmed GitHub secret scanning shows 0 open and 0 closed alerts and "No secrets found" (2026-12-15, §9.55). That confirms alert status only; completion of GitHub's full-history scan is not independently established.
 - Service and public-web behavior is covered by the report owner's manual results (§9.53), which were not re-executed or independently reproduced. The published report is a static snapshot with no scheduled refresh.
 - Performance optimization is deferred, including the 11.3 s quota attainment query (§9.28).
 - Three stale expectations in older DAX self-check files are deferred; they do not involve the Customer Analytics measures (§9.25).
@@ -1999,7 +2000,30 @@ A clean scan does not guarantee that no secret exists: detection relies on known
 
 **Remaining limitations and technical debt.** Step 37 items (the two scrolling visuals, the Active Consumers composition flag, three stale DAX self-check expectations, the 11.3 s quota query, repeated quota rules and tier text) are unchanged and not started. The Model View image and layout omit `Param_PurchaseFrequency`. The data cache predates that calculated table, so Desktop shows a refresh banner on open. Publish to web is public. The deployment has not been reproduced on a clean machine.
 
-**State.** Step 36.6.1 documentation and release are recorded here. **LinkedIn promotion and project closure are not done.**
+**State.** Step 36.6.1 documentation and release are recorded here. Project closure follows in §9.55.
+
+### 9.55 Final project closure (Step 36.6.3, 2026-12-15)
+
+**Scope.** Documentation only: README, architecture and validation. No change to the report, semantic model, SQL, DAX, screenshots or the published Power BI report; Desktop stayed closed; no refresh; no historical suite rerun.
+
+**Confirmed by the report owner (user-reported, not independently re-executed).**
+
+| Item | Result |
+|---|---|
+| Anonymous public report validation | 16 of 16 passed (§9.53) |
+| Final GitHub README and screenshots | Approved |
+| GitHub secret scanning | 0 open and 0 closed alerts; GitHub displays "No secrets found" |
+| LinkedIn Projects entry | Completed, with the public interactive report link and a custom thumbnail |
+
+**Limit of the secret-scanning evidence.** The owner's GitHub screenshot confirms alert status. It does not independently establish that GitHub's full-history scan completed, and Gitleaks (§9.54) remains the only scan whose coverage is recorded here. Neither guarantees that no secret exists.
+
+**Launch.** The portfolio launch date is **2026-12-15**. LinkedIn promotion is limited to the Projects section by the owner's preference; no Featured section entry or announcement is planned.
+
+**Preserved limitations and residual risks.** Unchanged and not re-assessed: unverified redistribution terms for the Microsoft base theme (§9.44); redacted identifiers in historical commits (§9.42); no clean-machine deployment reproduction; Model View image and `diagramLayout.json` omit `Param_PurchaseFrequency`; data cache predates that table; Publish to web is public and its link carries a resource key and tenant identifier; the report is a static snapshot with no scheduled refresh; the source-data and comparability limitations in the README.
+
+**Step 37.** Performance optimization and technical debt (the two scrolling visuals, the Active Consumers composition flag, three stale DAX self-check expectations, the 11.3 s quota query, repeated quota rules and tier text) stay **deferred and optional**; none is approved or started.
+
+**Step 36 is closed. The AdventureWorks portfolio is complete.**
 
 ## 10. Approved exceptions
 

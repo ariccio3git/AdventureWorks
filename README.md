@@ -27,7 +27,7 @@ The report is live on Power BI's public web hosting. **No Microsoft sign-in or a
 | Stack | SQL Server 2025, T-SQL, Power BI (PBIP, TMDL, PBIR), DAX, Power Query, Git |
 | Reporting date | November 30, 2013, a documented historical cutoff |
 | Live report | [Interactive Power BI report](https://app.powerbi.com/view?r=eyJrIjoiNzc2ZTVkZTMtZDI4OC00ZmZhLWJmNmYtNjRlMTY5ZjUyY2ZlIiwidCI6IjBlYjM1ODE2LWZiZTItNGEzYy1iNjlkLTMwNTkwZjYxMDk1YiJ9), published to the web on December 15, 2026; no sign-in required |
-| Status | Report complete and validated. Source code and documentation publicly released on GitHub (December 14, 2026). Published to the Power BI Service and to the web (December 15, 2026); anonymous public access checks passed 16 of 16 |
+| Status | Report complete and validated. Source code and documentation publicly released on GitHub (December 14, 2026). Published to the Power BI Service and to the web (December 15, 2026); anonymous public access checks passed 16 of 16. **Portfolio launched December 15, 2026**; the project is complete, with optional technical debt deferred |
 
 This applies enterprise-style BI architecture to sample data. It is a portfolio project, not a production deployment.
 
